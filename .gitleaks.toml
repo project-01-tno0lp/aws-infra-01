@@ -1,0 +1,58 @@
+# gitleaks の設定(要件定義書 NFR-SEC-001、基本設計書 8.7 の P-2・P-4)。
+# 既定のルールに、このプロジェクトで公開してはならない値のルールを加える。
+# 誤検知は、ルールの見直しで直す。行末の `gitleaks:allow` は CI と pre-commit の
+# `--ignore-gitleaks-allow` で無効にしてあり、この設定ファイルにも許可の一覧(allowlist)を置かない
+# (ci の repo-hygiene が検査する)。許可の印は残り続け、本物の漏洩の見落としにつながるため。
+
+title = "project-01 aws-infra-01"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "project-01-aws-account-id"
+description = "12桁の数字(AWS アカウントID の可能性)"
+regex = '''(?:^|[^0-9A-Za-z_])([0-9]{12})(?:[^0-9A-Za-z_]|$)'''
+secretGroup = 1
+tags = ["project-01", "account-id"]
+
+[[rules]]
+id = "project-01-aws-account-id-hyphenated"
+description = "4桁ずつハイフンで区切った12桁の数字(コンソールが表示するアカウントID の形)"
+regex = '''(?:^|[^0-9A-Za-z_-])([0-9]{4}-[0-9]{4}-[0-9]{4})(?:[^0-9A-Za-z_-]|$)'''
+secretGroup = 1
+tags = ["project-01", "account-id"]
+
+[[rules]]
+id = "project-01-aws-arn-with-account"
+description = "アカウントID を含む ARN"
+regex = '''arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:[0-9]{12}:'''
+keywords = ["arn:aws"]
+tags = ["project-01", "arn"]
+
+[[rules]]
+id = "project-01-aws-organization-id"
+description = "AWS Organizations の組織ID・OU ID"
+regex = '''\b(?:o-[a-z0-9]{10,32}|ou-[a-z0-9]{4,32}-[a-z0-9]{8,32})\b'''
+tags = ["project-01", "organization-id"]
+
+[[rules]]
+id = "project-01-bucket-name"
+description = "ランダムな接尾辞が付いた実際のバケット名(名前はコミットしない。CON-007)"
+regex = '''project-01-(?:shared|dev|stg|prod)-s3-[a-z0-9-]+?-[a-z0-9]{8}\b'''
+keywords = ["-s3-"]
+tags = ["project-01", "bucket-name"]
+
+[[rules]]
+id = "project-01-terraform-state"
+description = "Terraform の state の中身(lineage は state にだけ現れる)"
+regex = '''"lineage"\s*:\s*"[0-9a-f-]{36}"'''
+keywords = ["lineage"]
+tags = ["project-01", "terraform-state"]
+
+[[rules]]
+id = "project-01-terraform-plan-json"
+description = "terraform show -json の plan の中身"
+regex = '''"(?:planned_values|resource_changes|prior_state)"\s*:\s*[\[{]'''
+keywords = ["planned_values", "resource_changes", "prior_state"]
+tags = ["project-01", "terraform-plan"]

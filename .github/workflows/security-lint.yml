@@ -1,0 +1,110 @@
+# gitleaks とワークフローの静的検査(要件定義書 NFR-SEC-001・013、基本設計書 5.2.1・8.7)。
+# 集約のジョブ security-required を必須ステータスチェックにする。
+# 必須のワークフローなので、ワークフロー単位の paths は付けない。
+name: security-lint
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # PR は同じ PR の古い実行を取り消す。push は sha ごとの group にして、どの実行も取り消さない。
+  group: security-lint-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: チェックアウト(履歴を含む)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gitleaks を入れる
+        run: |
+          scripts/ci/install-tools.sh "$RUNNER_TEMP/bin" gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: 追加されたコミットを検査する(検出した値はログに出さない)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          PUSH_AFTER_SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            log_opts="${PR_BASE_SHA}..${PR_HEAD_SHA}"
+          elif git cat-file -e "${PUSH_BEFORE_SHA}^{commit}" 2>/dev/null; then
+            log_opts="${PUSH_BEFORE_SHA}..${PUSH_AFTER_SHA}"
+          else
+            log_opts="-1 ${PUSH_AFTER_SHA}"
+          fi
+          gitleaks git --config .gitleaks.toml --redact --no-banner --ignore-gitleaks-allow --exit-code 1 --log-opts="$log_opts" .
+
+  actionlint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint を入れる
+        run: |
+          scripts/ci/install-tools.sh "$RUNNER_TEMP/bin" actionlint
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: actionlint(shellcheck による run の検査を含む)
+        run: |
+          if ! command -v shellcheck >/dev/null; then
+            echo "::error::shellcheck がランナーにない"
+            exit 1
+          fi
+          actionlint
+
+  zizmor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: zizmor を入れる
+        run: |
+          scripts/ci/install-tools.sh "$RUNNER_TEMP/bin" zizmor
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: zizmor(ネットワークを使わない検査)
+        run: zizmor --offline --no-progress --format=github .
+
+  workflow-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 独自のワークフローの検査
+        run: python3 scripts/ci/check_workflows.py
+
+  security-required:
+    if: always()
+    needs: [gitleaks, actionlint, zizmor, workflow-policy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: すべてのジョブが成功またはスキップかを確かめる
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python3 scripts/ci/check_needs.py

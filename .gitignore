@@ -1,0 +1,46 @@
+# public リポジトリに入れてはならないもの(要件定義書 NFR-SEC-001、キックオフ文§5.4.3 の項目1)。
+# 一覧を変えるときは、設定値の検査の期待値(フェーズ1b)もあわせて変える。
+
+# Terraform の作業ディレクトリ・state・plan
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+tfplan*
+*.tfplan
+*.tfplan.json
+plan.json
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# 環境固有の値・秘密の値を含む変数と設定
+*.local.tfvars
+secret*.tfvars
+*.tfvars.json
+backend.hcl
+.terraformrc
+terraform.rc
+.env
+.env*
+!.env.example
+.envrc
+*.pem
+*.key
+
+# データの退避ファイル、生成物(Excel・PDF は Release に添付し、コミットしない)
+*.dump
+exports/
+*.xlsx
+*.pdf
+
+# 個人の設定
+.claude/settings.local.json
+.local/
+
+# Python
+__pycache__/
+*.pyc

@@ -1,0 +1,12 @@
+# ジョブが要求してよい書き込みの権限の一覧(基本設計書 5.9.4、要件定義書 NFR-SEC-013(3))。
+# PR 側だけでなく main 側のワークフローも含め、すべてのワークフローの書き込みをこの一覧で管理する
+# (基本設計書 5.9.4 は PR 側を対象とするが、main 側も同じ一覧で見えるようにして厳しくした)。
+# ワークフローの最上位の permissions: は contents: read とし、書き込みはここに載せたジョブだけが要求できる。
+# scripts/ci/check_workflows.py(WF006)が照合する。追加は PR で行い、運用者が承認する。
+# side は、ワークフローが PR のブランチの定義で動くか(pr)、main の定義で動くか(main)。
+allow:
+  - workflow: ci.yml
+    job: plan-pr
+    permission: id-token
+    side: pr
+    reason: PR の plan で OIDC により plan-pr 用 Role を引き受ける(フェーズ1a。5.2.1)

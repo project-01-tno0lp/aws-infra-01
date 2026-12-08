@@ -1,0 +1,67 @@
+# 決定論的テスト(基本設計書 5.2.1・5.2.2)。集約のジョブ required を必須ステータスチェックにする。
+# 検査のジョブは、対象のファイルを入れる PR ごとに足していく(フェーズ1a でジョブ plan-pr を加える)。
+# 必須のワークフローなので、ワークフロー単位の paths は付けない。対象を絞るときはジョブ単位の if: を使う。
+name: ci
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # PR は同じ PR の古い実行を取り消す。push は sha ごとの group にして、どの実行も取り消さない。
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  repo-hygiene:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: コミットしてはならないファイルがないことを確かめる(8.7 の P-2)
+        run: |
+          ignored="$(git ls-files --cached --ignored --exclude-standard)"
+          if [ -n "$ignored" ]; then
+            echo "::error::.gitignore の対象のファイルがコミットされている"
+            printf '%s\n' "$ignored"
+            exit 1
+          fi
+          if grep -nE '^[[:space:]]*\[\[?[a-z.]*allowlists?\]\]?' .gitleaks.toml; then
+            echo "::error::.gitleaks.toml に許可の一覧(allowlist)を置かない(docs/detailed-design/cicd.md 3章)"
+            exit 1
+          fi
+          echo "ok"
+
+  ci-scripts-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: CI のスクリプトのテスト
+        run: python3 -m unittest discover --start-directory scripts/ci/tests --top-level-directory scripts/ci --verbose
+
+  required:
+    if: always()
+    needs: [repo-hygiene, ci-scripts-test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: すべてのジョブが成功またはスキップかを確かめる
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python3 scripts/ci/check_needs.py

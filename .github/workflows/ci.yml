@@ -51,9 +51,20 @@ jobs:
       - name: CI のスクリプトのテスト
         run: python3 -m unittest discover --start-directory scripts/ci/tests --top-level-directory scripts/ci --verbose
 
+  instructions-sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 指示書の一致の検査(基本設計書 7.4。AC-NFR-OPS-008-01・02、AC-NFR-SEC-008-03)
+        run: python3 scripts/ci/check_instructions.py
+
   required:
     if: always()
-    needs: [repo-hygiene, ci-scripts-test]
+    needs: [repo-hygiene, ci-scripts-test, instructions-sync]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

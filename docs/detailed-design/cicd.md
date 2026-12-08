@@ -2,7 +2,7 @@
 
 - 対象:aws-infra-01 のワークフロー、検査のスクリプト、使ってよいアクションの一覧(基本設計書 5.9.4)。環境ロックと設定値の検査は、それぞれ始まるフェーズ(1a・1b)で書き足す。
 - 入力:基本設計書 v1.2 の 5.2(CI/CD の流れ)、5.9(Rulesets・Environments・Actions の設定)、8.7(public 運用の前提のチェック)
-- 実現する要件:NFR-SEC-001、NFR-SEC-013、NFR-SEC-014、NFR-OPS-005、FR-OPS-003
+- 実現する要件:NFR-SEC-001、NFR-SEC-008、NFR-SEC-013、NFR-SEC-014、NFR-OPS-005、NFR-OPS-008、FR-OPS-003
 
 ## 1. ワークフローの一覧(現在)
 
@@ -10,7 +10,7 @@
 
 | ファイル | トリガー | 側 | ジョブ | 集約のジョブ(必須ステータスチェック) |
 |---|---|---|---|---|
-| `.github/workflows/ci.yml` | `pull_request`(opened・synchronize・reopened・labeled)、`push`(main) | PR 側 | `repo-hygiene`、`ci-scripts-test` | `required` |
+| `.github/workflows/ci.yml` | `pull_request`(opened・synchronize・reopened・labeled)、`push`(main) | PR 側 | `repo-hygiene`、`ci-scripts-test`、`instructions-sync` | `required` |
 | `.github/workflows/security-lint.yml` | 同上 | PR 側 | `gitleaks`、`actionlint`、`zizmor`、`workflow-policy` | `security-required` |
 
 ### 1.1 ジョブの内容
@@ -19,6 +19,7 @@
 |---|---|---|
 | `repo-hygiene` | (1)`.gitignore` の対象に当たるファイルがコミットされていないことを、`git ls-files --cached --ignored --exclude-standard` で確かめる。(2)`.gitleaks.toml` に許可の一覧(`allowlist`・`allowlists`)がないことを確かめる(3章) | 8.7 の P-2 |
 | `ci-scripts-test` | `scripts/ci/` のスクリプトの単体テスト(Python の標準ライブラリの unittest) | — |
+| `instructions-sync` | 指示書の一致と Claude Code の設定の検査(8章) | NFR-OPS-008、NFR-SEC-008 |
 | `gitleaks` | PR では base から head までのコミット、main への push では push の前後のコミットを、`.gitleaks.toml` で検査する(3章) | NFR-SEC-001、8.7 の P-2・P-4 |
 | `actionlint` | ワークフローの静的検査。`run:` の中身は shellcheck で検査する。shellcheck は必須とし、ランナーにない場合はジョブを失敗させる | NFR-SEC-013(2) |
 | `zizmor` | ワークフローのセキュリティの静的検査。`--offline` で、外部の API を使わない | NFR-SEC-013(2) |
@@ -138,9 +139,64 @@ PR 側のワークフローは PR のブランチの定義で動くため、PR �
 | `.gitleaks.toml` | ルールの削除・緩和 |
 | `.gitignore` | コミットしてはならないファイルの除外の削除 |
 | `.pre-commit-config.yaml` | 手元の検査の無効化 |
+| `AGENTS.md`・`CLAUDE.md`・`docs/agent-safety-rules.md`・`.claude/` | 安全ルール・レビューの観点の緩和、拒否の設定の削除 |
+| `tests/` の共通部分、評価のスクリプト(できるフェーズで加わる) | テストの基準の緩和 |
+
+- これらのファイルを変える PR では、Claude Code が PR の説明の冒頭にそのことを書く(PR #2 のレビューでの運用者の指示。2026-12-08。ADR の基盤を置く PR-6 で ADR に記録する)。Codex も、同じ一覧のファイルの変更を所見で必ず指摘する(`AGENTS.md`)。
+- フェーズ1b の `pr-results` がテストの基盤の変更として記録する対象(基本設計書 8.2.1)には、指示書のファイルは入らない。指示書の変更は、この一覧と Codex の所見で確かめる。
+
+## 8. 指示書と Claude Code の設定(基本設計書 7.4)
+
+### 8.1 ファイルと検査
+| ファイル | 内容 |
+|---|---|
+| `docs/agent-safety-rules.md` | 共通安全ルールの正本。目印のコメント(`common-safety-rules:begin`・`end`)の間が「共通安全ルール」の節 |
+| `CLAUDE.md` | 正本を `@docs/agent-safety-rules.md` で読み込み、Claude Code 固有のルールを加える |
+| `AGENTS.md` | 正本の目印の間をそのまま写し、Codex 固有のルール(役割、入力の読み方、レビューの観点、所見の形式)を加える |
+| `.claude/settings.json` | 危険な操作の拒否(`deny`)と、確認なしで行える読み取りの許可(`allow`) |
+| `.claude/agents/doc-reviewer.md` | 文書一次レビュー専任のサブエージェント(Read・Grep・Glob だけを使う。差分は依頼文で渡す) |
+
+`instructions-sync`(`scripts/ci/check_instructions.py`)は、次の場合に失敗する。
+- `AGENTS.md` の目印の間が、正本の目印の間と1文字でも違う(AC-NFR-OPS-008-01)。
+- `CLAUDE.md` に `@docs/agent-safety-rules.md` の行がない、「履歴コメントを書かない」の規約がない、または `CLAUDE.md` か正本が `AGENTS.md` を `@` で読み込んでいる(AC-NFR-OPS-008-02)。コードの中、バッククォートの中、HTML コメントの中は数えない(Claude Code が読み込まないため)。
+- `.claude/settings.json` について(AC-NFR-SEC-008-03):
+  - `deny`・`allow` のどちらかが空である。
+  - 8.2 の拒否の規則が1つでも欠けている(一覧はスクリプトの `REQUIRED_DENY`)。
+  - 基本設計書 7.4.3 の許可の表の規則が欠けている、または表にない許可がある(認めるのは、表の規則、`gh run list`、AWS CLI の読み取り(下記)だけ)。
+  - AWS CLI の許可が `Bash(aws --profile claude-readonly <サービス> <describe・list・get>-*)` の形でない、または describe・list・get のどれかの許可がない。
+  - `defaultMode` が確認を省くもの(`bypassPermissions`・`dontAsk`)である、または `disableBypassPermissionsMode` が `disable` 以外である。
+
+### 8.2 規則の書き方
+Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)による。
+- 規則は deny→ask→allow の順に評価され、最初に当たったものが使われる。deny に当たる操作は、allow に当たっても拒否される。
+- `Bash(<コマンド> *)` は、`*` の前をそのまま比べ、`*` は空白を含む任意の文字列に当たる。末尾の ` *` は、それが唯一のワイルドカードの場合に限り、引数のないコマンドにも当たる。そのため、`terraform * apply` のように、末尾に `*` のない形も別に置く。
+- `&&`・`;`・`|` 等でつないだコマンドは分けて比べ、deny はどれか1つに当たれば拒否する。deny は先頭の環境変数の代入を飛ばして比べる。
+- `Read(<パス>)` は gitignore の書き方で比べる。`Read` の deny は、同じパスの Edit・Write も止める。`~/` はホームからのパスである。
+
+| 基本設計書 7.4.3 の拒否 | 書いた規則 |
+|---|---|
+| `terraform apply`・`destroy`・`import`・`state` | `terraform <操作> *` と、`-chdir=` 等を前に置く形の `terraform * <操作> *`。state を変える `taint`・`untaint`・`force-unlock`・`refresh`・`workspace`・`-migrate-state`・`-force-copy` も加えた。`terraform state list`・`show` は読み取りだが、state の値を会話に取り込まないため止める(共通安全ルール S2) |
+| 強制 push、main への直接の push | `--force`・`-f`・`+<参照>`・`--mirror`・`--all` と、宛先が `main`・`<ローカル>:main`・`refs/heads/main` の push。`git -c <設定> push …` の形も加えた |
+| `gh pr merge`、`gh pr review --approve` | `gh pr merge *`、`gh pr review *`(コメントだけのレビューも含めて止める)、`gh api` でのマージ・レビュー(読み取りも止まる)・Environment の承認(`pending_deployments`)、`gh api graphql`(マージ・承認の mutation を書けるため、すべて止める) |
+| `claude-readonly` 以外のプロファイル | 先頭以外の位置の `--profile`、`--profile=` の形、`aws configure`、`export AWS_…`、`env … AWS_…`。限界は 8.3 |
+| `.env`・`*.tfstate`・`backend.hcl`・`*.local.tfvars` の読み取り | `**/` を付けてどの階層でも止める。`.env.*`(`.env.example` も止まる。このリポジトリでは置かない)、state のバックアップ、plan のファイル(`*.tfplan`)、AWS の設定と認証情報のキャッシュ、gh の認証情報も加えた |
+
+- 加えて、CI だけが書くテスト結果(`test-results/runs/`、`test-results/*.results.md`・`*.eval.md`)の編集を止める(共通安全ルール S4)。テスト項目書(`test-results/<フェーズ>-<機能名>.md`)は Claude Code が書くため止めない(基本設計書 8.1.2)。`reviews/` は、CI が書くファイルが決まるフェーズ1b で加える。
+- 許可の一覧は、基本設計書 7.4.3 の表のとおりとし、`gh run list` を加えた。`git status`・`git diff`・`git log` は、Claude Code が初めから読み取りとして扱うが、設計書のとおり明示した。
+- AWS CLI の許可は、サービスごとに `aws --profile claude-readonly <サービス> describe-*`(`list-*`・`get-*` も同じ)と書き、操作名を `*` の前に固定する。途中に `*` を置くと、引数に ` describe-` 等を含む書き込みの操作(例:`s3 rm … --exclude describe-x`)にも当たるためである。サービスの一覧は、基盤の確認で使うものとした。一覧にないサービスの読み取りは確認に回る。サービスを加えるときは、この形のまま settings.json に足す(検査は形だけを確かめる)。
+
+### 8.3 拒否の設定でできないこと
+設定による拒否は補助であり、主な防御は IAM(Claude 確認用 Role は読み取りだけ)・Rulesets(main への直接の push・強制 push の禁止)・PAT の範囲である(NFR-OPS-008)。次のことは設定では止められない。
+- **プロファイルの否定。** 規則は一致だけで比べるため、「`claude-readonly` 以外」を書けない。先頭に別のプロファイルを書いた `aws --profile <別の名前> …` と、先頭の代入(`AWS_PROFILE=<別の名前> aws …`)は deny に当たらず、確認(自動モードでは分類器の判断)に回る。devcontainer に `claude-readonly` のプロファイルの設定だけを置くこと(PR-5)と IAM で防ぐ。
+- **別の書き方での実行。** 公式文書のとおり、Bash の規則は、絶対パスでの実行(`/usr/bin/git`)、`sh -c '…'`、`git -C <ディレクトリ> push`、短い選択肢の組み合わせ(`git push -uf`)、main の上での引数のない `git push`・`git push origin HEAD` を止められない。`CLAUDE.md` で回避を禁じ、Rulesets で防ぐ。
+- **子プロセスの読み取り。** `Read` の deny は、Python 等のスクリプトが開くファイルや、`grep -r` のようにファイル名を書かない読み取りを止められない。
+- **`terraform test` のプロバイダー。** モックのプロバイダーを使うかを規則で確かめられない。実際のプロバイダーで apply しても、書き込みは IAM で拒否される。
+- **設定ファイル自体の書き換え。** セッションの中で `.claude/settings.json` を書き換えて deny を外すことは、権限モードによっては止まらない。`CLAUDE.md` で、自分の判断で緩めないことを定め、変更は PR(7章)で確かめる。
+- **AGENTS.md の読み込みの設定。** Claude Code の利用者の設定で `AGENTS.md` も読み込むようにすると、Codex 向けの指示が混ざる。devcontainer(PR-5)では既定のまま(`CLAUDE.md` だけ)にする。
 
 ## 変更履歴
 
 | フェーズ | 日付 | 変更内容 | 対応 PR |
 |---|---|---|---|
 | 0 | 2026-12-08 | 初版。`ci`・`security-lint`、独自のワークフローの検査、gitleaks の設定、検査ツールの版、使ってよいアクションの一覧 | #2 |
+| 0 | 2026-12-08 | `instructions-sync` を加え、8章(指示書と Claude Code の設定)を加えた。7章に指示書のファイル、`tests/` の共通部分、評価のスクリプトを加えた | #3 |

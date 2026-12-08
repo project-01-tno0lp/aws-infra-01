@@ -161,7 +161,7 @@ PR 側のワークフローは PR のブランチの定義で動くため、PR �
 - `CLAUDE.md` に `@docs/agent-safety-rules.md` の行がない、「履歴コメントを書かない」の規約がない、または `CLAUDE.md` か正本が `AGENTS.md` を `@` で読み込んでいる(AC-NFR-OPS-008-02)。コードの中、バッククォートの中、HTML コメントの中は数えない(Claude Code が読み込まないため)。
 - `.claude/settings.json` について(AC-NFR-SEC-008-03):
   - `deny`・`allow` のどちらかが空である。
-  - 8.2 の拒否の規則が1つでも欠けている(一覧はスクリプトの `REQUIRED_DENY`)。
+  - 8.2 の拒否の規則が1つでも欠けている(一覧はスクリプトの `REQUIRED_DENY` と、データの中身を読む操作の `DATA_READ_DENY`)。
   - 基本設計書 7.4.3 の許可の表の規則が欠けている、または表にない許可がある(認めるのは、表の規則、`gh run list`、AWS CLI の読み取り(下記)だけ)。
   - AWS CLI の許可が `Bash(aws --profile claude-readonly <サービス> <describe・list・get>-*)` の形でない、または describe・list・get のどれかの許可がない。
   - `defaultMode` が確認を省くもの(`bypassPermissions`・`dontAsk`)である、または `disableBypassPermissionsMode` が `disable` 以外である。
@@ -181,6 +181,27 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 | `claude-readonly` 以外のプロファイル | 先頭以外の位置の `--profile`、`--profile=` の形、`aws configure`、`export AWS_…`、`env … AWS_…`。限界は 8.3 |
 | `.env`・`*.tfstate`・`backend.hcl`・`*.local.tfvars` の読み取り | `**/` を付けてどの階層でも止める。`.env.*`(`.env.example` も止まる。このリポジトリでは置かない)、state のバックアップ、plan のファイル(`*.tfplan`)、AWS の設定と認証情報のキャッシュ、gh の認証情報も加えた |
 
+- **データの中身を読む AWS の操作の拒否。** 許可の `get-*`・`describe-*`・`list-*` には、設定ではなくデータの中身を返す操作も含まれる。そこで、基本設計書 5.4.2(`deny-data-read`)と 5.4.1(Claude 確認用 Role だけの拒否)が IAM で拒否する操作に当たる AWS CLI の操作を、すべて deny に置く(拒否は許可より優先される)。IAM と同じ操作を、手前で止めるためである。
+
+| 基本設計書の拒否 | deny に置いた AWS CLI の操作 |
+|---|---|
+| Secrets Manager の値 | `secretsmanager get-secret-value`・`batch-get-secret-value` |
+| S3 のオブジェクト | `s3api get-object`・`select-object-content`、`s3 cp`・`sync`・`presign` |
+| KMS | `kms decrypt` |
+| CloudWatch Logs | `logs get-log-events`・`filter-log-events`・`start-query`・`get-query-results`・`get-log-record`・`start-live-tail`・`tail` |
+| Step Functions | `stepfunctions get-execution-history`・`describe-execution` |
+| DynamoDB | `dynamodb get-item`・`batch-get-item`・`query`・`scan`・`execute-statement`・`batch-execute-statement`、`dynamodbstreams get-records` |
+| CloudTrail | `cloudtrail lookup-events` |
+| EC2 | `ec2 get-managed-prefix-list-entries`・`get-console-output`・`get-console-screenshot`・`get-password-data` |
+| RDS のログ | `rds download-db-log-file-portion`(`DownloadCompleteDBLogFile` に当たる CLI の操作はない) |
+| SNS の購読先 | `sns list-subscriptions`・`list-subscriptions-by-topic`・`get-subscription-attributes`(IAM はアラーム通知用のトピックの購読を除くが、Claude Code は使わないため、すべて止める) |
+| 連絡先・利用者の属性 | `route53domains get-domain-detail`、`cognito-idp list-users`・`admin-get-user`、`account get-alternate-contact`・`get-contact-information` |
+| SSM の SecureString | `ssm get-parameter`・`get-parameters`・`get-parameters-by-path`・`get-parameter-history` で `--with-decryption` を付けたもの(SecureString を置かない設計のため、付けない読み取りは止めない) |
+| Claude 確認用 Role だけの拒否(5.4.1) | `lambda get-function`・`get-layer-version`・`get-layer-version-by-arn`(コードのダウンロードの URL を返す)、`ecs execute-command` |
+
+  - 各操作は、`aws <サービス> <操作>` と `aws * <サービス> <操作>`(`--profile` 等を前に置く形)の両方について、引数のない形と ` *` を付けた形の4つを置く。操作名を語として比べるのは、`get-object*` とすると `get-object-tagging` 等の設定の読み取りも止まるためである(`--with-decryption` の規則だけは、選択肢の位置が決まらないため `*` でつなぐ)。
+  - Bedrock の入出力の取得は、5.4.2 で「詳細設計で一覧にする」とされている。`bedrock` は許可のサービスの一覧(28個)に入れていないため、今は確認に回る。一覧ができたときに deny に加える。
+  - 5.4.2 の一覧を変えたときは、この表、settings.json、検査の `DATA_READ_OPERATIONS` を同じ PR で変える。
 - 加えて、CI だけが書くテスト結果(`test-results/runs/`、`test-results/*.results.md`・`*.eval.md`)の編集を止める(共通安全ルール S4)。テスト項目書(`test-results/<フェーズ>-<機能名>.md`)は Claude Code が書くため止めない(基本設計書 8.1.2)。`reviews/` は、CI が書くファイルが決まるフェーズ1b で加える。
 - 許可の一覧は、基本設計書 7.4.3 の表のとおりとし、`gh run list` を加えた。`git status`・`git diff`・`git log` は、Claude Code が初めから読み取りとして扱うが、設計書のとおり明示した。
 - AWS CLI の許可は、サービスごとに `aws --profile claude-readonly <サービス> describe-*`(`list-*`・`get-*` も同じ)と書き、操作名を `*` の前に固定する。途中に `*` を置くと、引数に ` describe-` 等を含む書き込みの操作(例:`s3 rm … --exclude describe-x`)にも当たるためである。サービスの一覧は、基盤の確認で使うものとした。一覧にないサービスの読み取りは確認に回る。サービスを加えるときは、この形のまま settings.json に足す(検査は形だけを確かめる)。
@@ -199,4 +220,4 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 | フェーズ | 日付 | 変更内容 | 対応 PR |
 |---|---|---|---|
 | 0 | 2026-12-08 | 初版。`ci`・`security-lint`、独自のワークフローの検査、gitleaks の設定、検査ツールの版、使ってよいアクションの一覧 | #2 |
-| 0 | 2026-12-08 | `instructions-sync` を加え、8章(指示書と Claude Code の設定)を加えた。7章に指示書のファイル、`tests/` の共通部分、評価のスクリプトを加えた | #3 |
+| 0 | 2026-12-08 | `instructions-sync` を加え、8章(指示書と Claude Code の設定。データの中身を読む AWS の操作の拒否を含む)を加えた。7章に指示書のファイル、`tests/` の共通部分、評価のスクリプトを加えた | #3 |

@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_instructions import BEGIN, END, REQUIRED_ALLOW, REQUIRED_DENY, check_agents, check_claude, check_settings, run
+from check_instructions import BEGIN, DATA_READ_DENY, END, REQUIRED_ALLOW, REQUIRED_DENY, check_agents, check_claude, check_settings, run
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SECTION = f"{BEGIN}\n## 共通安全ルール\n- 規則\n{END}"
@@ -14,7 +14,7 @@ AWS = [f"Bash(aws --profile claude-readonly ec2 {op}-*)" for op in ("describe", 
 def settings(**overrides):
     data = {
         "permissions": {
-            "deny": list(REQUIRED_DENY),
+            "deny": list(REQUIRED_DENY + DATA_READ_DENY),
             "allow": AWS + list(REQUIRED_ALLOW),
         }
     }
@@ -72,9 +72,16 @@ class SettingsTest(unittest.TestCase):
         self.assertTrue(check_settings("{"))
 
     def test_missing_required_deny(self):
-        for removed in ("Bash(terraform apply *)", "Bash(git push -f *)", "Edit(/test-results/runs/**)"):
+        for removed in (
+            "Bash(terraform apply *)",
+            "Bash(git push -f *)",
+            "Edit(/test-results/runs/**)",
+            "Bash(aws * secretsmanager get-secret-value *)",
+            "Bash(aws * s3api get-object *)",
+            "Bash(aws *ssm get-parameter*--with-decryption*)",
+        ):
             with self.subTest(removed=removed):
-                deny = [rule for rule in REQUIRED_DENY if rule != removed]
+                deny = [rule for rule in REQUIRED_DENY + DATA_READ_DENY if rule != removed]
                 self.assertTrue(check_settings(settings(deny=deny)))
 
     def test_aws_allow_shape(self):

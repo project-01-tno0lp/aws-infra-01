@@ -101,6 +101,59 @@ REQUIRED_DENY = (
     "Edit(/test-results/*.results.md)",
     "Edit(/test-results/*.eval.md)",
 )
+# 基本設計書 5.4.2(deny-data-read)と 5.4.1(Claude 確認用 Role だけの拒否)が IAM で拒否する、
+# データの中身を読む操作に当たる AWS CLI の操作。許可の get-* より拒否が優先される。
+# 操作名を語として比べる(get-object を get-object* にすると get-object-tagging 等も止まるため)。
+DATA_READ_OPERATIONS = (
+    ("secretsmanager", "get-secret-value"),
+    ("secretsmanager", "batch-get-secret-value"),
+    ("s3api", "get-object"),
+    ("s3api", "select-object-content"),
+    ("s3", "cp"),
+    ("s3", "sync"),
+    ("s3", "presign"),
+    ("kms", "decrypt"),
+    ("logs", "get-log-events"),
+    ("logs", "filter-log-events"),
+    ("logs", "start-query"),
+    ("logs", "get-query-results"),
+    ("logs", "get-log-record"),
+    ("logs", "start-live-tail"),
+    ("logs", "tail"),
+    ("stepfunctions", "get-execution-history"),
+    ("stepfunctions", "describe-execution"),
+    ("dynamodb", "get-item"),
+    ("dynamodb", "batch-get-item"),
+    ("dynamodb", "query"),
+    ("dynamodb", "scan"),
+    ("dynamodb", "execute-statement"),
+    ("dynamodb", "batch-execute-statement"),
+    ("dynamodbstreams", "get-records"),
+    ("cloudtrail", "lookup-events"),
+    ("ec2", "get-managed-prefix-list-entries"),
+    ("ec2", "get-console-output"),
+    ("ec2", "get-console-screenshot"),
+    ("ec2", "get-password-data"),
+    ("rds", "download-db-log-file-portion"),
+    ("sns", "list-subscriptions"),
+    ("sns", "list-subscriptions-by-topic"),
+    ("sns", "get-subscription-attributes"),
+    ("route53domains", "get-domain-detail"),
+    ("cognito-idp", "list-users"),
+    ("cognito-idp", "admin-get-user"),
+    ("account", "get-alternate-contact"),
+    ("account", "get-contact-information"),
+    ("lambda", "get-function"),
+    ("lambda", "get-layer-version"),
+    ("lambda", "get-layer-version-by-arn"),
+    ("ecs", "execute-command"),
+)
+DATA_READ_DENY = tuple(
+    rule
+    for service, operation in DATA_READ_OPERATIONS
+    for prefix in ("aws", "aws *")
+    for rule in (f"Bash({prefix} {service} {operation})", f"Bash({prefix} {service} {operation} *)")
+) + ("Bash(aws *ssm get-parameter*--with-decryption*)",)
 # 基本設計書 7.4.3 の許可の表。AWS CLI 以外の許可は、この一覧のものだけを認める。
 REQUIRED_ALLOW = (
     "Bash(terraform fmt *)",
@@ -186,7 +239,7 @@ def check_settings(text: str) -> list[str]:
             errors.append(f".claude/settings.json: permissions.{name} が空でない文字列の一覧ではない")
     if errors:
         return errors
-    for rule in REQUIRED_DENY:
+    for rule in REQUIRED_DENY + DATA_READ_DENY:
         if rule not in deny:
             errors.append(f".claude/settings.json: 必須の拒否 {rule} がない")
     for rule in REQUIRED_ALLOW:

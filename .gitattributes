@@ -1,0 +1,6 @@
+# 開発 PC(Windows)と CI(Linux)で改行コードをそろえる(要件定義書 NFR-SEC-013(6))。
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.gz binary

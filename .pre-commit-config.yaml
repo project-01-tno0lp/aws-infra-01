@@ -1,0 +1,11 @@
+# コミットの前に gitleaks を動かす(要件定義書 NFR-SEC-001)。
+# gitleaks は手元に入れたバイナリを使う(pre-commit の公式のフックは Go からビルドするため)。
+# 入れ方は docs/detailed-design/cicd.md の「手元での gitleaks の用意」による。
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks(ステージした変更)
+        entry: gitleaks git --pre-commit --staged --redact --no-banner --ignore-gitleaks-allow --config .gitleaks.toml
+        language: system
+        pass_filenames: false

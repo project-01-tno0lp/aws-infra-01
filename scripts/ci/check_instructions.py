@@ -4,7 +4,7 @@
 - CLAUDE.md が正本を @ で読み込み、履歴コメントの規約を持ち、AGENTS.md を読み込まない
 - .claude/settings.json に拒否の一覧と許可の一覧があり、必須の拒否(devcontainer の PAT を
   表示する操作、plan・state の中身を出す terraform の読み出しを含む)と必須の確認(.devcontainer/・
-  指示書・Claude Code の設定の編集)を含み、確認を省くモードを無効にし、
+  指示書・Claude Code の設定の編集、terraform test -verbose)を含み、確認を省くモードを無効にし、
   AWS CLI の許可が claude-readonly のプロファイルに限られる
 - .claude/agents/ に開発チームの定義(docs/development-team.md)がそろい、点検役の道具が読み取りだけに限られる
 """
@@ -119,7 +119,7 @@ CREDENTIAL_DENY = (
 )
 # plan と state の中身を会話に取り込まないための terraform の読み出しの拒否(共通安全ルール S2、cicd.md 8.2)。
 # 手元の確認は terraform validate とモックの terraform test で行う。
-TERRAFORM_READ_OPERATIONS = ("plan", "output", "show")
+TERRAFORM_READ_OPERATIONS = ("plan", "output", "show", "console")
 TERRAFORM_READ_DENY = tuple(
     rule
     for operation in TERRAFORM_READ_OPERATIONS
@@ -132,13 +132,26 @@ TERRAFORM_READ_DENY = tuple(
 )
 # 拒否ではなく確認に回すもの(cicd.md 8.2)。.devcontainer/ は版の更新の PR を、指示書と設定は
 # 運用者の指示による変更の PR を作れるよう、拒否にしない。
+# `/<パス>` はプロジェクトの根から、`~/<パス>` はホームから比べる。`**/` で始まる形は、Claude Code を
+# 起動したディレクトリの下のどの階層にも当たる。下のディレクトリで起動したときにも根のファイルを
+# 守るため、根から比べる形と `**/` の形を両方置く。`**/.claude/**` は、コミットしない
+# .claude/settings.local.json と下の階層の .claude/ も含む。
+# terraform test -verbose は plan と state を表示する。Claude 確認用 Role の設定を devcontainer に
+# 置く前に、拒否にするかを運用者が見直す。
 REQUIRED_ASK = (
     "Edit(/.devcontainer/**)",
-    "Edit(/.claude/settings.json)",
-    "Edit(/.claude/agents/**)",
-    "Edit(/CLAUDE.md)",
     "Edit(/AGENTS.md)",
     "Edit(/docs/agent-safety-rules.md)",
+    "Edit(/.claude/**)",
+    "Edit(**/.claude/**)",
+    "Edit(/CLAUDE.md)",
+    "Edit(**/CLAUDE.md)",
+    "Edit(/CLAUDE.local.md)",
+    "Edit(**/CLAUDE.local.md)",
+    "Edit(/.mcp.json)",
+    "Edit(~/.claude/settings.json)",
+    "Bash(terraform test *-verbose*)",
+    "Bash(terraform * test *-verbose*)",
 )
 # 基本設計書 5.4.2(deny-data-read)と 5.4.1(Claude 確認用 Role だけの拒否)が IAM で拒否する、
 # データの中身を読む操作に当たる AWS CLI の操作。許可の get-* より拒否が優先される。

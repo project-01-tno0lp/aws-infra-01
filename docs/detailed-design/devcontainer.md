@@ -89,7 +89,7 @@
 **定期**
 - PAT の再発行(90日。基本設計書 5.8.2):手順4で置き換える。
 - SSO のセッション(Claude 確認用 Role を使い始めた後):期限が切れたら、`aws sso login --profile claude-sso --use-device-code` でログインし直す(基本設計書 5.12.1)。
-- `~/.aws/config` は、Claude 確認用 Role ができた後に、`.devcontainer/aws-config.example` を基に置く(それまでは不要)。
+- `~/.aws/config` は、Claude 確認用 Role ができた後に、`.devcontainer/aws-config.example` を基に置く(それまでは不要)。置く前に(一度だけの作業)、運用者が、`terraform test -verbose`(今は確認に回す。ADR-0049)を拒否にするかを見直し、結論を PR で settings.json に反映してから置く。AWS に届く認証情報が devcontainer に入ると、実際のプロバイダーで動かしたテストの値が会話に入り得るためである。この見直しの項目は、運用手順書(`docs/operations-runbook.md`)を作るときに、第1章(初期構築手順)へ移す。
 
 ## 5. 版の更新
 - ベースイメージ:Dependabot(`docker`。`.devcontainer` を対象。週1回、7日待つ)が、メジャーバージョン以外の更新(主にタグ `24-bookworm-slim` のダイジェストの更新)の PR を作る(cicd.md 9.6)。メジャーバージョン(例:node 24→26)は Dependabot に提案させず、運用者が決めて上げる(ADR-0046)。使っている版のサポートの期限の確認を、運用手順書の定期メンテナンス作業一覧に載せる。
@@ -116,3 +116,4 @@
 | 0 | 2026-12-09 | 5章に、ベースイメージのメジャーバージョンは運用者が決めて上げることを加えた | #9 |
 | 0 | 2026-12-10 | 1章と5章の ADR の参照を、置いた ADR(ADR-0026・0046)に直した | #11 |
 | 0 | 2026-12-10 | 2章に Checkov・pre-commit(ハッシュ付きのロック)と tflint のプラグインを加えた。3章・5章に、それらの入れ方と更新を書いた。4.1 に、イメージに入るものを変える PR の後の作り直しを加えた | #12 |
+| 0 | 2026-12-10 | 4.1 に、Claude 確認用 Role を置くときの `terraform test -verbose` の見直しを加えた | #15 |

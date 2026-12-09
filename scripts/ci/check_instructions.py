@@ -3,7 +3,7 @@
 - AGENTS.md の「共通安全ルール」の節が、正本 docs/agent-safety-rules.md の目印の間と一致する
 - CLAUDE.md が正本を @ で読み込み、履歴コメントの規約を持ち、AGENTS.md を読み込まない
 - .claude/settings.json に拒否の一覧と許可の一覧があり、必須の拒否(devcontainer の PAT を
-  表示する操作を含む)と必須の確認(.devcontainer/ の編集)を含み、
+  表示する操作を含む)と必須の確認(.devcontainer/ の編集)を含み、確認を省くモードを無効にし、
   AWS CLI の許可が claude-readonly のプロファイルに限られる
 """
 
@@ -281,8 +281,9 @@ def check_settings(text: str) -> list[str]:
             errors.append(f".claude/settings.json: AWS CLI の読み取り({operation}-)の許可がない")
     if permissions.get("defaultMode") in FORBIDDEN_MODES:
         errors.append(".claude/settings.json: 確認を省く defaultMode を設定している")
-    if "disableBypassPermissionsMode" in permissions and permissions["disableBypassPermissionsMode"] != "disable":
-        errors.append(".claude/settings.json: disableBypassPermissionsMode の値が disable ではない")
+    # 確認を省くモードでは ask の確認が出ないため、モード自体を使えなくする(cicd.md 8.3)。
+    if permissions.get("disableBypassPermissionsMode") != "disable":
+        errors.append(".claude/settings.json: disableBypassPermissionsMode が disable に設定されていない")
     return errors
 
 

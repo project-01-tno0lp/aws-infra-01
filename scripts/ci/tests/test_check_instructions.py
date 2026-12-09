@@ -17,6 +17,7 @@ def settings(**overrides):
             "deny": list(REQUIRED_DENY + DATA_READ_DENY + CREDENTIAL_DENY),
             "ask": list(REQUIRED_ASK),
             "allow": AWS + list(REQUIRED_ALLOW),
+            "disableBypassPermissionsMode": "disable",
         }
     }
     data["permissions"].update(overrides)
@@ -115,6 +116,15 @@ class SettingsTest(unittest.TestCase):
             with self.subTest(rule=rule):
                 self.assertTrue(check_settings(settings(allow=AWS + list(REQUIRED_ALLOW) + [rule])))
         self.assertTrue(check_settings(settings(defaultMode="bypassPermissions")))
+
+    def test_bypass_mode_must_be_disabled(self):
+        for value in (None, "", "enable", True):
+            with self.subTest(value=value):
+                errors = check_settings(settings(disableBypassPermissionsMode=value))
+                self.assertTrue(any("disableBypassPermissionsMode" in e for e in errors))
+        data = json.loads(settings())
+        del data["permissions"]["disableBypassPermissionsMode"]
+        self.assertTrue(any("disableBypassPermissionsMode" in e for e in check_settings(json.dumps(data))))
 
 
 class RepositoryTest(unittest.TestCase):

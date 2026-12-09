@@ -359,6 +359,7 @@
       "Bash(gh pr checks *)",
       "Bash(gh run view *)",
       "Bash(gh run list *)"
-    ]
+    ],
+    "disableBypassPermissionsMode": "disable"
   }
 }

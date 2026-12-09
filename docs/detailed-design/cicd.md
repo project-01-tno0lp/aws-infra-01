@@ -159,7 +159,7 @@ PR 側のワークフローは PR のブランチの定義で動くため、PR �
 | `docs/agent-safety-rules.md` | 共通安全ルールの正本。目印のコメント(`common-safety-rules:begin`・`end`)の間が「共通安全ルール」の節 |
 | `CLAUDE.md` | 正本を `@docs/agent-safety-rules.md` で読み込み、Claude Code 固有のルールを加える |
 | `AGENTS.md` | 正本の目印の間をそのまま写し、Codex 固有のルール(役割、入力の読み方、レビューの観点、所見の形式)を加える |
-| `.claude/settings.json` | 危険な操作の拒否(`deny`)、運用者の確認に回す操作(`ask`)、確認なしで行える読み取りの許可(`allow`) |
+| `.claude/settings.json` | 危険な操作の拒否(`deny`)、運用者の確認に回す操作(`ask`)、確認なしで行える読み取りの許可(`allow`)、確認を省くモード(`bypassPermissions`)の無効化(`disableBypassPermissionsMode`) |
 | `.claude/agents/doc-reviewer.md` | 文書一次レビュー専任のサブエージェント(Read・Grep・Glob だけを使う。差分は依頼文で渡す) |
 
 `instructions-sync`(`scripts/ci/check_instructions.py`)は、次の場合に失敗する。
@@ -171,7 +171,7 @@ PR 側のワークフローは PR のブランチの定義で動くため、PR �
   - 8.2 の確認の規則(`REQUIRED_ASK`)が `ask` にない、または `deny`・`allow` にある。
   - 基本設計書 7.4.3 の許可の表の規則が欠けている、または表にない許可がある(認めるのは、表の規則、`gh run list`、AWS CLI の読み取り(下記)だけ)。
   - AWS CLI の許可が `Bash(aws --profile claude-readonly <サービス> <describe・list・get>-*)` の形でない、または describe・list・get のどれかの許可がない。
-  - `defaultMode` が確認を省くもの(`bypassPermissions`・`dontAsk`)である、または `disableBypassPermissionsMode` が `disable` 以外である。
+  - `defaultMode` が、確認を省く `bypassPermissions`、または確認を出さずに拒否する `dontAsk`(Claude Code が運用者に確かめられなくなる)である、または `disableBypassPermissionsMode` が `disable` に設定されていない(設定がない場合も失敗する)。
 
 ### 8.2 規則の書き方
 Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)による。
@@ -209,7 +209,7 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
   - 各操作は、`aws <サービス> <操作>` と `aws * <サービス> <操作>`(`--profile` 等を前に置く形)の両方について、引数のない形と ` *` を付けた形の4つを置く。操作名を語として比べるのは、`get-object*` とすると `get-object-tagging` 等の設定の読み取りも止まるためである(`--with-decryption` の規則だけは、選択肢の位置が決まらないため `*` でつなぐ)。
   - Bedrock の入出力の取得は、5.4.2 で「詳細設計で一覧にする」とされている。`bedrock` は許可のサービスの一覧(28個)に入れていないため、今は確認に回る。一覧ができたときに deny に加える。
   - 5.4.2 の一覧を変えたときは、この表、settings.json、検査の `DATA_READ_OPERATIONS` を同じ PR で変える。
-- **devcontainer の PAT を表示する操作の拒否。** `gh auth token`、`gh auth status` の `--show-token`・`-t`、`gh auth git-credential`、`git credential`、文字列 `hosts.yml` か `.config/gh/` を含むコマンド、`Read(~/.config/gh/**)` を deny に置く(運用者の決定。2026-12-09。`docs/detailed-design/devcontainer.md` 4章)。検査の一覧はスクリプトの `CREDENTIAL_DENY`。`hosts.yml` を含むコマンドはすべて止まるため、この名前を含む `grep` やコミットのメッセージも止まるそのため、文書の編集は Edit・Write で行い、PR・Issue・コメントの本文とコミットのメッセージは、Write で作ったファイルを `--body-file`・`-F` で渡す(別の書き方で拒否を回避しない。CLAUDE.md 1章)。
+- **devcontainer の PAT を表示する操作の拒否。** `gh auth token`、`gh auth status` の `--show-token`・`-t`、`gh auth git-credential`、`git credential`、文字列 `hosts.yml` か `.config/gh/` を含むコマンド、`Read(~/.config/gh/**)` を deny に置く(運用者の決定。2026-12-09。`docs/detailed-design/devcontainer.md` 4章)。検査の一覧はスクリプトの `CREDENTIAL_DENY`。`hosts.yml` を含むコマンドはすべて止まるため、この名前を含む `grep` やコミットのメッセージも止まる。そのため、文書の編集は Edit・Write で行い、PR・Issue・コメントの本文とコミットのメッセージは、Write で作ったファイルを `--body-file`・`-F` で渡す(別の書き方で拒否を回避しない。CLAUDE.md 1章)。
 - **`.devcontainer/` の編集の確認。** `Edit(/.devcontainer/**)` を ask に置き、Claude Code が `.devcontainer/` のファイルを編集・作成するときは運用者の確認に回す(Edit の規則は、ファイルを書き換える道具すべてに効く)。版の更新の PR を作れるよう、拒否にはしない(運用者の決定。2026-12-09)。検査の一覧はスクリプトの `REQUIRED_ASK` で、deny・allow に置くと失敗する。
 - 加えて、CI だけが書くテスト結果(`test-results/runs/`、`test-results/*.results.md`・`*.eval.md`)の編集を止める(共通安全ルール S4)。テスト項目書(`test-results/<フェーズ>-<機能名>.md`)は Claude Code が書くため止めない(基本設計書 8.1.2)。`reviews/` は、CI が書くファイルが決まるフェーズ1b で加える。
 - 許可の一覧は、基本設計書 7.4.3 の表のとおりとし、`gh run list` を加えた。`git status`・`git diff`・`git log` は、Claude Code が初めから読み取りとして扱うが、設計書のとおり明示した。
@@ -222,7 +222,10 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 - **子プロセスの読み取り。** `Read` の deny は、Python 等のスクリプトが開くファイルや、`grep -r` のようにファイル名を書かない読み取りを止められない。
 - **`terraform test` のプロバイダー。** モックのプロバイダーを使うかを規則で確かめられない。実際のプロバイダーで apply しても、書き込みは IAM で拒否される。
 - **設定ファイル自体の書き換え。** セッションの中で `.claude/settings.json` を書き換えて deny を外すことは、権限モードによっては止まらない。`CLAUDE.md` で、自分の判断で緩めないことを定め、変更は PR(7章)で確かめる。
-- **権限モードと確認(`ask`)。** `ask` の規則による確認は、権限モードによっては出ない(確認を省く `bypassPermissions` 等)。今の settings.json は `disableBypassPermissionsMode` を設定していない(設定するかは運用者が決める)。`.devcontainer/` の編集の確認は、運用者が確認を省くモードで Claude Code を起動しないことを前提とする。
+- **権限モードと確認(`ask`)。** 公式文書「Configure permissions」「Permission modes」(2026-12-09 に確認)によれば、`ask` の規則に当たる操作は、どのモード(`acceptEdits`・`auto`・`bypassPermissions` を含む)でも自動では承認されず、確認が出る。`dontAsk` では、確認を出さずに拒否する。これとは別に、確認を省く `bypassPermissions` のモード(起動の選択肢 `--dangerously-skip-permissions` を含む)を使えなくするため、settings.json に `disableBypassPermissionsMode: "disable"` を置く(運用者の決定。2026-12-09。検査は 8.1)。このモードを止めるのは、`ask` の規則のない操作(`.claude/` 等の保護されたパスへの書き込みを含む)の確認を省かせないためである。
+  - 限界:公式文書は、この設定を「上書きできない管理の設定(managed settings)に置くのが最も役立つ」としている。プロジェクトの settings.json に置いた値が、利用者の設定・コミットしない `.claude/settings.local.json`・起動の選択肢で上書きされないかは、公式文書に書かれていない。また、Claude Code が手元で settings.json を書き換えれば外せる(上の項)。
+  - 自動モード(`auto`)は、この設定では止まらない(止めるのは別の設定 `disableAutoMode`)。自動モードでも `ask` と `deny` の規則は効く。
+  - 効く時点と確かめ方:マージの後、Claude Code を起動し直してから効く。運用者は、`claude --dangerously-skip-permissions` で起動して、このモードが使えないことを確かめられる。この確かめは合否の証跡にしない(CON-015)。
 - **AGENTS.md の読み込みの設定。** Claude Code の利用者の設定で `AGENTS.md` も読み込むようにすると、Codex 向けの指示が混ざる。devcontainer では既定のまま(`CLAUDE.md` だけ)にする(`docs/detailed-design/devcontainer.md`)。
 
 ## 9. PR と Issue のテンプレート、ラベル、Dependabot
@@ -304,3 +307,4 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 | 0 | 2026-12-09 | `id-format`・`doc-review-notice` を加え、9章(PR と Issue のテンプレート、ラベル、Dependabot)を加えた | #4 |
 | 0 | 2026-12-09 | `devcontainer-build` を加え、検査ツールに gh と tflint を加えた。3.1 を devcontainer の前提に書き換えた。7章に `.devcontainer/` を加えた。8.3 の devcontainer の記述を `devcontainer.md` に合わせた。Dependabot に docker を加えた | #5 |
 | 0 | 2026-12-09 | 8.1・8.2 に、devcontainer の PAT を表示する操作の拒否と、`.devcontainer/` の編集の確認(`ask`)を加えた。8.3 に、パスの組み立てと権限モードの限界を加えた | #7 |
+| 0 | 2026-12-09 | `disableBypassPermissionsMode` を必須にした(8.1・8.3)。8.3 の権限モードと `ask` の記述を、公式文書に合わせて直した | #8 |

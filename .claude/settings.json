@@ -249,7 +249,20 @@
       "Read(~/.config/gh/hosts.yml)",
       "Edit(/test-results/runs/**)",
       "Edit(/test-results/*.results.md)",
-      "Edit(/test-results/*.eval.md)"
+      "Edit(/test-results/*.eval.md)",
+      "Read(~/.config/gh/**)",
+      "Bash(gh auth token)",
+      "Bash(gh auth token *)",
+      "Bash(gh auth status *--show-token*)",
+      "Bash(gh auth status *-t)",
+      "Bash(gh auth status *-t *)",
+      "Bash(*gh auth git-credential*)",
+      "Bash(git credential *)",
+      "Bash(*hosts.yml*)",
+      "Bash(*.config/gh/*)"
+    ],
+    "ask": [
+      "Edit(/.devcontainer/**)"
     ],
     "allow": [
       "Bash(aws --profile claude-readonly accessanalyzer describe-*)",

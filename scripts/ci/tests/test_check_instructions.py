@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_instructions import BEGIN, DATA_READ_DENY, END, REQUIRED_ALLOW, REQUIRED_DENY, check_agents, check_claude, check_settings, run
+from check_instructions import BEGIN, CREDENTIAL_DENY, DATA_READ_DENY, END, REQUIRED_ALLOW, REQUIRED_ASK, REQUIRED_DENY, check_agents, check_claude, check_settings, run
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SECTION = f"{BEGIN}\n## 共通安全ルール\n- 規則\n{END}"
@@ -14,7 +14,8 @@ AWS = [f"Bash(aws --profile claude-readonly ec2 {op}-*)" for op in ("describe", 
 def settings(**overrides):
     data = {
         "permissions": {
-            "deny": list(REQUIRED_DENY + DATA_READ_DENY),
+            "deny": list(REQUIRED_DENY + DATA_READ_DENY + CREDENTIAL_DENY),
+            "ask": list(REQUIRED_ASK),
             "allow": AWS + list(REQUIRED_ALLOW),
         }
     }
@@ -81,8 +82,21 @@ class SettingsTest(unittest.TestCase):
             "Bash(aws *ssm get-parameter*--with-decryption*)",
         ):
             with self.subTest(removed=removed):
-                deny = [rule for rule in REQUIRED_DENY + DATA_READ_DENY if rule != removed]
+                deny = [rule for rule in REQUIRED_DENY + DATA_READ_DENY + CREDENTIAL_DENY if rule != removed]
                 self.assertTrue(check_settings(settings(deny=deny)))
+
+    def test_missing_credential_deny(self):
+        for removed in ("Bash(gh auth token)", "Bash(gh auth token *)", "Bash(*hosts.yml*)"):
+            with self.subTest(removed=removed):
+                deny = [rule for rule in REQUIRED_DENY + DATA_READ_DENY + CREDENTIAL_DENY if rule != removed]
+                self.assertTrue(check_settings(settings(deny=deny)))
+
+    def test_devcontainer_ask(self):
+        self.assertTrue(check_settings(settings(ask=[])))
+        deny = list(REQUIRED_DENY + DATA_READ_DENY + CREDENTIAL_DENY + REQUIRED_ASK)
+        self.assertTrue(check_settings(settings(deny=deny)))
+        self.assertTrue(check_settings(settings(allow=AWS + list(REQUIRED_ALLOW) + list(REQUIRED_ASK))))
+        self.assertTrue(check_settings(settings(ask="Edit(/.devcontainer/**)")))
 
     def test_aws_allow_shape(self):
         for rule in (

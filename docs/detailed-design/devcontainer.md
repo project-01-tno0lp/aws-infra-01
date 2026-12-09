@@ -27,6 +27,7 @@
 - 署名・ハッシュの照合に失敗すると、イメージのビルドが失敗する。CI のジョブ `devcontainer-build` が PR ごとにイメージをビルドし、各ツールが起動できることを確かめて版を表示する(期待する版との比較はしない。版の照合はビルドの中の署名・ハッシュで行う)。
 - 公開鍵のファイルの利用者ID には、配布元(AWS)のメールアドレスが入っている。第三者が公開している値であり、アカウント固有の値ではないため、共通安全ルール S2 の対象外とした(運用者の判断を PR #5 で得る)。
 - 仮の devcontainer から、次のものを外した。検証なしで取得したスクリプトの実行(`zsh-in-docker`)、検証なしの `.deb` の導入(`git-delta`)、使わない拡張機能(ESLint・Prettier・GitLens)。
+- シェルの設定:文字の符号化は、イメージに入っている `C.UTF-8` を使う(`LANG`・`LC_ALL`。VS Code が端末の locale を決めないように `terminal.integrated.detectLocale` を `off` にする)。シェルの履歴は、ボリューム(`/commandhistory`)に保存する(`HISTSIZE`・`SAVEHIST`)。zsh のプロンプトには、今いるフォルダとブランチを、zsh に入っている `vcs_info` で表示する(`.devcontainer/zshrc`。外の部品を入れない)。
 
 ## 3. 通信の制限(`.devcontainer/init-firewall.sh`)
 インターネットへの外向きの通信は、次の宛先の TCP 443 番だけにする。例外は表の最後の行(DNS とホストのゲートウェイ)である。IPv6 は止める(`ip6tables` が使えない環境では止まらない)。
@@ -63,7 +64,8 @@
   2. VS Code の設定 `git.terminalAuthentication` と `git.useIntegratedAskPass` を無効にし、`GIT_ASKPASS` と `SSH_AUTH_SOCK` を空にする(`devcontainer.json`)。
   3. 運用者の VS Code の利用者の設定で、`dev.containers.copyGitConfig` を `false`、`dev.containers.gitCredentialHelperConfigLocation` を `none` にする(4.1)。
   4. 作り直しの後に、運用者の認証情報が見えないことを確かめる(4.1)。
-- **設定でできないこと**:`~/.aws/config`・`~/.config/gh/hosts.yml` は、Claude Code の設定で読み取りを拒否しているが、効くのは Read の道具だけである(cicd.md 8.3)。`cat` や `gh auth token` 等のコマンドでは PAT を表示できる。PAT は `hosts.yml` に平文で置かれる(コンテナの中に鍵の保管庫がないため)。
+- **PAT を表示する操作の拒否**:`gh auth token`、`gh auth status` の `--show-token`(`-t`)、`gh auth git-credential`、`git credential`、文字列 `hosts.yml` か `.config/gh/` を含むコマンドを、Claude Code の設定で拒否する(運用者の決定。2026-12-09。cicd.md 8.2)。`~/.aws/config` と `~/.config/gh/` の読み取りの道具(Read)も拒否する。
+- **設定でできないこと**:拒否はコマンドの文字列で比べるため、Python 等のスクリプトがファイルを開く読み取りや、ワイルドカードや変数でパスを組み立てて渡すコマンドは止められない(cicd.md 8.3)。PAT は `hosts.yml` に平文で置かれる(コンテナの中に鍵の保管庫がないため)。主な防御は PAT の範囲(aws-infra-01 だけ)と期限である。
 - **AGENTS.md の読み込み**:Claude Code の利用者の設定は既定のまま(`CLAUDE.md` だけを読み込む)にし、`AGENTS.md` を読み込ませない(cicd.md 8.3)。
 
 ### 4.1 運用者の作業
@@ -77,6 +79,10 @@
 7. Claude Code を起動し、ログインが残っていることを確かめる。残っていなければログインする(ログインに要る宛先が3章の一覧で足りるかは、初回の作り直しで確かめる。足りない場合は、宛先を加える PR を出す)。
 
 **作り直しのたび**:手順1・3・6・7。PAT と Git の設定はボリュームに残る。
+
+**`.devcontainer/` を変える PR の確かめ方**
+- 運用者が PR の差分(`.devcontainer/` のすべての変更)を読んだ後に限り、その PR のブランチで作り直して動作を確かめてよい(手順1の「main との違いがない」の例外)。差分を読む前には、そのブランチで作り直さない。
+- マージの後は、main に切り替えて手順1から作り直す。
 
 **定期**
 - PAT の再発行(90日。基本設計書 5.8.2):手順4で置き換える。
@@ -95,10 +101,11 @@
 - ホストのゲートウェイの IP には、すべてのポートで届く。ホストで待ち受けているサービスには届き得る。
 - Debian のパッケージ、Claude Code(npm)の依存、VS Code の拡張機能は、版をハッシュで固定していない(配布元の署名・値に頼る)。
 - コンテナの中の root は、通信の制限を外せる。Claude Code は root では動かず、`sudo` で実行できるのは `init-firewall.sh` だけである。
-- Claude Code は、`.devcontainer/` のファイルを手元で書き換えられる。PR を経ていない変更で作り直さないよう、運用者が作り直しの前に確かめる(4.1 の手順1)。
+- Claude Code が `.devcontainer/` のファイルを編集・作成する道具(Edit・Write)は、運用者の確認に回る(cicd.md 8.2。版の更新の PR を作れるよう、拒否にはしない)。確認が出るかは権限モードに依存し、確認を省くモード(`bypassPermissions` 等)では出ない場合がある(cicd.md 8.3)。シェルのコマンドでの書き換えも設定では止められないため、運用者が作り直しの前に確かめる(4.1 の手順1)。
 
 ## 変更履歴
 
 | フェーズ | 日付 | 変更内容 | 対応 PR |
 |---|---|---|---|
 | 0 | 2026-12-09 | 初版 | #5 |
+| 0 | 2026-12-09 | 文字の符号化(`C.UTF-8`)とプロンプト・履歴(`.devcontainer/zshrc`)を2章に加えた。PAT を表示する操作の拒否と `.devcontainer/` の編集の確認を4章・6章に加えた。4.1 に `.devcontainer/` を変える PR の確かめ方を加えた | #7 |

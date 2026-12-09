@@ -28,11 +28,28 @@ def missing_fields(body: str) -> list[str]:
         section.append(line)
     missing = []
     for field in FIELDS:
-        pattern = re.compile(rf"^\s*[-*]?\s*{field}\s*[::]\s*(.*)$")
-        values = [m.group(1).strip() for line in section if (m := pattern.match(line))]
-        if not values or not values[0]:
+        if not _field_value(section, field):
             missing.append(field)
     return missing
+
+
+def _field_value(section: list[str], field: str) -> str:
+    # 値は同じ行に書くか、字下げした続きの行(箇条書き等)に書く。
+    pattern = re.compile(rf"^(\s*)[-*]?\s*{field}\s*[::]\s*(.*)$")
+    for index, line in enumerate(section):
+        match = pattern.match(line)
+        if not match:
+            continue
+        indent = len(match.group(1))
+        parts = [match.group(2).strip()]
+        for following in section[index + 1 :]:
+            if not following.strip():
+                continue
+            if len(following) - len(following.lstrip()) <= indent:
+                break
+            parts.append(following.strip())
+        return " ".join(part for part in parts if part)
+    return ""
 
 
 def evaluate(body: str, changed_files: list[str]) -> list[str]:

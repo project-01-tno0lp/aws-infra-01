@@ -26,6 +26,12 @@ class DocReviewTest(unittest.TestCase):
         self.assertEqual(missing_fields(partly), ["指摘の件数"])
         self.assertEqual(len(missing_fields("本文だけ")), 3)
 
+    def test_value_on_indented_lines(self):
+        nested = FILLED.replace("- 対応の要約:すべて対応", "- 対応の要約:\n  - 12件を直した\n  - 2件は質問した")
+        self.assertEqual(missing_fields(nested), [])
+        not_nested = FILLED.replace("- 対応の要約:すべて対応", "- 対応の要約:\n- 別の行")
+        self.assertEqual(missing_fields(not_nested), ["対応の要約"])
+
     def test_value_only_in_comment_is_empty(self):
         commented = TEMPLATE.replace("- 対応の要約:", "- 対応の要約:<!-- あとで書く -->")
         self.assertIn("対応の要約", missing_fields(commented))

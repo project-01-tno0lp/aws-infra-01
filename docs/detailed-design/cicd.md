@@ -301,7 +301,7 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 |---|---|---|---|---|
 | `github-actions` | 週1回(月曜 09:00、日本時間) | すべてを1つの PR | 7日 | PR-4(変更履歴の #4) |
 | `docker`(devcontainer のベースイメージ。`.devcontainer`) | 同上 | 同上 | 同上 | PR-5(変更履歴の #5) |
-| `pip`(Checkov・pre-commit のロック。`scripts/ci/requirements`) | 同上 | 同上 | 同上 | PR-7a(変更履歴の #(PR-7a)) |
+| `pip`(Checkov・pre-commit のロック。`scripts/ci/requirements`) | 同上 | 同上 | 同上 | PR-7a(変更履歴の #12) |
 | `terraform`(プロバイダー) | 同上 | 同上 | 同上 | Terraform のコードを入れる PR(PR-7b〜) |
 
 - 要件 NFR-SEC-013(4) の4種類のエコシステムは、`terraform` を加えた後、このリポジトリの設定ファイルだけで満たす(運用者の決定。2026-12-10。ADR-0046)。AC-NFR-SEC-013-03 のうち、`.terraform.lock.hcl` に複数のプラットフォームのハッシュがあることの検査は、ロックファイルを入れる PR(PR-7b)で 11.1 に加える。
@@ -405,4 +405,4 @@ values:
 | 0 | 2026-12-09 | `disableBypassPermissionsMode` を必須にした(8.1・8.3)。8.3 の権限モードと `ask` の記述を、公式文書に合わせて直した | #8 |
 | 0 | 2026-12-09 | 9.1 の経路を R1〜R10 にした。9.4・9.6 の「暫定」を外し、運用者の決定を書いた。9.6 に、docker のメジャーバージョンを提案させないことを加えた | #9 |
 | 0 | 2026-12-10 | `adr-format` を加え、10章(ADR の書式の検査)を加えた。9.4 で、`test-results/` の直下の Markdown でも番号のない `AC-<要件ID>` を認めないことにし、ファイル名を ID とみなさない扱いを加えた。9.6 の ADR-0046 の参照を直した。7章の ADR の記録の扱いを直した | #11 |
-| 0 | 2026-12-10 | `terraform-check`・`operator-values` を加え、11章(Terraform の決定論的テストと Python の検査ツールのロック)と12章(運用者が決めた数値の照合)を加えた。4章に terraform と tflint のプラグインを加えた。3.1 に pre-commit の用意を書いた。9.6 に `pip` を加え、4種類をこのリポジトリで満たす扱いに直した。冒頭の対象・入力・実現する要件、1.1 の `devcontainer-build`、4.1 の手順4を直した | #(PR-7a) |
+| 0 | 2026-12-10 | `terraform-check`・`operator-values` を加え、11章(Terraform の決定論的テストと Python の検査ツールのロック)と12章(運用者が決めた数値の照合)を加えた。4章に terraform と tflint のプラグインを加えた。3.1 に pre-commit の用意を書いた。9.6 に `pip` を加え、4種類をこのリポジトリで満たす扱いに直した。冒頭の対象・入力・実現する要件、1.1 の `devcontainer-build`、4.1 の手順4を直した | #12 |

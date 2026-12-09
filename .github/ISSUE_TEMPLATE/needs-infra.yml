@@ -1,0 +1,58 @@
+name: needs-infra(基盤への依頼)
+description: チーム2からチーム1への、AWS のリソース・権限・公開値の依頼(基本設計書 7.3.3)
+labels: [needs-infra]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        このリポジトリは public です。アカウントID・組織ID・ARN・IP アドレス・バケット名・ドメイン名・メールアドレス・シークレット・plan の全文・state の中身を書かないでください。
+        起票の前に、投稿前の検査(マスクと gitleaks)を掛けてください。すべての項目が必須です。
+  - type: textarea
+    id: need
+    attributes:
+      label: 必要なもの
+      description: AWS のリソース・権限・SSM の公開値・Security Group のルール等。名前は命名規則(基本設計書 5.10)に沿った案を書く
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: 理由
+      description: 実現する要件ID と、必要になった処理
+    validations:
+      required: true
+  - type: textarea
+    id: wish
+    attributes:
+      label: 希望
+      description: 必要になるフェーズと、急ぐかどうか
+    validations:
+      required: true
+  - type: textarea
+    id: route
+    attributes:
+      label: 使う経路
+      description: 基本設計書 1.3 の R1〜R9 のどれで受け取るか(例:R1 の SSM /project-01/<env>/network/...)
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: セキュリティと費用への影響
+      description: 権限の広さ、固定費・起動中の費用の増加の見込み
+    validations:
+      required: true
+  - type: textarea
+    id: alternative
+    attributes:
+      label: 見送られた場合の代わりの案
+      description: アプリ側だけで実現する方法、機能を縮める方法等
+    validations:
+      required: true
+  - type: textarea
+    id: meanwhile
+    attributes:
+      label: 回答を待つ間の作業
+      description: モックで進める範囲
+    validations:
+      required: true

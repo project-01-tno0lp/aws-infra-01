@@ -62,9 +62,41 @@ jobs:
       - name: 指示書の一致の検査(基本設計書 7.4。AC-NFR-OPS-008-01・02、AC-NFR-SEC-008-03)
         run: python3 scripts/ci/check_instructions.py
 
+  id-format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ID の形式の検査(CON-008。AC-CON-008-01)
+        run: python3 scripts/ci/check_ids.py
+
+  doc-review-notice:
+    # PR の説明の欄を見るため、PR のときだけ動かす(push ではスキップし、スキップは required を満たす)。
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: 文書一次レビューの欄の検査(警告だけ。CON-019。AC-CON-019-01)
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          CHANGED_FILES="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          export CHANGED_FILES
+          python3 scripts/ci/check_doc_review.py
+
   required:
     if: always()
-    needs: [repo-hygiene, ci-scripts-test, instructions-sync]
+    needs: [repo-hygiene, ci-scripts-test, instructions-sync, id-format, doc-review-notice]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

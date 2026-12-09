@@ -1,8 +1,8 @@
 # 詳細設計書:CI/CD(aws-infra-01)
 
-- 対象:aws-infra-01 のワークフロー、検査のスクリプト、使ってよいアクションの一覧(基本設計書 5.9.4)。環境ロックと設定値の検査は、それぞれ始まるフェーズ(1a・1b)で書き足す。
-- 入力:基本設計書 v1.2 の 5.2(CI/CD の流れ)、5.9(Rulesets・Environments・Actions の設定)、8.7(public 運用の前提のチェック)
-- 実現する要件:NFR-SEC-001、NFR-SEC-008、NFR-SEC-013、NFR-SEC-014、NFR-OPS-005、NFR-OPS-008、FR-OPS-003
+- 対象:aws-infra-01 のワークフロー、検査のスクリプト、使ってよいアクションの一覧(基本設計書 5.9.4)、PR と Issue のテンプレート、ラベル、Dependabot。環境ロックと設定値の検査は、それぞれ始まるフェーズ(1a・1b)で書き足す。
+- 入力:基本設計書 v1.2 の 5.2(CI/CD の流れ)、5.9(Rulesets・Environments・Actions の設定)、0.1.3(ID の一覧)、5.5.1(`bootstrap/`・`org/` の plan)、7.1.2(自律性の範囲)、7.3(チーム間のエスカレーション)、7.5.2(文書の経路)、8.3(開始・締めの PR)、8.7(public 運用の前提のチェック)、8.8(ID の体系)
+- 実現する要件:NFR-SEC-001、NFR-SEC-008、NFR-SEC-013、NFR-SEC-014、NFR-OPS-005、NFR-OPS-008、FR-OPS-003、CON-005、CON-008、CON-018、CON-019、CON-025、NFR-OPS-007
 
 ## 1. ワークフローの一覧(現在)
 
@@ -10,7 +10,7 @@
 
 | ファイル | トリガー | 側 | ジョブ | 集約のジョブ(必須ステータスチェック) |
 |---|---|---|---|---|
-| `.github/workflows/ci.yml` | `pull_request`(opened・synchronize・reopened・labeled)、`push`(main) | PR 側 | `repo-hygiene`、`ci-scripts-test`、`instructions-sync` | `required` |
+| `.github/workflows/ci.yml` | `pull_request`(opened・synchronize・reopened・labeled)、`push`(main) | PR 側 | `repo-hygiene`、`ci-scripts-test`、`instructions-sync`、`id-format`、`doc-review-notice` | `required` |
 | `.github/workflows/security-lint.yml` | 同上 | PR 側 | `gitleaks`、`actionlint`、`zizmor`、`workflow-policy` | `security-required` |
 
 ### 1.1 ジョブの内容
@@ -20,6 +20,8 @@
 | `repo-hygiene` | (1)`.gitignore` の対象に当たるファイルがコミットされていないことを、`git ls-files --cached --ignored --exclude-standard` で確かめる。(2)`.gitleaks.toml` に許可の一覧(`allowlist`・`allowlists`)がないことを確かめる(3章) | 8.7 の P-2 |
 | `ci-scripts-test` | `scripts/ci/` のスクリプトの単体テスト(Python の標準ライブラリの unittest) | — |
 | `instructions-sync` | 指示書の一致と Claude Code の設定の検査(8章) | NFR-OPS-008、NFR-SEC-008 |
+| `id-format` | ID の形式の検査(9.4) | CON-008(AC-CON-008-01)、基本設計書 8.8 |
+| `doc-review-notice` | `docs/` を変える PR で、PR の説明の「文書一次レビュー」の欄が空なら警告する(9.5)。失敗はさせない。PR のときだけ動き、push ではスキップする | CON-019(AC-CON-019-01)、基本設計書 7.5.2 |
 | `gitleaks` | PR では base から head までのコミット、main への push では push の前後のコミットを、`.gitleaks.toml` で検査する(3章) | NFR-SEC-001、8.7 の P-2・P-4 |
 | `actionlint` | ワークフローの静的検査。`run:` の中身は shellcheck で検査する。shellcheck は必須とし、ランナーにない場合はジョブを失敗させる | NFR-SEC-013(2) |
 | `zizmor` | ワークフローのセキュリティの静的検査。`--offline` で、外部の API を使わない | NFR-SEC-013(2) |
@@ -215,9 +217,79 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 - **設定ファイル自体の書き換え。** セッションの中で `.claude/settings.json` を書き換えて deny を外すことは、権限モードによっては止まらない。`CLAUDE.md` で、自分の判断で緩めないことを定め、変更は PR(7章)で確かめる。
 - **AGENTS.md の読み込みの設定。** Claude Code の利用者の設定で `AGENTS.md` も読み込むようにすると、Codex 向けの指示が混ざる。devcontainer(PR-5)では既定のまま(`CLAUDE.md` だけ)にする。
 
+## 9. PR と Issue のテンプレート、ラベル、Dependabot
+
+### 9.1 PR のテンプレート(`.github/pull_request_template.md`)
+| 欄 | 内容 | 根拠 |
+|---|---|---|
+| 検査の基盤・指示書の変更 | 7章のファイルを変えるかどうか。この欄はテンプレートの先頭にあるため、ここに書けば PR の説明の冒頭に書いたことになる | 運用者の指示(PR #2)。`CLAUDE.md` |
+| 概要、関係する要件ID、関係する設計書 | — | CON-025、NFR-OPS-007 |
+| 図の更新 | 現況図とチーム構成図のそれぞれについて、「要(この PR で更新した)」か「不要」を残す | NFR-OPS-007(AC-NFR-OPS-007-02) |
+| 関係する Issue と受け渡しの経路 | `needs-infra` 等の Issue の番号と、変更した経路(R1〜R9。基本設計書 7.3.2 の書き方による。1.3.1 には R10(環境ロック)もあり、正本どうしの食い違いとして運用者に報告した) | 基本設計書 7.3.2 |
+| 確認したこと | 手元で実行した検査。合否の証跡は CI の結果である | CON-015 |
+| 文書一次レビュー | 記録の置き場所、指摘の件数、対応の要約 | CON-019、基本設計書 7.5.2 |
+| 運用者が PC で plan を確認した | `bootstrap/`・`org/` を変える PR だけ。運用者がチェックする。OPEN-013 の暫定方針(plan の要約を見せない)による欄であり、決定が変わったら見直す | 基本設計書 5.5.1 |
+| 運用者の作業 | マージの前後に運用者が行う作業 | — |
+
+- 冒頭のコメントで、public のリポジトリに書いてはならない値を示す(共通安全ルール S2)。Issue のテンプレートも同じ値を示す。
+- フェーズの締めの PR のテンプレート(`.github/PULL_REQUEST_TEMPLATE/phase-close.md`)は、締めの PR の処理(基本設計書 8.3.2 の `phase-close`)と同じ PR で加える。
+
+### 9.2 Issue のテンプレート(`.github/ISSUE_TEMPLATE/`)
+| ファイル | ラベル | 項目(すべて必須) | 根拠 |
+|---|---|---|---|
+| `needs-infra.yml` | `needs-infra` | 必要なもの、理由、希望、使う経路、セキュリティと費用への影響、見送られた場合の代わりの案、回答を待つ間の作業 | 基本設計書 7.3.3 |
+| `docs-sync.yml` | `docs-sync` | 対象の文書、基にした版、対象の節、変更の内容、理由 | CON-018、基本設計書 7.3.5 |
+
+- どちらも冒頭に、アカウント固有の値を書かないことと、投稿前の検査を掛けることを示す。
+- 項目を必須にできるのは GitHub の画面から起票する場合だけである。チーム2が `gh` や API で起票する場合は、Issue フォームと同じ見出し(`### <項目>`)を本文に書く。項目がそろっているかは運用者が確かめる。
+- `docs-sync` の項目は、基本設計書に定めがないため、本書で決めた(正本の改版に必要な情報)。
+- `ai-proposal`・`drift` の Issue は、アプリとワークフローが決まった形式で書くため、テンプレートを置かない(基本設計書 7.3.1)。
+
+### 9.3 ラベル(`.github/labels.yml`)
+| ラベル | 用途 |
+|---|---|
+| `needs-infra` | チーム2からチーム1への依頼 |
+| `docs-sync` | 正本の更新の依頼 |
+| `ai-proposal` | 稼働中のアプリの修正提案 |
+| `drift` | ドリフトの検知の通知 |
+| `dependencies` | Dependabot の PR(`dependabot.yml` の `labels` で付ける) |
+
+- 同期は `scripts/ci/sync_labels.py --repo <所有者>/<リポジトリ>` で行う。既定は確認だけで、`--apply` を付けたときだけ作成・更新する。定義にないラベル(GitHub が初めから作るもの等)は消さずに表示する。
+- 同期は CI では行わない(書き込みの権限が要るため)。Claude Code が PAT で実行し、結果を運用者に報告する(フェーズ0の計画の承認での運用者の回答。2026-12-08)。ラベルを変える PR のマージの後に実行する。
+- `labels.yml` の書式(名前の重複、色、説明の長さ)と、Issue のテンプレートと `dependabot.yml` が付けるラベルが定義にあることを、単体テストで確かめる。
+
+### 9.4 ID の形式の検査(`scripts/ci/check_ids.py`)
+- 対象:`docs/` の Markdown、テスト項目書(`test-results/` の直下の Markdown)、`tests/` の pytest のマーカー(`requirement`・`acceptance`・`testcase`)。
+- 形式:要件定義書 CON-008 の体系と、基本設計書 0.1.3 の ID(`BD-KF-<3桁>`、`OD-<1桁以上>`、`F-<2桁>`、`U-<2桁>`、`V-<2桁>`、`G-<1桁以上>`、`P-<1桁以上>`、`AB-<2桁>`)、経路 `R<1桁以上>`(`R` の後に数字が続くものを経路とみなし、数字の後に英字等が続けば誤りとする)。
+- 本書で決めた扱い(要件定義書・基本設計書の書き方に合わせるため):
+  - 接頭辞の後に数字を含まないものは、ID ではないとして検査しない。区分の名前(`FR-INFRA`・`NFR-AVL`)と置き換え用の文字列(`ADR-xxxx`・`FR-ID`・`TC-<要件ID>-<2桁>`)である。
+  - **暫定**:`AC-<要件ID>` だけの形は、その要件のすべての受け入れ基準を指す書き方として認める。要件定義書 CON-008 の形式(`AC-<要件ID>-<2桁>`)と、基本設計書 5.11.3 の書き方(`AC-FR-OPS-003`)が食い違うためであり、扱いを運用者に確かめている(PR #4)。pytest のマーカーでは認めず、個別の ID を書く。
+  - 前に英数字・`-`・`.`・`/`・`_` がある場合は、ID の一部ではないとみなす(`ubuntu-24.04`、パスの中の文字列等)。
+
+- マーカーの検査は補助であり、1行の `@pytest.mark.<種類>("<ID>")` の形だけを見つける。モジュール単位の `pytestmark = [...]` と、複数行にまたがるマーカーは見つけられない。テストでは、マーカーを1行の `@` の形で書く。
+
+### 9.5 文書一次レビューの欄の検査(`scripts/ci/check_doc_review.py`)
+- PR の差分(base と head の間)に `docs/` のファイルがあり、PR の説明の「文書一次レビュー」の欄の3つの項目(記録の置き場所、指摘の件数、対応の要約)のどれかが空なら、警告(ジョブの注記とジョブサマリー)を出す。ジョブは失敗させない(基本設計書 7.5.2)。
+- HTML コメントの中の文字は、書いたものとみなさない(テンプレートの説明が残っているだけの欄を空と判定するため)。
+- PR の説明は信用しない入力であるため、`env:` で受け取り、Python の中で文字列として扱うだけにする。
+- 検査は、`ci` が動いた時(PR の作成、push、再オープン、ラベルの付与)の説明で行う。説明を後から直しただけでは動き直さない(`edited` をトリガーに加えると、説明を直すたびにすべての検査が動き直すため)。直した説明で確かめ直すときは、Actions の画面から `ci` を再実行する。
+
+### 9.6 Dependabot(`.github/dependabot.yml`)
+| エコシステム | 頻度 | まとめ方 | 待つ日数 | 加える PR |
+|---|---|---|---|---|
+| `github-actions` | 週1回(月曜 09:00、日本時間) | すべてを1つの PR | 7日 | PR-4(変更履歴の #4) |
+| `docker`(devcontainer のベースイメージ) | 同上 | 同上 | 同上 | PR-5(devcontainer) |
+| `terraform`(プロバイダー) | 同上 | 同上 | 同上 | Terraform のコードを入れる PR(PR-7〜) |
+
+- **暫定**:要件 NFR-SEC-013(4) と AC-NFR-SEC-013-03 は4種類のエコシステムを求める。Python の依存(`pip`)は、このリポジトリにまだ依存がない(検査のスクリプトは標準ライブラリだけを使う)。依存を入れない場合に、この受け入れ基準をどう満たすか(aws-infra-01 では3種類でよいか)を運用者に確かめている(PR #4)。
+- 対象のファイルがないエコシステムを先に書くと、Dependabot が失敗を報告するため、対象のファイルを入れる PR で加える。
+- Dependabot の PR には `dependencies` のラベルを付け、コミットメッセージの接頭辞を `chore` にする。
+- Dependabot の PR も、ほかの PR と同じ必須ステータスチェックと運用者の承認を経る。
+
 ## 変更履歴
 
 | フェーズ | 日付 | 変更内容 | 対応 PR |
 |---|---|---|---|
 | 0 | 2026-12-08 | 初版。`ci`・`security-lint`、独自のワークフローの検査、gitleaks の設定、検査ツールの版、使ってよいアクションの一覧 | #2 |
 | 0 | 2026-12-08 | `instructions-sync` を加え、8章(指示書と Claude Code の設定。データの中身を読む AWS の操作の拒否を含む)を加えた。7章に指示書のファイル、`tests/` の共通部分、評価のスクリプトを加えた | #3 |
+| 0 | 2026-12-09 | `id-format`・`doc-review-notice` を加え、9章(PR と Issue のテンプレート、ラベル、Dependabot)を加えた | #4 |

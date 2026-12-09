@@ -1,0 +1,47 @@
+name: docs-sync(正本の更新の依頼)
+description: 要件定義書・基本設計書の正本の更新の依頼(CON-018。基本設計書 7.3.5)
+labels: [docs-sync]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        このリポジトリは public です。アカウントID・組織ID・ARN・IP アドレス・バケット名・ドメイン名・メールアドレス・シークレット・plan の全文・state の中身を書かないでください。
+        起票の前に、投稿前の検査(マスクと gitleaks)を掛けてください。すべての項目が必須です。
+  - type: dropdown
+    id: document
+    attributes:
+      label: 対象の文書
+      options:
+        - 要件定義書(docs/requirements.md)
+        - 基本設計書(docs/basic-design.md)
+        - 両方
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 基にした版
+      description: 依頼の基にした正本の版番号(例:v1.2)
+    validations:
+      required: true
+  - type: textarea
+    id: section
+    attributes:
+      label: 対象の節
+      description: 節番号と見出し、関係する要件ID
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: 変更の内容
+      description: 今の記述と、変えたい記述
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: 理由
+      description: 実装・確認で分かったこと、設計の誤り・食い違い等
+    validations:
+      required: true

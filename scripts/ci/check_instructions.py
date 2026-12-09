@@ -3,8 +3,9 @@
 - AGENTS.md の「共通安全ルール」の節が、正本 docs/agent-safety-rules.md の目印の間と一致する
 - CLAUDE.md が正本を @ で読み込み、履歴コメントの規約を持ち、AGENTS.md を読み込まない
 - .claude/settings.json に拒否の一覧と許可の一覧があり、必須の拒否(devcontainer の PAT を
-  表示する操作、plan・state の中身を出す terraform の読み出し、TF_CLI_ARGS での選択肢の受け渡しを
-  含む)と必須の確認(.devcontainer/・指示書・Claude Code の設定の編集、terraform test -verbose)を含み、確認を省くモードを無効にし、
+  表示する操作、plan・state の中身を出す terraform の読み出し、TF_CLI_ARGS での選択肢の受け渡し、
+  TF_LOG でのログの設定を含む)と必須の確認(.devcontainer/・指示書・Claude Code と Codex の設定の編集、
+  terraform test -verbose)を含み、確認を省くモードを無効にし、
   AWS CLI の許可が claude-readonly のプロファイルに限られる
 - .claude/agents/ に開発チームの定義(docs/development-team.md)がそろい、点検役の道具が読み取りだけに限られる
 """
@@ -132,20 +133,33 @@ TERRAFORM_READ_DENY = tuple(
 )
 # 環境変数で terraform の選択肢(-verbose 等)をコマンドの文字列に出さずに渡すことの拒否(cicd.md 8.2)。
 # 確認の Bash(terraform test *-verbose*) はコマンドの文字列だけを比べるため、変数で渡すと素通りする。
-# 最後の規則は、export・env・先頭の代入のどの形でも、文字列を含むコマンドをすべて止める。
+# export・env の形と、文字列を含むコマンドを止める。先頭の代入の形が当たるかは未確認(cicd.md 8.3)。
 TF_CLI_ARGS_DENY = (
     "Bash(TF_CLI_ARGS*)",
     "Bash(export *TF_CLI_ARGS*)",
     "Bash(env *TF_CLI_ARGS*)",
     "Bash(*TF_CLI_ARGS*)",
 )
+# TF_LOG・TF_LOG_<名前> を trace・debug にすると、-verbose なしでもプロバイダーとの要求・応答や
+# plan・state の値がログに出るため、TF_CLI_ARGS と同じ形で止める(cicd.md 8.2)。
+# 止まる範囲も TF_CLI_ARGS と同じで、先頭の代入の形が当たるかは未確認(cicd.md 8.3)。
+TF_LOG_DENY = (
+    "Bash(TF_LOG*)",
+    "Bash(export *TF_LOG*)",
+    "Bash(env *TF_LOG*)",
+    "Bash(*TF_LOG*)",
+)
+TF_ENV_DENY = TF_CLI_ARGS_DENY + TF_LOG_DENY
+# settings.json の env に置くと、コマンドの文字列に出ずにすべてのコマンドに渡る変数の名前の始まり。
+# ほかの TF_ の変数は plan・state を表示しないため対象にしない(TF_ 全体は運用者が devcontainer.md 4.1 で確かめる)。
+TF_ENV_PREFIXES = ("TF_CLI_ARGS", "TF_LOG")
 # 拒否ではなく確認に回すもの(cicd.md 8.2)。.devcontainer/ は版の更新の PR を、指示書と設定は
 # 運用者の指示による変更の PR を作れるよう、拒否にしない。
 # `/<パス>` はプロジェクトの根から、`~/<パス>` はホームから比べる。`**/` で始まる形は、Claude Code を
 # 起動したディレクトリの下のどの階層にも当たる。下のディレクトリで起動したときにも根のファイルを
 # 守るため、根から比べる形と `**/` の形を両方置く。AGENTS.override.md も Codex が指示として
-# 読むため、AGENTS.md と同じく守る。`**/.claude/**` は、コミットしない
-# .claude/settings.local.json と下の階層の .claude/ も含む。
+# 読むため、AGENTS.md と同じく守る。`.codex/` は Codex の設定と指示書を置く場所のため、根・すべての階層・
+# ホームを守る。`**/.claude/**` は、コミットしない .claude/settings.local.json と下の階層の .claude/ も含む。
 # terraform test -verbose は plan と state を表示する。Claude 確認用 Role の設定を devcontainer に
 # 置く前に、拒否にするかを運用者が見直す。
 REQUIRED_ASK = (
@@ -154,6 +168,9 @@ REQUIRED_ASK = (
     "Edit(**/AGENTS.md)",
     "Edit(/AGENTS.override.md)",
     "Edit(**/AGENTS.override.md)",
+    "Edit(/.codex/**)",
+    "Edit(**/.codex/**)",
+    "Edit(~/.codex/**)",
     "Edit(/docs/agent-safety-rules.md)",
     "Edit(/.claude/**)",
     "Edit(**/.claude/**)",
@@ -304,7 +321,7 @@ def check_settings(text: str) -> list[str]:
             errors.append(f".claude/settings.json: permissions.{name} が空でない文字列の一覧ではない")
     if errors:
         return errors
-    for rule in REQUIRED_DENY + TERRAFORM_READ_DENY + DATA_READ_DENY + CREDENTIAL_DENY + TF_CLI_ARGS_DENY:
+    for rule in REQUIRED_DENY + TERRAFORM_READ_DENY + DATA_READ_DENY + CREDENTIAL_DENY + TF_ENV_DENY:
         if rule not in deny:
             errors.append(f".claude/settings.json: 必須の拒否 {rule} がない")
     ask = permissions.get("ask", [])
@@ -312,7 +329,7 @@ def check_settings(text: str) -> list[str]:
     if not isinstance(ask, list) or not all(isinstance(v, str) for v in ask):
         errors.append(".claude/settings.json: permissions.ask が文字列の一覧ではない")
         ask = []
-    for rule in TF_CLI_ARGS_DENY:
+    for rule in TF_ENV_DENY:
         if rule in ask or rule in allow:
             errors.append(f".claude/settings.json: {rule} が拒否ではなく確認か許可にある")
     # settings.json の env は Claude Code が起動するすべてのコマンドに渡り、コマンドの文字列に出ないため、
@@ -322,8 +339,8 @@ def check_settings(text: str) -> list[str]:
         errors.append(".claude/settings.json: env が名前と値の対応ではない")
         env = {}
     for name in env:
-        if name.startswith("TF_CLI_ARGS"):
-            errors.append(f".claude/settings.json: env に {name} がある(terraform の選択肢を文字列に出さずに渡す)")
+        if name.startswith(TF_ENV_PREFIXES):
+            errors.append(f".claude/settings.json: env に {name} がある(terraform の選択肢やログの設定を文字列に出さずに渡す)")
     for rule in REQUIRED_ASK:
         if rule not in ask:
             errors.append(f".claude/settings.json: 必須の確認 {rule} がない")

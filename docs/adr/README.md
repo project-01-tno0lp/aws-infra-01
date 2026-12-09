@@ -68,7 +68,7 @@
 | [ADR-0046](ADR-0046-dependabot-ecosystems.md) | Dependabot の対象のエコシステムと、メジャーバージョンの扱い | 0 | aws-infra-01 | 採用 | 運用者の決定(2026-12-09・10) |
 | [ADR-0047](ADR-0047-keep-auto-mode.md) | Claude Code の自動モードを止めない | 0 | aws-infra-01 | 採用 | 運用者の決定(2026-12-09) |
 | [ADR-0048](ADR-0048-development-agent-team.md) | 開発用のマルチエージェントのチームを正式に管理する | 0 | aws-infra-01 | 採用 | 運用者の決定(2026-12-10) |
-| [ADR-0049](ADR-0049-terraform-read-deny-and-instruction-ask.md) | Terraform の state・plan を読む操作の拒否と、指示書と設定の編集の確認を加える | 0 | aws-infra-01 | 採用 | 運用者の決定(2026-12-10) |
+| [ADR-0049](ADR-0049-terraform-read-deny-and-instruction-ask.md) | Terraform の state・plan を読む操作の拒否と、指示書と設定の編集の確認を加える(`terraform test -verbose` の確認と、terraform の選択肢・ログを環境変数で渡す設定の拒否を含む) | 0 | aws-infra-01 | 採用 | 運用者の決定(2026-12-10) |
 | (未定) | 10.3.2 の選択肢の結果(単価の確認の後) | 0 | aws-infra-01 | 未作成 | 基本設計書 10.4 |
 
 ## 変更履歴
@@ -81,3 +81,4 @@
 | 0 | 2026-12-10 | ADR-0049 を加えた | #14 |
 | 0 | 2026-12-10 | ADR-0049 を書き直した(`terraform console` の拒否、`-verbose` の確認、確認の対象の拡大) | #15 |
 | 0 | 2026-12-10 | ADR-0049 を書き直した(`AGENTS.md`・`AGENTS.override.md` の確認、`TF_CLI_ARGS` の拒否、自動メモリの扱い) | #16 |
+| 0 | 2026-12-10 | ADR-0049 に追記した(環境変数でログを出す設定の拒否、`.codex/` の確認、自動メモリの確認の項目、設定の強化の区切り) | 設定の PR(作成予定) |

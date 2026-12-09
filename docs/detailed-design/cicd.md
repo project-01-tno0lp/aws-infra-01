@@ -1,8 +1,8 @@
 # 詳細設計書:CI/CD(aws-infra-01)
 
-- 対象:aws-infra-01 のワークフロー、検査のスクリプト、使ってよいアクションの一覧(基本設計書 5.9.4)、PR と Issue のテンプレート、ラベル、Dependabot。環境ロックと設定値の検査は、それぞれ始まるフェーズ(1a・1b)で書き足す。
-- 入力:基本設計書 v1.2 の 5.2(CI/CD の流れ)、5.9(Rulesets・Environments・Actions の設定)、0.1.3(ID の一覧)、5.5.1(`bootstrap/`・`org/` の plan)、7.1.2(自律性の範囲)、7.3(チーム間のエスカレーション)、7.5.2(文書の経路)、8.3(開始・締めの PR)、8.7(public 運用の前提のチェック)、8.8(ID の体系)
-- 実現する要件:NFR-SEC-001、NFR-SEC-008、NFR-SEC-013、NFR-SEC-014、NFR-OPS-005、NFR-OPS-008、FR-OPS-003、CON-005、CON-008、CON-018、CON-019、CON-025、NFR-OPS-007
+- 対象:aws-infra-01 のワークフロー、検査のスクリプト、使ってよいアクションの一覧(基本設計書 5.9.4)、PR と Issue のテンプレート、ADR の書式の検査、ラベル、Dependabot。環境ロックと設定値の検査は、それぞれ始まるフェーズ(1a・1b)で書き足す。
+- 入力:基本設計書 v1.2 の 5.2(CI/CD の流れ)、5.9(Rulesets・Environments・Actions の設定)、0.1.3(ID の一覧)、5.5.1(`bootstrap/`・`org/` の plan)、7.1.2(自律性の範囲)、7.3(チーム間のエスカレーション)、7.5.2(文書の経路)、8.3(開始・締めの PR)、8.7(public 運用の前提のチェック)、8.8(ID の体系)。ADR の書式は 7.7.1
+- 実現する要件:NFR-SEC-001、NFR-SEC-008、NFR-SEC-013、NFR-SEC-014、NFR-OPS-005、NFR-OPS-008、FR-OPS-003、CON-005、CON-008、CON-018、CON-019、CON-025、NFR-OPS-007、NFR-OPS-002
 
 ## 1. ワークフローの一覧(現在)
 
@@ -10,7 +10,7 @@
 
 | ファイル | トリガー | 側 | ジョブ | 集約のジョブ(必須ステータスチェック) |
 |---|---|---|---|---|
-| `.github/workflows/ci.yml` | `pull_request`(opened・synchronize・reopened・labeled)、`push`(main) | PR 側 | `repo-hygiene`、`ci-scripts-test`、`instructions-sync`、`id-format`、`doc-review-notice`、`devcontainer-build` | `required` |
+| `.github/workflows/ci.yml` | `pull_request`(opened・synchronize・reopened・labeled)、`push`(main) | PR 側 | `repo-hygiene`、`ci-scripts-test`、`instructions-sync`、`id-format`、`adr-format`、`doc-review-notice`、`devcontainer-build` | `required` |
 | `.github/workflows/security-lint.yml` | 同上 | PR 側 | `gitleaks`、`actionlint`、`zizmor`、`workflow-policy` | `security-required` |
 
 ### 1.1 ジョブの内容
@@ -21,6 +21,7 @@
 | `ci-scripts-test` | `scripts/ci/` のスクリプトの単体テスト(Python の標準ライブラリの unittest) | — |
 | `instructions-sync` | 指示書の一致と Claude Code の設定の検査(8章) | NFR-OPS-008、NFR-SEC-008 |
 | `id-format` | ID の形式の検査(9.4) | CON-008(AC-CON-008-01)、基本設計書 8.8 |
+| `adr-format` | ADR の書式の検査(10章) | NFR-OPS-002(AC-NFR-OPS-002-01)、基本設計書 7.7.1 |
 | `doc-review-notice` | `docs/` を変える PR で、PR の説明の「文書一次レビュー」の欄が空なら警告する(9.5)。失敗はさせない。PR のときだけ動き、push ではスキップする | CON-019(AC-CON-019-01)、基本設計書 7.5.2 |
 | `devcontainer-build` | devcontainer のイメージをビルドし、ツールの署名とハッシュの照合が通ることと、各ツールが起動できることを確かめ、版を表示する(`docs/detailed-design/devcontainer.md` 2章)。イメージは保存しない | NFR-SEC-013 |
 | `gitleaks` | PR では base から head までのコミット、main への push では push の前後のコミットを、`.gitleaks.toml` で検査する(3章) | NFR-SEC-001、8.7 の P-2・P-4 |
@@ -148,7 +149,7 @@ PR 側のワークフローは PR のブランチの定義で動くため、PR �
 | `tests/` の共通部分、評価のスクリプト(できるフェーズで加わる) | テストの基準の緩和 |
 | `.devcontainer/` | 通信の制限の緩和、マウントする認証情報の追加、ツールの検証の削除 |
 
-- これらのファイルを変える PR では、Claude Code が PR の説明の冒頭にそのことを書く(PR #2 のレビューでの運用者の指示。2026-12-08。ADR の基盤を置く PR-6 で ADR に記録する)。Codex も、同じ一覧のファイルの変更を所見で必ず指摘する(`AGENTS.md`)。
+- これらのファイルを変える PR では、Claude Code が PR の説明の冒頭にそのことを書く(PR #2 のレビューでの運用者の指示。2026-12-08。CLAUDE.md 2章・AGENTS.md に書いた)。Codex も、同じ一覧のファイルの変更を所見で必ず指摘する(`AGENTS.md`)。
 - フェーズ1b の `pr-results` がテストの基盤の変更として記録する対象(基本設計書 8.2.1)には、指示書のファイルは入らない。指示書の変更は、この一覧と Codex の所見で確かめる。
 
 ## 8. 指示書と Claude Code の設定(基本設計書 7.4)
@@ -271,12 +272,13 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 - `labels.yml` の書式(名前の重複、色、説明の長さ)と、Issue のテンプレートと `dependabot.yml` が付けるラベルが定義にあることを、単体テストで確かめる。
 
 ### 9.4 ID の形式の検査(`scripts/ci/check_ids.py`)
-- 対象:`docs/` の Markdown、テスト項目書(`test-results/` の直下の Markdown)、`tests/` の pytest のマーカー(`requirement`・`acceptance`・`testcase`)。
+- 対象:`docs/` の Markdown、`test-results/` の直下の Markdown(テスト項目書と、CI が書くまとめ)、`tests/` の pytest のマーカー(`requirement`・`acceptance`・`testcase`)。
 - 形式:要件定義書 CON-008 の体系と、基本設計書 0.1.3 の ID(`BD-KF-<3桁>`、`OD-<1桁以上>`、`F-<2桁>`、`U-<2桁>`、`V-<2桁>`、`G-<1桁以上>`、`P-<1桁以上>`、`AB-<2桁>`)、経路 `R<1桁以上>`(`R` の後に数字が続くものを経路とみなし、数字の後に英字等が続けば誤りとする)。
 - 本書で決めた扱い(要件定義書・基本設計書の書き方に合わせるため):
   - 接頭辞の後に数字を含まないものは、ID ではないとして検査しない。区分の名前(`FR-INFRA`・`NFR-AVL`)と置き換え用の文字列(`ADR-xxxx`・`FR-ID`・`TC-<要件ID>-<2桁>`)である。
-  - `AC-<要件ID>` だけの形は、その要件のすべての受け入れ基準をまとめて指す書き方として認める(運用者の決定。2026-12-09)。要件定義書 CON-008 の形式(`AC-<要件ID>-<2桁>`)と、基本設計書 5.11.3 の書き方(`AC-FR-OPS-003`)が食い違うためであり、正本の書き方は運用者が次の改版でそろえる。pytest のマーカーでは認めず、個別の ID を書く。
+  - `AC-<要件ID>` だけの形は、その要件のすべての受け入れ基準をまとめて指す書き方として認める(運用者の決定。2026-12-09)。要件定義書 CON-008 の形式(`AC-<要件ID>-<2桁>`)と、基本設計書 5.11.3 の書き方(`AC-FR-OPS-003`)が食い違うためであり、正本の書き方は運用者が次の改版でそろえる。`test-results/` の直下の Markdown(テスト項目書と CI が書くまとめ)と pytest のマーカーでは認めず、番号付きの ID を書く(テストケースと受け入れ基準の対応を示すため。運用者の決定。2026-12-10)。
   - 前に英数字・`-`・`.`・`/`・`_` がある場合は、ID の一部ではないとみなす(`ubuntu-24.04`、パスの中の文字列等)。
+  - 後に拡張子(`.md` 等)が続くものは、ファイル名(`ADR-0001-public-repository.md` 等)であり、ID ではないとみなす。そのため、ファイル名の参照の中の ID の誤りは見つけられない(ADR のファイル名は `adr-format` で確かめる)。
 
 - マーカーの検査は補助であり、1行の `@pytest.mark.<種類>("<ID>")` の形だけを見つける。モジュール単位の `pytestmark = [...]` と、複数行にまたがるマーカーは見つけられない。テストでは、マーカーを1行の `@` の形で書く。
 
@@ -294,12 +296,26 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 | `docker`(devcontainer のベースイメージ。`.devcontainer`) | 同上 | 同上 | 同上 | PR-5(変更履歴の #5) |
 | `terraform`(プロバイダー) | 同上 | 同上 | 同上 | Terraform のコードを入れる PR(PR-7〜) |
 
-- 要件 NFR-SEC-013(4) と AC-NFR-SEC-013-03 の4種類のエコシステムは、2つのリポジトリを合わせて満たす。aws-infra-01 は3種類(`github-actions`・`docker`・`terraform`)とし、Python の依存(`pip`)は aws-app-01 で見張る(運用者の決定。2026-12-09。ADR-0046(作成予定))。今は、このリポジトリの検査のスクリプトは標準ライブラリだけを使い、Python の依存がない。PR-7 で Checkov・pre-commit のハッシュ付きのロックを置くときに、その版の更新の経路を決める。
+- 要件 NFR-SEC-013(4) と AC-NFR-SEC-013-03 の4種類のエコシステムは、2つのリポジトリを合わせて満たす。aws-infra-01 は3種類(`github-actions`・`docker`・`terraform`)とし、Python の依存(`pip`)は aws-app-01 で見張る(運用者の決定。2026-12-09。ADR-0046)。今は、このリポジトリの検査のスクリプトは標準ライブラリだけを使い、Python の依存がない。PR-7 で Checkov・pre-commit のハッシュ付きのロックを置くときに、その版の更新の経路を決める。
   - 確かめる範囲:aws-infra-01 の側では、この設定ファイルの3種類と、頻度・まとめ方・待つ日数を確かめる。`pip` は aws-app-01 の側で確かめる(共通安全ルール S3 により、こちらからは確かめない)。AC-NFR-SEC-013-03 は「設定ファイルに4種類」と書いているため、文言は運用者が次の改版で直す。
-- `docker` では、メジャーバージョンの更新(例:ベースイメージの node 24→26)を提案させない(`ignore` の `update-types: version-update:semver-major`)。ベースイメージのメジャーバージョンは、運用者が決めて上げる(運用者の決定。2026-12-09。ADR-0046(作成予定))。使っている版のサポートの期限と新しい LTS の公開の確認を、運用手順書の定期メンテナンス作業一覧に載せる。Dockerfile のタグ(`24-bookworm-slim`)はメジャーの桁だけを持つため、提案されるのは主にダイジェストの更新と見込む(最初の PR で確かめる)。
+- `docker` では、メジャーバージョンの更新(例:ベースイメージの node 24→26)を提案させない(`ignore` の `update-types: version-update:semver-major`)。ベースイメージのメジャーバージョンは、運用者が決めて上げる(運用者の決定。2026-12-09。ADR-0046)。使っている版のサポートの期限と新しい LTS の公開の確認を、運用手順書の定期メンテナンス作業一覧に載せる。Dockerfile のタグ(`24-bookworm-slim`)はメジャーの桁だけを持つため、提案されるのは主にダイジェストの更新と見込む(最初の PR で確かめる)。
 - 対象のファイルがないエコシステムを先に書くと、Dependabot が失敗を報告するため、対象のファイルを入れる PR で加える。
 - Dependabot の PR には `dependencies` のラベルを付け、コミットメッセージの接頭辞を `chore` にする。
 - Dependabot の PR も、ほかの PR と同じ必須ステータスチェックと運用者の承認を経る。
+
+
+## 10. ADR の書式の検査(`scripts/ci/check_adr.py`)
+ADR の置き場所・書き方・番号の一覧は `docs/adr/README.md` に、雛形は `docs/adr/template.md` に置く(基本設計書 7.7.1)。`adr-format` のジョブは、次の場合に失敗する(AC-NFR-OPS-002-01)。
+- `docs/adr/` がない、または `docs/adr/README.md` がない。
+- ADR のファイル名が `ADR-<4桁>-<内容>.md`(`<内容>` は英小文字・数字・ハイフン)の形でない。番号が重なる。
+- 1行目が `# ADR-<4桁>: <題名>` の形でない、または題名の番号がファイル名の番号と違う。
+- 見出し(`## 状態`・`## 背景`・`## 選択肢`・`## 決定`・`## 理由`・`## 影響`・`## 関係する要件ID`)が欠けている、またはこの順でない。
+- 状態の最初の行が、提案・採用・不採用・保留・置き換えのどれかで始まっていない。
+- `docs/adr/README.md` の番号の一覧に、ADR のファイルへのリンクがない。一覧のリンク先のファイルがない。
+
+- 本書で決めた扱い:要件定義書 AC-NFR-OPS-002-01 の「そのフェーズで作るとしたものが `docs/adr/` にある」ことは、この検査では確かめない。フェーズの区切りは開始の PR で決まる(D11)ため、フェーズの締めの PR の処理(基本設計書 8.3.2 の `phase-close`。フェーズ1bで作る)で確かめる。それまでは、運用者が文書二次レビューで、`docs/adr/README.md` の一覧の状態の欄で確かめる。
+- 限界:README の状態の欄と、ADR の状態が一致するかは確かめない。
+- 詳細設計書のファイル名の検査(AC-NFR-OPS-007-01)は、別の PR で作る。そのとき、基本設計書の改版が済むまで `devcontainer.md` を例外とする(ADR-0026)。
 
 ## 変更履歴
 
@@ -312,3 +328,4 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 | 0 | 2026-12-09 | 8.1・8.2 に、devcontainer の PAT を表示する操作の拒否と、`.devcontainer/` の編集の確認(`ask`)を加えた。8.3 に、パスの組み立てと権限モードの限界を加えた | #7 |
 | 0 | 2026-12-09 | `disableBypassPermissionsMode` を必須にした(8.1・8.3)。8.3 の権限モードと `ask` の記述を、公式文書に合わせて直した | #8 |
 | 0 | 2026-12-09 | 9.1 の経路を R1〜R10 にした。9.4・9.6 の「暫定」を外し、運用者の決定を書いた。9.6 に、docker のメジャーバージョンを提案させないことを加えた | #9 |
+| 0 | 2026-12-10 | `adr-format` を加え、10章(ADR の書式の検査)を加えた。9.4 で、`test-results/` の直下の Markdown でも番号のない `AC-<要件ID>` を認めないことにし、ファイル名を ID とみなさない扱いを加えた。9.6 の ADR-0046 の参照を直した。7章の ADR の記録の扱いを直した | #11 |

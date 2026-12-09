@@ -27,6 +27,15 @@ class TextTest(unittest.TestCase):
             with self.subTest(token=token):
                 self.assertTrue(check_text(f"参照:{token}。", "x"))
 
+    def test_numbered_ac_in_test_items(self):
+        self.assertEqual(check_text("AC-FR-OPS-003", "x"), [])
+        self.assertTrue(check_text("AC-FR-OPS-003", "x", numbered_ac=True))
+        self.assertEqual(check_text("AC-FR-OPS-003-01、TC-FR-OPS-003-01", "x", numbered_ac=True), [])
+
+    def test_file_names(self):
+        self.assertEqual(check_text("[ADR-0001](ADR-0001-public-repository.md)", "x"), [])
+        self.assertTrue(check_text("ADR-0001-public-repository の決定", "x"))
+
     def test_routes(self):
         self.assertEqual(check_text("R1〜R10、R9 の経路", "x"), [])
         self.assertTrue(check_text("R1a の経路", "x"))

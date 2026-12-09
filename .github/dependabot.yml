@@ -1,6 +1,6 @@
 # Dependabot の設定(NFR-SEC-013(4))。週1回、エコシステムごとに1つの PR にまとめ、公開から7日たった版だけを使う。
 # Terraform のプロバイダーは、対象のファイルを入れる PR で加える(docs/detailed-design/cicd.md 9.6)。
-# ベースイメージのメジャーバージョンは運用者が決めて上げるため、docker では提案させない(ADR-0046。作成予定)。
+# ベースイメージのメジャーバージョンは運用者が決めて上げるため、docker では提案させない(ADR-0046)。
 version: 2
 updates:
   - package-ecosystem: github-actions

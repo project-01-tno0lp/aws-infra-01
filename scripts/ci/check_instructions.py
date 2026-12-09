@@ -5,6 +5,7 @@
 - .claude/settings.json に拒否の一覧と許可の一覧があり、必須の拒否(devcontainer の PAT を
   表示する操作を含む)と必須の確認(.devcontainer/ の編集)を含み、確認を省くモードを無効にし、
   AWS CLI の許可が claude-readonly のプロファイルに限られる
+- .claude/agents/ に開発チームの定義(docs/development-team.md)がそろい、点検役の道具が読み取りだけに限られる
 """
 
 from __future__ import annotations
@@ -288,6 +289,77 @@ def check_settings(text: str) -> list[str]:
     return errors
 
 
+# 開発チームの定義(docs/development-team.md)。点検役は読み取りの道具だけを持つ。
+READ_ONLY_TOOLS = {"Read", "Grep", "Glob"}
+REVIEWERS = ("doc-reviewer", "iac-reviewer", "security-reviewer", "cost-reviewer", "ci-reviewer")
+IMPLEMENTERS = ("tf-implementer", "ci-implementer")
+# 実装担当の道具。外へ送る道具(WebFetch・MCP 等)を持たせない。
+IMPLEMENTER_TOOLS = {"Read", "Grep", "Glob", "Edit", "Write", "Bash"}
+# 権限や道具に効く項目(permissionMode・hooks・mcpServers 等)を足させないため、最上位の項目をこれに限る。
+ALLOWED_FIELDS = {"name", "description", "tools", "model"}
+FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
+
+
+def parse_front_matter(text: str) -> tuple[dict[str, str], list[str]] | None:
+    """最上位の `キー: 値` の1行だけを認める。字下げした行・重なる項目・ほかの書き方は問題として返す。"""
+    match = FRONT_MATTER.match(text)
+    if not match:
+        return None
+    fields: dict[str, str] = {}
+    problems = []
+    for line in match.group(1).splitlines():
+        if not line.strip():
+            continue
+        key, sep, value = line.partition(":")
+        if line[0].isspace() or not sep or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", key):
+            problems.append("先頭の設定に、1行の「項目: 値」でない行がある")
+            continue
+        if key in fields:
+            problems.append(f"先頭の設定の {key} が重なっている")
+        if key not in ALLOWED_FIELDS:
+            problems.append(f"先頭の設定に、認めていない項目 {key} がある")
+        fields[key] = value.strip()
+    return fields, problems
+
+
+def check_subagents(files: dict[str, str]) -> list[str]:
+    """files は .claude/agents/ のファイル名 → 中身。"""
+    errors = []
+    for name in REVIEWERS + IMPLEMENTERS:
+        if f"{name}.md" not in files:
+            errors.append(f".claude/agents/{name}.md: ファイルがない(docs/development-team.md)")
+    for file_name, text in sorted(files.items()):
+        where = f".claude/agents/{file_name}"
+        if "/" in file_name:
+            errors.append(f"{where}: .claude/agents/ の下のディレクトリに定義を置かない")
+            continue
+        parsed = parse_front_matter(text)
+        if parsed is None:
+            errors.append(f"{where}: 先頭の --- で囲んだ設定がない")
+            continue
+        fields, problems = parsed
+        errors.extend(f"{where}: {problem}" for problem in problems)
+        name = fields.get("name", "")
+        if name != file_name.removesuffix(".md"):
+            errors.append(f"{where}: name がファイル名と一致しない")
+        if name not in REVIEWERS + IMPLEMENTERS:
+            errors.append(f"{where}: docs/development-team.md の一覧にないエージェント")
+        # tools を書かないと、すべての道具を受け継ぐため、必ず書かせる。
+        if not fields.get("tools"):
+            errors.append(f"{where}: tools がない(書かないと、すべての道具を持つ)")
+            continue
+        # `Agent(worker)` のような括弧付きの書き方も、道具の名前で比べる。
+        tools = {tool.split("(")[0].strip() for tool in fields["tools"].split(",") if tool.strip()}
+        # 一覧にない名前は、点検役と同じ基準(読み取りだけ)で確かめる。
+        if name not in IMPLEMENTERS and not tools <= READ_ONLY_TOOLS:
+            errors.append(f"{where}: 点検役に読み取り以外の道具がある({', '.join(sorted(tools - READ_ONLY_TOOLS))})")
+        if name in IMPLEMENTERS and not tools <= IMPLEMENTER_TOOLS:
+            errors.append(f"{where}: 実装担当に認めていない道具がある({', '.join(sorted(tools - IMPLEMENTER_TOOLS))})")
+        if "Agent" in tools or "Task" in tools:
+            errors.append(f"{where}: サブエージェントを呼ぶ道具がある(割り振りは main だけが行う)")
+    return errors
+
+
 def run(root: Path) -> list[str]:
     def read(rel: str) -> str | None:
         path = root / rel
@@ -301,6 +373,12 @@ def run(root: Path) -> list[str]:
         check_agents(files["docs/agent-safety-rules.md"], files["AGENTS.md"])
         + check_claude(files["CLAUDE.md"], files["docs/agent-safety-rules.md"])
         + check_settings(files[".claude/settings.json"])
+        + check_subagents(
+            {
+                path.relative_to(root / ".claude/agents").as_posix(): path.read_text(encoding="utf-8")
+                for path in (root / ".claude/agents").rglob("*.md")
+            }
+        )
     )
 
 

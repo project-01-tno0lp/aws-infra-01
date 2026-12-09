@@ -1,0 +1,18 @@
+# Issue と PR のラベルの定義(基本設計書 7.3.1)。scripts/ci/sync_labels.py でリポジトリに同期する。
+# ここにないラベルは、同期では消さない(一覧に表示する)。色は16進数6桁、説明は100文字以内。
+labels:
+  - name: needs-infra
+    color: "d93f0b"
+    description: チーム2からチーム1への、AWS のリソース・権限・公開値の依頼
+  - name: docs-sync
+    color: "0e8a16"
+    description: 要件定義書・基本設計書の正本の更新の依頼
+  - name: ai-proposal
+    color: "5319e7"
+    description: 稼働中のアプリの自律フローによる修正提案
+  - name: drift
+    color: "b60205"
+    description: ドリフトの検知の通知
+  - name: dependencies
+    color: "0366d6"
+    description: Dependabot による依存の更新

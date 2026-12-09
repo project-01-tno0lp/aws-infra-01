@@ -14,6 +14,7 @@ declare -A VERSION=(
   [zizmor]="1.33.1"
   [gh]="2.106.0"
   [tflint]="0.66.0"
+  [terraform]="1.17.2"
 )
 declare -A URL=(
   [gitleaks]="https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
@@ -21,6 +22,7 @@ declare -A URL=(
   [zizmor]="https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz"
   [gh]="https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_linux_amd64.tar.gz"
   [tflint]="https://github.com/terraform-linters/tflint/releases/download/v0.66.0/tflint_linux_amd64.zip"
+  [terraform]="https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_linux_amd64.zip"
 )
 declare -A SHA256=(
   [gitleaks]="551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
@@ -28,6 +30,8 @@ declare -A SHA256=(
   [zizmor]="3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43"
   [gh]="a476449fa9625413c54a3734eded62e9e480e49f421ff08e7f3b3879c059a033"
   [tflint]="22be11cadc25cd02401e94c0ccc91aa63467debb8485c2a755d98f4c0a9d1e2e"
+  # terraform の値は、HashiCorp の署名を確かめたチェックサムの一覧(SHA256SUMS)の値(cicd.md 4.1)
+  [terraform]="e6f16b2f0b137ee5729caa8c4e79a3bae4ee261acd198a1fcfa8584a6296605b"
 )
 # 書庫の中の実行ファイルの場所。書庫の直下にツール名で入っているものは書かない。
 declare -A MEMBER=(

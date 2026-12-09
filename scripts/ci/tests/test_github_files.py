@@ -85,6 +85,16 @@ class DependabotTest(unittest.TestCase):
                 self.assertGreaterEqual(int(update["cooldown"]["default-days"]), 7)
                 self.assertTrue(update["groups"])
 
+    def test_major_versions_left_to_operator(self):
+        config = read_yaml(GITHUB / "dependabot.yml")
+        ecosystems = {update["package-ecosystem"]: update for update in config["updates"]}
+        for ecosystem in ("docker", "pip"):
+            with self.subTest(ecosystem=ecosystem):
+                self.assertIn(
+                    {"dependency-name": "*", "update-types": ["version-update:semver-major"]},
+                    ecosystems[ecosystem].get("ignore", []),
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

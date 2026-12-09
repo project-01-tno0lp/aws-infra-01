@@ -1,8 +1,8 @@
 # 詳細設計書:CI/CD(aws-infra-01)
 
-- 対象:aws-infra-01 のワークフロー、検査のスクリプト、使ってよいアクションの一覧(基本設計書 5.9.4)、PR と Issue のテンプレート、ADR の書式の検査、ラベル、Dependabot。環境ロックと設定値の検査は、それぞれ始まるフェーズ(1a・1b)で書き足す。
-- 入力:基本設計書 v1.2 の 5.2(CI/CD の流れ)、5.9(Rulesets・Environments・Actions の設定)、0.1.3(ID の一覧)、5.5.1(`bootstrap/`・`org/` の plan)、7.1.2(自律性の範囲)、7.3(チーム間のエスカレーション)、7.5.2(文書の経路)、8.3(開始・締めの PR)、8.7(public 運用の前提のチェック)、8.8(ID の体系)。ADR の書式は 7.7.1
-- 実現する要件:NFR-SEC-001、NFR-SEC-008、NFR-SEC-013、NFR-SEC-014、NFR-OPS-005、NFR-OPS-008、FR-OPS-003、CON-005、CON-008、CON-018、CON-019、CON-025、NFR-OPS-007、NFR-OPS-002
+- 対象:aws-infra-01 のワークフロー、検査のスクリプト、使ってよいアクションの一覧(基本設計書 5.9.4)、PR と Issue のテンプレート、ADR の書式の検査、ラベル、Dependabot、Terraform の決定論的テスト、Python の検査ツールのロック、運用者が決めた数値の照合。環境ロックと設定値の検査は、それぞれ始まるフェーズ(1a・1b)で書き足す。
+- 入力:基本設計書 v1.2 の 1.1.5(ディレクトリ構成)、2.10(外部へ送るデータ。Checkov の F-12)、5.2(CI/CD の流れ)、5.9(Rulesets・Environments・Actions の設定)、0.1.3(ID の一覧)、5.5.1(`bootstrap/`・`org/` の plan)、7.1.2(自律性の範囲)、7.3(チーム間のエスカレーション)、7.5.2(文書の経路)、8.3(開始・締めの PR)、8.7(public 運用の前提のチェック)、8.8(ID の体系)。ADR の書式は 7.7.1、Terraform の決定論的テストは 5.2.2、運用者が決めた数値の照合は 7.7.5
+- 実現する要件:NFR-SEC-001、NFR-SEC-008、NFR-SEC-013、NFR-SEC-014、NFR-OPS-005、NFR-OPS-008、FR-OPS-003、CON-005、CON-008、CON-018、CON-019、CON-025、NFR-OPS-007、NFR-OPS-002、CON-021
 
 ## 1. ワークフローの一覧(現在)
 
@@ -10,7 +10,7 @@
 
 | ファイル | トリガー | 側 | ジョブ | 集約のジョブ(必須ステータスチェック) |
 |---|---|---|---|---|
-| `.github/workflows/ci.yml` | `pull_request`(opened・synchronize・reopened・labeled)、`push`(main) | PR 側 | `repo-hygiene`、`ci-scripts-test`、`instructions-sync`、`id-format`、`adr-format`、`doc-review-notice`、`devcontainer-build` | `required` |
+| `.github/workflows/ci.yml` | `pull_request`(opened・synchronize・reopened・labeled)、`push`(main) | PR 側 | `repo-hygiene`、`ci-scripts-test`、`instructions-sync`、`id-format`、`adr-format`、`terraform-check`、`operator-values`、`doc-review-notice`、`devcontainer-build` | `required` |
 | `.github/workflows/security-lint.yml` | 同上 | PR 側 | `gitleaks`、`actionlint`、`zizmor`、`workflow-policy` | `security-required` |
 
 ### 1.1 ジョブの内容
@@ -22,8 +22,10 @@
 | `instructions-sync` | 指示書の一致と Claude Code の設定の検査(8章) | NFR-OPS-008、NFR-SEC-008 |
 | `id-format` | ID の形式の検査(9.4) | CON-008(AC-CON-008-01)、基本設計書 8.8 |
 | `adr-format` | ADR の書式の検査(10章) | NFR-OPS-002(AC-NFR-OPS-002-01)、基本設計書 7.7.1 |
+| `terraform-check` | `terraform fmt -check`、ルートモジュールごとの `terraform validate`・tflint・`terraform test`・Checkov(11章)。AWS に接続しない | 5.2.2、NFR-SEC-013(5)(Checkov をロックから入れる)・(6)(`.terraform.lock.hcl` を必須にする) |
+| `operator-values` | 運用者が決めた数値の照合(12章) | CON-021(AC-CON-021-01)、基本設計書 7.7.5 |
 | `doc-review-notice` | `docs/` を変える PR で、PR の説明の「文書一次レビュー」の欄が空なら警告する(9.5)。失敗はさせない。PR のときだけ動き、push ではスキップする | CON-019(AC-CON-019-01)、基本設計書 7.5.2 |
-| `devcontainer-build` | devcontainer のイメージをビルドし、ツールの署名とハッシュの照合が通ることと、各ツールが起動できることを確かめ、版を表示する(`docs/detailed-design/devcontainer.md` 2章)。イメージは保存しない | NFR-SEC-013 |
+| `devcontainer-build` | devcontainer のイメージをビルドし、ツールの署名とハッシュの照合(Python の検査ツールのロックを含む)が通ることと、各ツールが起動できることを確かめ、版を表示する(`docs/detailed-design/devcontainer.md` 2章)。イメージは保存しない | NFR-SEC-013 |
 | `gitleaks` | PR では base から head までのコミット、main への push では push の前後のコミットを、`.gitleaks.toml` で検査する(3章) | NFR-SEC-001、8.7 の P-2・P-4 |
 | `actionlint` | ワークフローの静的検査。`run:` の中身は shellcheck で検査する。shellcheck は必須とし、ランナーにない場合はジョブを失敗させる | NFR-SEC-013(2) |
 | `zizmor` | ワークフローのセキュリティの静的検査。`--offline` で、外部の API を使わない | NFR-SEC-013(2) |
@@ -90,14 +92,14 @@ YAML は、標準ライブラリだけで書いた読み取り器(`scripts/ci/mi
 - 自宅の IP アドレスは、gitleaks では検査しない(バージョン番号等との区別ができないため)。投稿前の検査(フェーズ1a)とログの検索(8.7 の P-12)で確かめる。
 
 ### 3.1 手元での gitleaks の用意
-devcontainer には、CI と同じ版の gitleaks が入っている(`docs/detailed-design/devcontainer.md` 2章)。pre-commit は PR-7 で入れる予定である。
-1. devcontainer の外で作業する場合は、`scripts/ci/install-tools.sh ~/.local/bin gitleaks` で、CI と同じ版の gitleaks を入れる(`~/.local/bin` を `PATH` に含める)。
-2. pre-commit が入ったら、リポジトリで `pre-commit install` を実行する。
-3. pre-commit を使えない間は、コミットの前に `gitleaks git --pre-commit --staged --redact --no-banner --ignore-gitleaks-allow --config .gitleaks.toml` を手で実行する。
+devcontainer には、CI と同じ版の gitleaks と、pre-commit(11.2 のロックから入れる)が入っている(`docs/detailed-design/devcontainer.md` 2章)。
+1. devcontainer の外で作業する場合は、`scripts/ci/install-tools.sh ~/.local/bin gitleaks` で CI と同じ版の gitleaks を、`scripts/ci/install-python-tools.sh ~/.local/share/python-tools ~/.local/bin pre-commit` で pre-commit を入れる(`~/.local/bin` を `PATH` に含める)。
+2. リポジトリで `pre-commit install` を1回実行する(フックは `.git/hooks/` に置かれ、コミットされない。devcontainer を作り直した後も、ボリュームのリポジトリに残る)。
+3. pre-commit を使えない場合は、コミットの前に `gitleaks git --pre-commit --staged --redact --no-banner --ignore-gitleaks-allow --config .gitleaks.toml` を手で実行する。
 
 ## 4. 検査ツールの版
 
-サードパーティの GitHub Actions を増やさないため、検査ツールは配布元の GitHub Release のバイナリを `scripts/ci/install-tools.sh` で取得し、SHA-256 を照合してから使う。devcontainer も同じスクリプトと表で入れる(gh と tflint は今は devcontainer だけが使う)。shellcheck は、ランナーのイメージ(`ubuntu-24.04`)に入っているものを使う。
+サードパーティの GitHub Actions を増やさないため、検査ツールは配布元の GitHub Release のバイナリを `scripts/ci/install-tools.sh` で取得し、SHA-256 を照合してから使う。devcontainer も同じスクリプトと表で入れる(gh は devcontainer だけが使い、terraform は CI だけがこの表で入れる)。terraform は HashiCorp の Release(`releases.hashicorp.com`)から取得する。shellcheck は、ランナーのイメージ(`ubuntu-24.04`)に入っているものを使う。
 
 | ツール | 版 | 配布物 | SHA-256 |
 |---|---|---|---|
@@ -106,12 +108,17 @@ devcontainer には、CI と同じ版の gitleaks が入っている(`docs/detai
 | zizmor | 1.33.1 | `zizmor-x86_64-unknown-linux-gnu.tar.gz` | `3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43` |
 | gh | 2.106.0 | `gh_2.106.0_linux_amd64.tar.gz` | `a476449fa9625413c54a3734eded62e9e480e49f421ff08e7f3b3879c059a033` |
 | tflint | 0.66.0 | `tflint_linux_amd64.zip` | `22be11cadc25cd02401e94c0ccc91aa63467debb8485c2a755d98f4c0a9d1e2e` |
+| terraform | 1.17.2 | `terraform_1.17.2_linux_amd64.zip` | `e6f16b2f0b137ee5729caa8c4e79a3bae4ee261acd198a1fcfa8584a6296605b` |
+
+- terraform の SHA-256 は、HashiCorp の署名を確かめたチェックサムの一覧(`terraform_<版>_SHA256SUMS`)の値である。devcontainer は、同じ版をビルドの時に署名から確かめて入れる(`docs/detailed-design/devcontainer.md` 2章)。CI と devcontainer の版は、同じ PR で変える。
+- tflint のプラグイン(`tflint-ruleset-aws` 0.50.0)の版は `.tflint.hcl` に書く。`tflint --init` が、tflint に組み込まれた鍵と sigstore で署名を確かめる。Checkov・pre-commit は 11.2 のロックファイルで入れる。
 
 ### 4.1 検査ツールの版の更新
 Dependabot はこの方式の版を更新しないため、Claude Code が次の手順で更新の PR を作る(更新を確かめる時期は、運用手順書の定期メンテナンス作業一覧に載せる)。
 1. 配布元の Release で、新しい版が公開から7日以上たっていることを確かめる(Dependabot の `cooldown` と同じ考え方。NFR-SEC-013(4))。
 2. 配布元のチェックサムのファイル(または Release の配布物の digest)と、取得したファイルの SHA-256 が一致することを確かめる。
 3. `scripts/ci/install-tools.sh` の表と本書の表を、同じ PR で変える。devcontainer も同じ表で入れるため、版は自動でそろう。
+4. terraform は、HashiCorp の署名を確かめたチェックサムの一覧の値を使い、Dockerfile の `TERRAFORM_VERSION` も同じ PR で変える。tflint のプラグインは、`.tflint.hcl` の `version` を変える(devcontainer はビルドの時にプラグインを入れるため、作り直しが要る)。
 
 ## 5. 使ってよいアクションの一覧(5.9.4)
 
@@ -294,11 +301,12 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 |---|---|---|---|---|
 | `github-actions` | 週1回(月曜 09:00、日本時間) | すべてを1つの PR | 7日 | PR-4(変更履歴の #4) |
 | `docker`(devcontainer のベースイメージ。`.devcontainer`) | 同上 | 同上 | 同上 | PR-5(変更履歴の #5) |
-| `terraform`(プロバイダー) | 同上 | 同上 | 同上 | Terraform のコードを入れる PR(PR-7〜) |
+| `pip`(Checkov・pre-commit のロック。`scripts/ci/requirements`) | 同上 | 同上 | 同上 | PR-7a(変更履歴の #(PR-7a)) |
+| `terraform`(プロバイダー) | 同上 | 同上 | 同上 | Terraform のコードを入れる PR(PR-7b〜) |
 
-- 要件 NFR-SEC-013(4) と AC-NFR-SEC-013-03 の4種類のエコシステムは、2つのリポジトリを合わせて満たす。aws-infra-01 は3種類(`github-actions`・`docker`・`terraform`)とし、Python の依存(`pip`)は aws-app-01 で見張る(運用者の決定。2026-12-09。ADR-0046)。今は、このリポジトリの検査のスクリプトは標準ライブラリだけを使い、Python の依存がない。PR-7 で Checkov・pre-commit のハッシュ付きのロックを置くときに、その版の更新の経路を決める。
-  - 確かめる範囲:aws-infra-01 の側では、この設定ファイルの3種類と、頻度・まとめ方・待つ日数を確かめる。`pip` は aws-app-01 の側で確かめる(共通安全ルール S3 により、こちらからは確かめない)。AC-NFR-SEC-013-03 は「設定ファイルに4種類」と書いているため、文言は運用者が次の改版で直す。
+- 要件 NFR-SEC-013(4) の4種類のエコシステムは、`terraform` を加えた後、このリポジトリの設定ファイルだけで満たす(運用者の決定。2026-12-10。ADR-0046)。AC-NFR-SEC-013-03 のうち、`.terraform.lock.hcl` に複数のプラットフォームのハッシュがあることの検査は、ロックファイルを入れる PR(PR-7b)で 11.1 に加える。
 - `docker` では、メジャーバージョンの更新(例:ベースイメージの node 24→26)を提案させない(`ignore` の `update-types: version-update:semver-major`)。ベースイメージのメジャーバージョンは、運用者が決めて上げる(運用者の決定。2026-12-09。ADR-0046)。使っている版のサポートの期限と新しい LTS の公開の確認を、運用手順書の定期メンテナンス作業一覧に載せる。Dockerfile のタグ(`24-bookworm-slim`)はメジャーの桁だけを持つため、提案されるのは主にダイジェストの更新と見込む(最初の PR で確かめる)。
+- `pip` でも、メジャーバージョンの更新を提案させない(運用者の決定。2026-12-10。ADR-0046)。Dependabot は pip-compile のロックファイルを作り直してハッシュを付け直す。
 - 対象のファイルがないエコシステムを先に書くと、Dependabot が失敗を報告するため、対象のファイルを入れる PR で加える。
 - Dependabot の PR には `dependencies` のラベルを付け、コミットメッセージの接頭辞を `chore` にする。
 - Dependabot の PR も、ほかの PR と同じ必須ステータスチェックと運用者の承認を経る。
@@ -317,6 +325,74 @@ ADR の置き場所・書き方・番号の一覧は `docs/adr/README.md` に、
 - 限界:README の状態の欄と、ADR の状態が一致するかは確かめない。
 - 詳細設計書のファイル名の検査(AC-NFR-OPS-007-01)は、別の PR で作る。そのとき、基本設計書の改版が済むまで `devcontainer.md` を例外とする(ADR-0026)。
 
+## 11. Terraform の決定論的テストと Python の検査ツール
+
+### 11.1 `terraform-check`(`scripts/ci/terraform_check.sh`)
+基本設計書 5.2.2 の決定論的テストのうち、AWS に接続しないものを行う。タグの検査・命名規則の検査・Checkov のカスタムポリシーは、対象のコードを入れる PR で加える。
+
+| 順 | 検査 | 対象 | 失敗の条件 |
+|---|---|---|---|
+| 1 | `terraform fmt -check -recursive` | リポジトリ全体 | 整形の差分がある |
+| 2 | `tflint --init` | `.tflint.hcl` のプラグイン | 取得か署名の確認に失敗する |
+| 3 | `terraform init -backend=false -lockfile=readonly` | ルートモジュールごと | `.terraform.lock.hcl` がない、またはハッシュが合わない |
+| 4 | `terraform validate` | 同上 | 構文・型の誤り |
+| 5 | tflint(`terraform` の `recommended` と `aws` のプラグイン) | 同上 | 指摘がある |
+| 6 | `terraform test` | 同上(`tests/*.tftest.hcl` があるもの) | テストの失敗 |
+| 7 | Checkov(`--framework terraform --skip-download`) | 同上 | 指摘がある |
+
+- ルートモジュールは、基本設計書 1.1.5 の `org/`・`bootstrap/`・`environments/` とする。`.tf` がまだないものは飛ばす(このジョブを加えた PR-7a の時点では、すべて飛ばす)。`modules/` は、呼び出すルートモジュールの検査で調べる(tflint の `call_module_type = "local"`)。
+- `terraform test` は `mock_provider "aws"` を使い、AWS に接続しない(基本設計書 5.2.2)。`run` ブロックの名前にテストケースID を含める(基本設計書 8.1.2)。
+- Checkov には API キーを渡さず、`--skip-download` で Prisma Cloud から何も取得しない。これは、基本設計書 2.10 の F-12(API キーなしで `--framework terraform_plan` を検査できる)を基に、本書で決めた扱いである(コードのディレクトリを `--framework terraform` で検査することと `--skip-download` は、F-12 の確認に含まれない)。
+- 未確認の点:基本設計書 2.10.1 では Checkov の使い始めはフェーズ1aで、テレメトリー等の実際の通信先も要件定義書OPEN-022 のとおり1aで確かめる。このジョブでは、`.tf` が入る PR-7b(フェーズ0)から Checkov が動く。送る対象は公開リポジトリのコードだけで、API キーもシークレットも渡さないが、通信先の確認を早めるか、1a まで Checkov を止めるかは運用者が決める(PR-7a で確かめる)。
+- Checkov の指摘を対象外にするときは、リソースの中に `checkov:skip=<ルールID>:<理由>` のコメントを書き、PR の説明にルールID と理由を書く。運用者が最終レビューで確かめる。
+- tflint のプラグインの取得では、GitHub の API の回数の制限を避けるため、ジョブの `GITHUB_TOKEN`(`contents: read` だけ)を使う。ステップの `env:` で受け取り、スクリプトが `tflint --init` だけに渡して、ほかのツール(terraform・Checkov)の環境からは消す。
+- 限界:`terraform validate` と `terraform test` は、プロバイダーのスキーマとモックで確かめるだけであり、AWS の API が受け付けるかは、運用者の PC の plan と apply で確かめる(`org/`・`bootstrap/`。基本設計書 5.5.1)。
+
+### 11.2 Python の検査ツールのロック(`scripts/ci/requirements/`)
+Checkov と pre-commit は、ハッシュ付きのロックファイルから、ツールごとの venv に入れる(要件定義書 NFR-SEC-013(5))。CI と devcontainer は、同じスクリプト `scripts/ci/install-python-tools.sh` と同じロックファイルを使う。
+
+| ツール | 版 | 直接の指定 | ロックファイル | 使う場所 |
+|---|---|---|---|---|
+| Checkov | 3.4.14 | `checkov.in` | `checkov.txt` | CI(`terraform-check`)、devcontainer |
+| pre-commit | 4.7.0 | `pre-commit.in` | `pre-commit.txt` | devcontainer(3.1) |
+
+- 入れ方:`pip install --require-hashes --no-deps --only-binary :all:` の後に `pip check`。ロックにないハッシュの配布物、ロックの外の依存、ソースからのビルドを拒み、依存の不足は `pip check` で失敗させる。
+- ロックの作り直し:Dependabot の `pip`(9.6)が、週1回、`*.in` と `*.txt` を pip-compile で作り直す PR を作る。手で作り直すときは、`scripts/ci/requirements/` で次を実行する。`PIP_UPLOADED_PRIOR_TO=P7D` で、公開から7日たった版だけを選ぶ(NFR-SEC-013(4))。pip の `--uploaded-prior-to` の設定であり、pip 26.3 の `pip install --help` で、ISO 8601 の日時と期間を受け付けることを確かめた(2026-12-10)。設定はロックの見出しに残らないため、作った後に、ロックの各版の公開日を PyPI の JSON API(`https://pypi.org/pypi/<名前>/<版>/json` の `upload_time_iso_8601`)で確かめ、PR に結果を書く。
+  - `PIP_UPLOADED_PRIOR_TO=P7D pip-compile --generate-hashes --allow-unsafe --strip-extras --no-emit-index-url --output-file <ツール>.txt <ツール>.in`
+  - pip-tools は、devcontainer の中の一時的な venv(例:`~/.cache/locktools`)に入れて使う。イメージとリポジトリには入れない。devcontainer が PyPI に届くのは、この作業のためである(`devcontainer.md` 3章)。
+- Python の版:devcontainer は Debian の Python 3.11、CI は `ubuntu-24.04` の Python 3.12 を使い、ロックは 3.11 で作る。ロックは版ごとの配布物のハッシュをすべて含むため、両方で入る。依存の条件(マーカー)が版によって分かれ、3.12 でだけ要る依存がロックにない場合は、`--no-deps` のため入れる時には失敗せず、その後の `pip check` で失敗する(CI の `terraform-check` と `devcontainer-build`)。
+- devcontainer は、ロックファイルを変えたら作り直す。
+
+## 12. 運用者が決めた数値の照合(`scripts/ci/check_operator_values.py`)
+要件定義書付録Aの数値と、設定ファイル・Terraform の変数の値が一致することを確かめる(CON-021。AC-CON-021-01。基本設計書 7.7.5)。
+
+一覧のファイル `config/operator-values.yaml` の書き方:
+
+```yaml
+values:
+  - key: budget_monthly_total_usd     # 英小文字・数字・_。重ねない
+    value: 35                         # 数、または数の並び([50, 80, 100])
+    requirement: NFR-COST-001         # 付録Aの「記載した要件」の1つ
+    appendix:
+      item: 月額予算(全体)            # 付録Aの「項目」の欄と同じ文字列
+      text: 35 USD                    # 付録Aの「値」の欄にそのまま含まれる文字列
+    used_in:                          # 1つ以上
+      - path: org/terraform.tfvars    # tfvars なら variable、YAML なら key(. でつなぐ)
+        variable: budget_monthly_total_usd
+```
+
+| 比べ方 | 失敗の条件(ログとサマリーに書く不一致の種類) |
+|---|---|
+| 1(付録A) | 付録Aに項目がない。`requirement` がその行の「記載した要件」にない。`text` が値の欄に含まれない。`value` の数が `text` の中にこの順に現れない(ほかの数の一部、例えば 55 の中の 5 は数えない) |
+| 2(使う場所) | ファイルがない。変数・キーがない。値が一致しない |
+| 一覧の形 | `key`・`value`・`requirement`・`appendix`・`used_in` が欠けている、形が違う、`key` が重なる、`path` がリポジトリの外を指す |
+
+- ログとジョブサマリーには、キーと不一致の種類だけを書き、値を書かない(7.7.5)。本書で決めた扱いとして、使う場所の不一致にはファイルのパスを加える(1つのキーを複数の場所で使う場合に、どこが違うかを示すため。パスは値ではない)。`key` が読めない行は「<N>件目」と書く。
+- 数値を変えるときは、基本設計書 7.7.5 のとおり、先に要件定義書を改版し(運用者が決める)、その版を入れた PR の中で、一覧と使う場所を同時に変える。
+- tfvars は、1行の `変数 = 数` と `変数 = [数, ...]` だけを読む。複数行の値や式は読めず、「変数・キーがない」として失敗する。その場合は、値を1行で書く。
+- 一覧には、このリポジトリで使う値だけを、使う場所のファイルを置く PR で加える(7.7.5)。PR-7a の時点では空であり、予算の数値は `org/` を置く PR(PR-7b)で加える。
+- 限界:一覧に載せ忘れた数値は見つけられない。付録Aのどの行をこのリポジトリで使うかは、運用者が最終レビューで確かめる。
+
 ## 変更履歴
 
 | フェーズ | 日付 | 変更内容 | 対応 PR |
@@ -329,3 +405,4 @@ ADR の置き場所・書き方・番号の一覧は `docs/adr/README.md` に、
 | 0 | 2026-12-09 | `disableBypassPermissionsMode` を必須にした(8.1・8.3)。8.3 の権限モードと `ask` の記述を、公式文書に合わせて直した | #8 |
 | 0 | 2026-12-09 | 9.1 の経路を R1〜R10 にした。9.4・9.6 の「暫定」を外し、運用者の決定を書いた。9.6 に、docker のメジャーバージョンを提案させないことを加えた | #9 |
 | 0 | 2026-12-10 | `adr-format` を加え、10章(ADR の書式の検査)を加えた。9.4 で、`test-results/` の直下の Markdown でも番号のない `AC-<要件ID>` を認めないことにし、ファイル名を ID とみなさない扱いを加えた。9.6 の ADR-0046 の参照を直した。7章の ADR の記録の扱いを直した | #11 |
+| 0 | 2026-12-10 | `terraform-check`・`operator-values` を加え、11章(Terraform の決定論的テストと Python の検査ツールのロック)と12章(運用者が決めた数値の照合)を加えた。4章に terraform と tflint のプラグインを加えた。3.1 に pre-commit の用意を書いた。9.6 に `pip` を加え、4種類をこのリポジトリで満たす扱いに直した。冒頭の対象・入力・実現する要件、1.1 の `devcontainer-build`、4.1 の手順4を直した | #(PR-7a) |

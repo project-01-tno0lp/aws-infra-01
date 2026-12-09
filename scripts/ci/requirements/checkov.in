@@ -1,0 +1,3 @@
+# CI と devcontainer で使う Checkov(要件定義書 NFR-SEC-013(5)、基本設計書 5.2.2)。
+# ロックは checkov.txt(docs/detailed-design/cicd.md 11章の手順で作る)。
+checkov==3.4.14

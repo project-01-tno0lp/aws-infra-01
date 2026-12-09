@@ -19,6 +19,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY scripts/ci/install-tools.sh /tmp/install-tools.sh
 RUN bash /tmp/install-tools.sh /usr/local/bin gh tflint gitleaks actionlint zizmor && rm /tmp/install-tools.sh
 
+# Checkov・pre-commit。ハッシュ付きのロックファイルから、ツールごとの venv に入れる(install-python-tools.sh を CI と共用する)。
+COPY scripts/ci/install-python-tools.sh /tmp/python-tools/install-python-tools.sh
+COPY scripts/ci/requirements/ /tmp/python-tools/requirements/
+RUN bash /tmp/python-tools/install-python-tools.sh /opt/python-tools /usr/local/bin checkov pre-commit \
+  && rm -rf /tmp/python-tools
+
 # Terraform。チェックサムの一覧の署名が、指紋を固定した HashiCorp の鍵によるものであることを確かめ、一覧でファイルを照合する。
 # (VALIDSIG の行の最後の値は、署名した鍵の主鍵の指紋)
 # 指紋は HashiCorp の文書「Verify HashiCorp binary」の値。
@@ -58,6 +64,10 @@ ENV PATH=$PATH:/usr/local/share/npm-global/bin
 RUN mkdir -p /usr/local/share/npm-global && chown -R node:node /usr/local/share/npm-global
 USER node
 RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+
+# tflint のプラグイン(版は .tflint.hcl)。署名の確認で sigstore に通信するため、通信の制限が掛かる前のビルドの時に入れる。
+COPY --chown=node:node .tflint.hcl /tmp/tflint/.tflint.hcl
+RUN tflint --init --config /tmp/tflint/.tflint.hcl && rm -rf /tmp/tflint
 USER root
 
 # 名前付きのボリュームの置き場所を、node の所有で作っておく(ボリュームは初回にこの所有を引き継ぐ)。

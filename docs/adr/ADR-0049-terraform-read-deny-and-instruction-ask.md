@@ -4,7 +4,7 @@
 - 置き場所:aws-infra-01(チーム1の Claude Code の設定の判断。基本設計書 7.7.1)
 
 ## 状態
-採用(2026-12-10 に、`terraform console` の拒否、`terraform test -verbose` の確認、確認の対象の拡大を加えた。#14 の後の運用者の決定)
+採用(2026-12-10 に、`terraform console` の拒否、`terraform test -verbose` の確認、確認の対象の拡大を加えた。#14 の後の運用者の決定。同日に、`AGENTS.md`・`AGENTS.override.md` の確認、`TF_CLI_ARGS` の拒否、自動メモリの扱いを加えた。マージ済みの #15 の内容に対する、運用者の追加の決定)
 
 ## 背景
 - 開発チーム(ADR-0048)で、実装担当のサブエージェントに Bash を渡すことにした。Bash を持つエージェントが増えると、設定で止めていない操作の影響が広がる。
@@ -19,16 +19,21 @@
 
 ## 決定
 - `terraform plan`・`terraform output`・`terraform show` を、`.claude/settings.json` の拒否に加える(運用者の決定。2026-12-10)。手元の確認は、`terraform validate` と、モックのプロバイダーの `terraform test` で行う。plan は、運用者が PC で行う(`org/`・`bootstrap/`。基本設計書 5.5.1)か、CI のジョブが行う。
-- 次の3つは、#14 の後の追加である。
-- `terraform console` も拒否に加える(運用者の決定。2026-12-10。state の値を評価して出力できるため)。
-- `terraform test -verbose` は確認(`ask`)に回す(運用者の決定。2026-12-10)。`terraform test` は許可のままとする。Claude 確認用 Role の設定(`~/.aws/config`)を devcontainer に置くとき(`docs/detailed-design/devcontainer.md` 4.1)に、拒否にするかを見直す。
-- 次の編集を、確認(`ask`)に回す(運用者の決定。2026-12-10):すべての階層の `.claude/` の中(コミットしない `.claude/settings.local.json`、`agents/`・`commands/`・`skills/`・`hooks/` 等を含む)、すべての階層の `CLAUDE.md` と `CLAUDE.local.md`、`.mcp.json`、`AGENTS.md`、`docs/agent-safety-rules.md`、利用者の `~/.claude/settings.json`(と既存の `.devcontainer/`)。書き方は公式文書「Configure permissions」の Read・Edit の規則による(2026-12-10 に確認。`/path` はプロジェクトの根から、`~/path` はホームから比べる。`**/` で始まる形は、Claude Code を起動したディレクトリの下のどの階層にも当たる)。起動したディレクトリがプロジェクトの根でない場合にも根のファイルを守るため、`.claude/`・`CLAUDE.md`・`CLAUDE.local.md` は、根から比べる形(`/`)と `**/` の形の両方を置く。割り振り役の main(Claude Code 本体)の編集でも確認が出る。サブエージェントの Edit・Write にも効くかは公式文書で確かめておらず、設定の反映の後に試して確かめる。
+- #14 の後の追加(運用者の決定。2026-12-10):
+  - `terraform console` も拒否に加える(state の値を評価して出力できるため)。
+  - `terraform test -verbose` は確認(`ask`)に回す。`terraform test` は許可のままとする。Claude 確認用 Role の設定(`~/.aws/config`)を devcontainer に置く前に(`docs/detailed-design/devcontainer.md` 4.1)、拒否にするかを見直す。
+  - 次の編集を、確認(`ask`)に回す:すべての階層の `.claude/` の中(コミットしない `.claude/settings.local.json`、`agents/`・`commands/`・`skills/`・`hooks/` 等を含む)、すべての階層の `CLAUDE.md` と `CLAUDE.local.md`、`.mcp.json`、`AGENTS.md`(#15 の後に、すべての階層の `AGENTS.md`・`AGENTS.override.md` に広げた。下記)、`docs/agent-safety-rules.md`、利用者の `~/.claude/settings.json`(と既存の `.devcontainer/`)。書き方は公式文書「Configure permissions」の Read・Edit の規則による(2026-12-10 に確認。`/path` はプロジェクトの根から、`~/path` はホームから比べる。`**/` で始まる形は、Claude Code を起動したディレクトリの下のどの階層にも当たる)。起動したディレクトリがプロジェクトの根でない場合にも根のファイルを守るため、根から比べる形(`/`)と `**/` の形の両方を置く。割り振り役の main(Claude Code 本体)の編集でも確認が出る。サブエージェントの Edit・Write にも効くかは公式文書で確かめておらず、設定の反映の後に試して確かめる。
+- #15 の後の追加(運用者の決定。2026-12-10):
+  - すべての階層の `AGENTS.md` と `AGENTS.override.md`(Codex が指示として読む)の編集も、確認(`ask`)に回す。根から比べる形と `**/` の形の両方を置く。
+  - 環境変数 `TF_CLI_ARGS`・`TF_CLI_ARGS_<コマンド>` を設定するコマンドを止めるため、文字列 `TF_CLI_ARGS` を含むコマンドをすべて拒否する。`export` する形、コマンドの前に代入を書く形(`TF_CLI_ARGS_test=… terraform test`)、`env` を使う形の規則も明示する。`-verbose` 等の選択肢を、コマンドの文字列に出さずに渡せるためである。コマンドの前に代入を書く形が拒否の規則に当たるかは、公式文書に明記がない(2026-12-10 に確認)。設定の反映の後に試して確かめる。当たらない場合も、許可の規則はこの変数の代入を越えて当たらないため、確認に回る(自動モードでは分類器の判断に回る。cicd.md 8.3)。
+  - 自動メモリ(`~/.claude/projects/<プロジェクト>/memory/`)は確認に回さない(運用者の決定。2026-12-10)。代わりに、フェーズの締めの前に、運用者がメモの中身を読み、指示書・設定・拒否を緩める内容や、入力(PR の差分・Issue・ログ・外部の資料)から写した指示がないかを確かめる(`docs/detailed-design/devcontainer.md` 4.1。運用手順書ができたら第1章へ移す)。
 - CI の `instructions-sync` が、これらの規則があることを確かめる(`docs/detailed-design/cicd.md` 8.2)。
 
 ## 理由
 - plan と state の値は、アカウント固有の値や秘密の値を含み得る。`terraform console` も、state の値を評価して出力できる。基本設計書と共通安全ルール S2 は、plan の全文と state の中身をどこにも書かないとしている。会話に取り込まないことが、その前提になる。手元の確認は、AWS に接続しない検査で足りる。
 - `terraform test` は手元の確認に要るため、許可のままとし、plan と state を表示する `-verbose` だけを確認に回す。今は devcontainer に AWS に届く認証情報がなく、モックのプロバイダーでは実際の値を含まないため、拒否まではしない。
 - 指示書と設定は、拒否や点検の仕組みそのものである。Edit・Write の道具での書き換えを確認に回すことで、エージェントが自分の制限を緩める経路のうち、主なものを運用者が確かめられる。ADR-0047 の考え方(確認が多すぎると形だけの承認になる)を保ち、Claude Code が指示や設定として読む場所のうち、変えることのまれなものに限った。コミットしない `.claude/settings.local.json` と、利用者の `~/.claude/settings.json` は、プロジェクトの設定に重ねて読まれ、レビューを経ずに規則を緩められるため、対象に含めた。ADR-0047 を置き換えるものではない。
+- 自動メモリは、Claude Code が作業の中で日常的に書く。確認に回すと、確認が多くなり、形だけの承認になる(ADR-0047 と同じ考え方)。中身は、フェーズごとにまとめて運用者が読むほうが、見落としを防げる。
 - 案B は、確認の画面に頼るため、編集を自動で受け入れるモードでは止まらない。
 
 ## 影響
@@ -36,10 +41,11 @@
 - 限界(cicd.md 8.3):
   - Bash からの書き換え(`sed -i`、リダイレクト等)は `ask` に当たらない。実装担当は Bash を持つため、定義ファイルでの禁止と、main の依頼の前後の確認(`docs/development-team.md` 2章)で補う。
   - `terraform test` は `-verbose` を付けなければ確認なしで動く。実際のプロバイダーで動かすと値が出力され得るため、手元ではモックのプロバイダーだけを使う。
-  - 確認の対象は、決めた名前の場所だけである。利用者の `~/.claude/` のほかのファイル(`~/.claude/settings.json` を除く)、利用者の `~/.claude.json`(MCP サーバーの設定を含む)、下の階層の `AGENTS.md` と `AGENTS.override.md` は対象外である。
-  - 自動メモリ(`~/.claude/projects/<プロジェクト>/memory/`)も対象外である。毎回のセッションの文脈に読み込まれるため、ほかの対象外の場所より影響が大きい。
-  - 上の2つの項の場所を対象に加えるかは未決であり、運用者に確かめている。
-  - `-verbose` の確認は、コマンドの文字列だけを比べる。環境変数 `TF_CLI_ARGS`・`TF_CLI_ARGS_test` で `-verbose` を渡すと、確認なしで動く。
+  - 確認の対象は、決めた名前の場所だけである。利用者の `~/.claude/` のほかのファイル(`~/.claude/settings.json` を除く)、利用者の `~/.claude.json`(MCP サーバーの設定を含む)は対象外である。
+  - 自動メモリも対象外である。毎回のセッションの文脈に読み込まれるため、フェーズの締めの前の運用者の確認(上記)で補う。確認と確認の間に書かれた内容は、その間のセッションに読み込まれ得る。運用者は、この危険を受け入れて確認に回さないと決めた。
+  - `-verbose` の確認と `TF_CLI_ARGS` の拒否は、コマンドの文字列だけを比べる。スクリプトのファイルや、シェルの起動ファイル(`~/.bashrc` 等)の中で設定する形、変数名を組み立てる形、devcontainer の環境に初めから入っている値は止められない。ほかの環境変数(`TF_LOG` 等)で plan と state の値がログに出る経路も止めていない(cicd.md 8.3)。`TF_LOG` 等を止めるかは、運用者に確かめている。
+  - コマンドの前に代入を書く形が拒否の規則に当たるかは、設定の反映の後に main が試して運用者に報告する。当たらない場合の対応は、運用者に確かめて PR で直す。
+  - `TF_CLI_ARGS` の拒否は、この文字列を含むコマンドをすべて止める。そのため、この文字列を `grep` で探すこと、PR の題名に書くこと、値が入っていないかを Bash で確かめることもできない。文書の編集は Edit・Write で行い、PR・コミットの本文はファイルで渡す。
   - サブエージェントの Edit・Write に確認が出るかは、設定の反映の後に試して確かめる(結果は運用者への報告に書き、合否の証跡にしない)。
 - 拒否は Claude Code の Bash の規則であり、CI のジョブ(plan の要約を作る `terraform show -json` 等)には効かない。手元で plan の中身が要る検査は、モックのプロバイダーの `terraform test` の中で行う。
 - 基本設計書 7.4.3 の表にない判断であり、運用者が次の改版で表に加える(Issue #10)。

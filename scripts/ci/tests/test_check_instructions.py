@@ -3,12 +3,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_instructions import BEGIN, CREDENTIAL_DENY, DATA_READ_DENY, END, REQUIRED_ALLOW, REQUIRED_ASK, REQUIRED_DENY, TERRAFORM_READ_DENY, IMPLEMENTERS, REVIEWERS, check_agents, check_claude, check_settings, check_subagents, run
+from check_instructions import BEGIN, CREDENTIAL_DENY, DATA_READ_DENY, END, REQUIRED_ALLOW, REQUIRED_ASK, REQUIRED_DENY, TERRAFORM_READ_DENY, TF_CLI_ARGS_DENY, IMPLEMENTERS, REVIEWERS, check_agents, check_claude, check_settings, check_subagents, run
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SECTION = f"{BEGIN}\n## 共通安全ルール\n- 規則\n{END}"
 CLAUDE = "# CLAUDE\n\n@docs/agent-safety-rules.md\n\n- コードに履歴コメントを書かない\n"
-DENY = REQUIRED_DENY + TERRAFORM_READ_DENY + DATA_READ_DENY + CREDENTIAL_DENY
+DENY = REQUIRED_DENY + TERRAFORM_READ_DENY + DATA_READ_DENY + CREDENTIAL_DENY + TF_CLI_ARGS_DENY
 AWS = [f"Bash(aws --profile claude-readonly ec2 {op}-*)" for op in ("describe", "list", "get")]
 
 
@@ -120,6 +120,9 @@ class SettingsTest(unittest.TestCase):
         expected = {
             "Edit(/.devcontainer/**)",
             "Edit(/AGENTS.md)",
+            "Edit(**/AGENTS.md)",
+            "Edit(/AGENTS.override.md)",
+            "Edit(**/AGENTS.override.md)",
             "Edit(/docs/agent-safety-rules.md)",
             "Edit(/.claude/**)",
             "Edit(**/.claude/**)",
@@ -133,7 +136,37 @@ class SettingsTest(unittest.TestCase):
             "Bash(terraform * test *-verbose*)",
         }
         self.assertEqual(set(REQUIRED_ASK), expected)
-        self.assertEqual(len(REQUIRED_ASK), len(expected))
+        self.assertEqual(len(REQUIRED_ASK), 16)
+
+    def test_required_ask_order_matches_repository_settings(self):
+        data = json.loads((REPO_ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
+        self.assertEqual(tuple(data["permissions"]["ask"]), REQUIRED_ASK)
+
+    def test_tf_cli_args_deny_literals(self):
+        self.assertEqual(
+            TF_CLI_ARGS_DENY,
+            (
+                "Bash(TF_CLI_ARGS*)",
+                "Bash(export *TF_CLI_ARGS*)",
+                "Bash(env *TF_CLI_ARGS*)",
+                "Bash(*TF_CLI_ARGS*)",
+            ),
+        )
+
+    def test_missing_tf_cli_args_deny(self):
+        for removed in TF_CLI_ARGS_DENY:
+            with self.subTest(removed=removed):
+                deny = [rule for rule in DENY if rule != removed]
+                errors = check_settings(settings(deny=deny))
+                self.assertTrue(any(f"必須の拒否 {removed}" in e for e in errors), errors)
+
+    def test_tf_cli_args_deny_not_in_ask_or_allow(self):
+        for rule in TF_CLI_ARGS_DENY:
+            with self.subTest(rule=rule):
+                errors = check_settings(settings(ask=list(REQUIRED_ASK) + [rule]))
+                self.assertTrue(any(f"{rule} が拒否ではなく" in e for e in errors), errors)
+                errors = check_settings(settings(allow=AWS + list(REQUIRED_ALLOW) + [rule]))
+                self.assertTrue(any(f"{rule} が拒否ではなく" in e for e in errors), errors)
 
     def test_invalid_ask_does_not_skip_later_checks(self):
         errors = check_settings(
@@ -162,6 +195,25 @@ class SettingsTest(unittest.TestCase):
                 deny = [rule for rule in DENY if rule != removed]
                 errors = check_settings(settings(deny=deny))
                 self.assertTrue(any(removed in e for e in errors))
+
+    def test_tf_cli_args_in_env(self):
+        for name in ("TF_CLI_ARGS", "TF_CLI_ARGS_test"):
+            with self.subTest(name=name):
+                data = json.loads(settings())
+                data["env"] = {"OTHER": "1", name: "-verbose"}
+                errors = check_settings(json.dumps(data))
+                self.assertTrue(any(f"env に {name} がある" in e for e in errors), errors)
+        data = json.loads(settings())
+        data["env"] = {"OTHER": "1"}
+        self.assertEqual(check_settings(json.dumps(data)), [])
+        data["env"] = ["TF_CLI_ARGS=-verbose"]
+        self.assertTrue(check_settings(json.dumps(data)))
+
+    def test_missing_agents_ask(self):
+        for removed in ("Edit(**/AGENTS.md)", "Edit(/AGENTS.override.md)", "Edit(**/AGENTS.override.md)"):
+            with self.subTest(removed=removed):
+                errors = check_settings(settings(ask=[r for r in REQUIRED_ASK if r != removed]))
+                self.assertTrue(any(f"必須の確認 {removed}" in e for e in errors), errors)
 
     def test_required_ask_not_in_deny_or_allow(self):
         for rule in REQUIRED_ASK:

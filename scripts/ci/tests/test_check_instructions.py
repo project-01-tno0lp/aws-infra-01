@@ -3,18 +3,19 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_instructions import BEGIN, CREDENTIAL_DENY, DATA_READ_DENY, END, REQUIRED_ALLOW, REQUIRED_ASK, REQUIRED_DENY, IMPLEMENTERS, REVIEWERS, check_agents, check_claude, check_settings, check_subagents, run
+from check_instructions import BEGIN, CREDENTIAL_DENY, DATA_READ_DENY, END, REQUIRED_ALLOW, REQUIRED_ASK, REQUIRED_DENY, TERRAFORM_READ_DENY, IMPLEMENTERS, REVIEWERS, check_agents, check_claude, check_settings, check_subagents, run
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SECTION = f"{BEGIN}\n## 共通安全ルール\n- 規則\n{END}"
 CLAUDE = "# CLAUDE\n\n@docs/agent-safety-rules.md\n\n- コードに履歴コメントを書かない\n"
+DENY = REQUIRED_DENY + TERRAFORM_READ_DENY + DATA_READ_DENY + CREDENTIAL_DENY
 AWS = [f"Bash(aws --profile claude-readonly ec2 {op}-*)" for op in ("describe", "list", "get")]
 
 
 def settings(**overrides):
     data = {
         "permissions": {
-            "deny": list(REQUIRED_DENY + DATA_READ_DENY + CREDENTIAL_DENY),
+            "deny": list(DENY),
             "ask": list(REQUIRED_ASK),
             "allow": AWS + list(REQUIRED_ALLOW),
             "disableBypassPermissionsMode": "disable",
@@ -83,18 +84,61 @@ class SettingsTest(unittest.TestCase):
             "Bash(aws *ssm get-parameter*--with-decryption*)",
         ):
             with self.subTest(removed=removed):
-                deny = [rule for rule in REQUIRED_DENY + DATA_READ_DENY + CREDENTIAL_DENY if rule != removed]
+                deny = [rule for rule in DENY if rule != removed]
                 self.assertTrue(check_settings(settings(deny=deny)))
 
     def test_missing_credential_deny(self):
         for removed in ("Bash(gh auth token)", "Bash(gh auth token *)", "Bash(*hosts.yml*)"):
             with self.subTest(removed=removed):
-                deny = [rule for rule in REQUIRED_DENY + DATA_READ_DENY + CREDENTIAL_DENY if rule != removed]
+                deny = [rule for rule in DENY if rule != removed]
                 self.assertTrue(check_settings(settings(deny=deny)))
+
+    def test_terraform_read_deny_literals(self):
+        for rule in ("Bash(terraform plan)", "Bash(terraform * show *)", "Bash(terraform output *)"):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, TERRAFORM_READ_DENY)
+
+    def test_invalid_ask_does_not_skip_later_checks(self):
+        errors = check_settings(
+            settings(
+                ask="Edit(/.devcontainer/**)",
+                allow=AWS[:2] + list(REQUIRED_ALLOW[1:]) + ["Bash(python3 *)"],
+                defaultMode="bypassPermissions",
+                disableBypassPermissionsMode="enable",
+            )
+        )
+        for fragment in (
+            "permissions.ask が文字列の一覧ではない",
+            f"必須の許可 {REQUIRED_ALLOW[0]}",
+            "決まっていない許可 Bash(python3 *)",
+            "(get-)の許可がない",
+            "禁止した defaultMode",
+            "disableBypassPermissionsMode",
+        ):
+            with self.subTest(fragment=fragment):
+                self.assertTrue(any(fragment in e for e in errors), errors)
+
+    def test_missing_terraform_read_deny(self):
+        self.assertEqual(len(TERRAFORM_READ_DENY), 12)
+        for removed in TERRAFORM_READ_DENY:
+            with self.subTest(removed=removed):
+                deny = [rule for rule in DENY if rule != removed]
+                errors = check_settings(settings(deny=deny))
+                self.assertTrue(any(removed in e for e in errors))
+
+    def test_required_ask_not_in_deny_or_allow(self):
+        for rule in REQUIRED_ASK:
+            with self.subTest(rule=rule):
+                errors = check_settings(settings(ask=[r for r in REQUIRED_ASK if r != rule]))
+                self.assertTrue(any(f"必須の確認 {rule}" in e for e in errors))
+                errors = check_settings(settings(deny=list(DENY) + [rule]))
+                self.assertTrue(any(f"{rule} が確認ではなく" in e for e in errors))
+                errors = check_settings(settings(allow=AWS + list(REQUIRED_ALLOW) + [rule]))
+                self.assertTrue(any(f"{rule} が確認ではなく" in e for e in errors))
 
     def test_devcontainer_ask(self):
         self.assertTrue(check_settings(settings(ask=[])))
-        deny = list(REQUIRED_DENY + DATA_READ_DENY + CREDENTIAL_DENY + REQUIRED_ASK)
+        deny = list(DENY + REQUIRED_ASK)
         self.assertTrue(check_settings(settings(deny=deny)))
         self.assertTrue(check_settings(settings(allow=AWS + list(REQUIRED_ALLOW) + list(REQUIRED_ASK))))
         self.assertTrue(check_settings(settings(ask="Edit(/.devcontainer/**)")))

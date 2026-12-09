@@ -26,6 +26,18 @@
       "Bash(terraform * workspace *)",
       "Bash(terraform * -migrate-state*)",
       "Bash(terraform * -force-copy*)",
+      "Bash(terraform plan)",
+      "Bash(terraform plan *)",
+      "Bash(terraform * plan)",
+      "Bash(terraform * plan *)",
+      "Bash(terraform output)",
+      "Bash(terraform output *)",
+      "Bash(terraform * output)",
+      "Bash(terraform * output *)",
+      "Bash(terraform show)",
+      "Bash(terraform show *)",
+      "Bash(terraform * show)",
+      "Bash(terraform * show *)",
       "Bash(git push --force*)",
       "Bash(git push -f)",
       "Bash(git push -f *)",
@@ -262,7 +274,12 @@
       "Bash(*.config/gh/*)"
     ],
     "ask": [
-      "Edit(/.devcontainer/**)"
+      "Edit(/.devcontainer/**)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/agents/**)",
+      "Edit(/CLAUDE.md)",
+      "Edit(/AGENTS.md)",
+      "Edit(/docs/agent-safety-rules.md)"
     ],
     "allow": [
       "Bash(aws --profile claude-readonly accessanalyzer describe-*)",

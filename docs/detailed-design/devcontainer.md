@@ -20,7 +20,8 @@
 | Terraform | 1.17.2 | チェックサムの一覧の署名が、指紋を固定した HashiCorp の鍵(`C874011F0AB405110D02105534365D9472D7468F`。HashiCorp の文書「Verify HashiCorp binary」)によるものであることを確かめ、一覧でファイルを照合する |
 | AWS CLI v2 | 2.43.1 | 配布物の署名が、指紋を固定した AWS の鍵(`FB5DB77FD5C118B80511ADA8A6310ACC4672475C`)によるものであることを確かめる。公開鍵は `aws/aws-cli` の `scripts/install-v2/install.sh` から `.devcontainer/aws-cli-public-key.asc` に写した |
 | Claude Code | 2.1.334 | 版だけを固定する(ハッシュは npm の配布元の値に頼る。依存のパッケージの版は固定しない)。自動更新を止める(`DISABLE_AUTOUPDATER`) |
-| Checkov、pre-commit | (PR-7 で加える) | ハッシュ付きのロックファイル(NFR-SEC-013(5))。この devcontainer の通信の制限で PyPI に届くようになった後に作る |
+| Checkov、pre-commit | `scripts/ci/requirements/` のロックファイル(cicd.md 11.2) | ハッシュ付きのロックファイル(NFR-SEC-013(5))。CI と同じスクリプト `scripts/ci/install-python-tools.sh` で、ツールごとの venv(`/opt/python-tools/<ツール>`)に入れる |
+| tflint のプラグイン(`tflint-ruleset-aws`) | `.tflint.hcl` の `version` | `tflint --init` が、tflint に組み込まれた鍵と sigstore で署名を確かめる。sigstore への通信が要るため、ビルドの時(通信の制限の前)に、`node` の `~/.tflint.d` に入れる |
 
 - 署名の確かめ方:`gpg --status-fd` の `VALIDSIG` の行の最後の値(署名した鍵の主鍵の指紋)が、固定した指紋と一致することを確かめる。取り込んだ鍵の中に指紋があるかだけでは確かめない。
 - 版は、公開から7日以上たったものを選ぶ(Dependabot の `cooldown` と同じ考え方。NFR-SEC-013(4))。
@@ -39,13 +40,13 @@
 | `registry.npmjs.org` | Claude Code の配布元 | 同上 |
 | `marketplace.visualstudio.com`、`vscode.blob.core.windows.net`、`update.code.visualstudio.com` | VS Code の拡張機能 | 同上 |
 | `releases.hashicorp.com`、`registry.terraform.io` | Terraform のプロバイダーの取得(`terraform init`) | 同上 |
-| `pypi.org`、`files.pythonhosted.org` | Checkov・pre-commit のハッシュ付きのロックの作成(PR-7) | 同上 |
+| `pypi.org`、`files.pythonhosted.org` | Checkov・pre-commit のハッシュ付きのロックの作成(devcontainer の中の一時的な venv の pip-tools で作る。cicd.md 11.2) | 同上 |
 | DNS(UDP 53)、ホスト(Docker Desktop)のゲートウェイの IP | 名前の解決、Docker の内部の通信 | DNS は宛先を限らない。ホストはゲートウェイの IP だけ |
 
 - 処理の順序:最初にすべての通信を閉じ(既定の方針を DROP)、localhost・DNS・確立済みの通信・ゲートウェイを許可し、許可の一覧を足していく。そのため、途中で失敗しても外向きの通信は閉じたままになる(GitHub 等にも届かない)。何度実行しても同じ結果になる。
 - 起動の最後に、許可していない宛先(`example.com`)に届かないことと、GitHub に届くことを確かめる。違えばスクリプトは失敗する。postStartCommand の失敗は VS Code に表示されるが、コンテナは止まらない。表示が出た場合は、Claude Code を起動せずに原因を確かめる(4.1)。
 - AWS の宛先は、今は加えない(運用者の決定。2026-12-09)。Claude 確認用 Role での確認を始める前(`bootstrap/` の apply の後)に、使うエンドポイントを名前で加える PR を出す。それまでは、devcontainer から AWS に届かない。
-- GitHub の Release の配布物は、起動の後は取得できない場合がある(転送先の `*.githubusercontent.com` が `meta` の範囲に入らないため)。ツールはイメージのビルドの時(通信の制限の前)に入れる。tflint のプラグインを使う段階(PR-7 以降)で、必要な宛先を加える。
+- GitHub の Release の配布物は、起動の後は取得できない場合がある(転送先の `*.githubusercontent.com` が `meta` の範囲に入らないため)。ツールはイメージのビルドの時(通信の制限の前)に入れる。tflint のプラグインも、署名の確認に使う sigstore(`tuf-repo-cdn.sigstore.dev`)に届かないため、ビルドの時に入れ、宛先は加えない(2章)。
 - 仮の devcontainer から、次のものを外した。どこへでも出られる SSH(22番)の許可、ホストのネットワークの /24 全体の許可(ゲートウェイの IP だけにした)、Claude Code の利用状況の送信先(Sentry・Statsig。`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` で送らない設定にした)。
 
 ## 4. 認証情報とボリューム
@@ -83,6 +84,7 @@
 **`.devcontainer/` を変える PR の確かめ方**
 - 運用者が PR の差分(`.devcontainer/` のすべての変更)を読んだ後に限り、その PR のブランチで作り直して動作を確かめてよい(手順1の「main との違いがない」の例外)。差分を読む前には、そのブランチで作り直さない。
 - マージの後は、main に切り替えて手順1から作り直す。
+- `.devcontainer/` のほか、イメージに入るもの(`scripts/ci/install-tools.sh`、`scripts/ci/requirements/`(Dependabot の `pip` の PR を含む)、`.tflint.hcl`)を変える PR のマージの後も、作り直す。作り直すまでは、CI と devcontainer で検査ツールの版が食い違う。
 
 **定期**
 - PAT の再発行(90日。基本設計書 5.8.2):手順4で置き換える。
@@ -92,6 +94,7 @@
 ## 5. 版の更新
 - ベースイメージ:Dependabot(`docker`。`.devcontainer` を対象。週1回、7日待つ)が、メジャーバージョン以外の更新(主にタグ `24-bookworm-slim` のダイジェストの更新)の PR を作る(cicd.md 9.6)。メジャーバージョン(例:node 24→26)は Dependabot に提案させず、運用者が決めて上げる(ADR-0046)。使っている版のサポートの期限の確認を、運用手順書の定期メンテナンス作業一覧に載せる。
 - `install-tools.sh` のツール:cicd.md 4.1 の手順で、表を変える。CI の版も同時に変わる。
+- Checkov・pre-commit:Dependabot(`pip`)がロックファイルを更新する(cicd.md 9.6・11.2)。tflint のプラグイン:`.tflint.hcl` の `version` を変える(cicd.md 4.1)。どちらも、マージの後に devcontainer の作り直しが要る。
 - Terraform・AWS CLI・Claude Code:Dockerfile の `ARG` を変える。Dependabot はこれらを更新しないため、新しい版を確かめる時期を、運用手順書の定期メンテナンス作業一覧に載せる(cicd.md 4.1 と同じ)。鍵の指紋が変わった場合は、配布元の文書で新しい指紋を確かめ、PR に出所を書く。
 
 ## 6. 設定でできないこと
@@ -112,3 +115,4 @@
 | 0 | 2026-12-09 | 6章の、権限モードと `.devcontainer/` の編集の確認の記述を、公式文書に合わせて直した | #8 |
 | 0 | 2026-12-09 | 5章に、ベースイメージのメジャーバージョンは運用者が決めて上げることを加えた | #9 |
 | 0 | 2026-12-10 | 1章と5章の ADR の参照を、置いた ADR(ADR-0026・0046)に直した | #11 |
+| 0 | 2026-12-10 | 2章に Checkov・pre-commit(ハッシュ付きのロック)と tflint のプラグインを加えた。3章・5章に、それらの入れ方と更新を書いた。4.1 に、イメージに入るものを変える PR の後の作り直しを加えた | #12 |

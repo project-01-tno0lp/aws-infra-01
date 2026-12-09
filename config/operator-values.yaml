@@ -1,0 +1,4 @@
+# 運用者が決めた数値(要件定義書付録A)のうち、aws-infra-01 で使うものの一覧(CON-021。基本設計書 7.7.5)。
+# CI の operator-values(scripts/ci/check_operator_values.py)が、付録Aの表と、使う場所の値の両方と照合する。
+# 書き方は docs/detailed-design/cicd.md 12章による。数値は、使う場所のファイルを置く PR で、ここに加える。
+values: []

@@ -84,6 +84,36 @@ jobs:
       - name: ADR の書式の検査(NFR-OPS-002。AC-NFR-OPS-002-01)
         run: python3 scripts/ci/check_adr.py
 
+  terraform-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 検査ツールを入れる(版とハッシュを固定)
+        run: |
+          bash scripts/ci/install-tools.sh "$RUNNER_TEMP/bin" terraform tflint
+          bash scripts/ci/install-python-tools.sh "$RUNNER_TEMP/venv" "$RUNNER_TEMP/bin" checkov
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Terraform の決定論的テスト(5.2.2。docs/detailed-design/cicd.md 11章)
+        env:
+          # tflint のプラグインの取得で、GitHub の API の回数の制限を避ける(読み取りだけのトークン)。
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/terraform_check.sh
+
+  operator-values:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 運用者が決めた数値の照合(7.7.5。AC-CON-021-01)
+        run: python3 scripts/ci/check_operator_values.py
+
   doc-review-notice:
     # PR の説明の欄を見るため、PR のときだけ動かす(push ではスキップし、スキップは required を満たす)。
     if: github.event_name == 'pull_request'
@@ -119,11 +149,11 @@ jobs:
       - name: ツールの版の確認
         run: |
           docker run --rm --entrypoint sh devcontainer-check -c \
-            'terraform version && aws --version && gh --version && tflint --version && gitleaks version && actionlint --version && zizmor --version && claude --version'
+            'terraform version && aws --version && gh --version && tflint --version && gitleaks version && actionlint --version && zizmor --version && checkov --version && pre-commit --version && claude --version'
 
   required:
     if: always()
-    needs: [repo-hygiene, ci-scripts-test, instructions-sync, id-format, adr-format, doc-review-notice, devcontainer-build]
+    needs: [repo-hygiene, ci-scripts-test, instructions-sync, id-format, adr-format, terraform-check, operator-values, doc-review-notice, devcontainer-build]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

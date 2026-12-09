@@ -16,7 +16,8 @@
       "settings": {
         "terminal.integrated.defaultProfile.linux": "zsh",
         "git.terminalAuthentication": false,
-        "git.useIntegratedAskPass": false
+        "git.useIntegratedAskPass": false,
+        "terminal.integrated.detectLocale": "off"
       }
     }
   },
@@ -35,7 +36,9 @@
     "DISABLE_AUTOUPDATER": "1",
     "CHECKPOINT_DISABLE": "1",
     "NODE_OPTIONS": "--max-old-space-size=4096",
-    "GIT_CONFIG_GLOBAL": "/home/node/.config/git/config"
+    "GIT_CONFIG_GLOBAL": "/home/node/.config/git/config",
+    "LANG": "C.UTF-8",
+    "LC_ALL": "C.UTF-8"
   },
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
   "workspaceFolder": "/workspace",

@@ -1,0 +1,19 @@
+# devcontainer の zsh の設定(docs/detailed-design/devcontainer.md 2章)。
+# 外の部品(oh-my-zsh 等)を入れず、zsh に入っている vcs_info だけでブランチを表示する。
+
+# SAVEHIST を設定しないと、zsh は履歴をファイルに書かない(既定は 0)。
+export HISTFILE=/commandhistory/.zsh_history
+HISTSIZE=10000
+SAVEHIST=10000
+setopt INC_APPEND_HISTORY
+
+autoload -Uz vcs_info add-zsh-hook
+zstyle ':vcs_info:*' enable git
+zstyle ':vcs_info:git:*' formats ' (%b)'
+zstyle ':vcs_info:git:*' actionformats ' (%b|%a)'
+add-zsh-hook precmd vcs_info
+
+# PROMPT_SUBST で展開するのは vcs_info の変数だけ。ブランチ名を使ってコマンドを実行させる問題
+# (CVE-2021-45444)は zsh 5.8.1 で直っている(イメージの zsh は 5.9)。
+setopt PROMPT_SUBST
+PROMPT='%F{cyan}%~%f%F{yellow}${vcs_info_msg_0_}%f %# '

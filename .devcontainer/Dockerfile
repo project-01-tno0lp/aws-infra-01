@@ -63,9 +63,8 @@ USER root
 # 名前付きのボリュームの置き場所を、node の所有で作っておく(ボリュームは初回にこの所有を引き継ぐ)。
 RUN mkdir -p /commandhistory /workspace /home/node/.claude /home/node/.config/gh /home/node/.config/git /home/node/.aws \
   && touch /commandhistory/.zsh_history \
-  && chown -R node:node /commandhistory /workspace /home/node/.claude /home/node/.config /home/node/.aws \
-  && echo 'export HISTFILE=/commandhistory/.zsh_history; setopt INC_APPEND_HISTORY' >> /home/node/.zshrc \
-  && chown node:node /home/node/.zshrc
+  && chown -R node:node /commandhistory /workspace /home/node/.claude /home/node/.config /home/node/.aws
+COPY --chown=node:node .devcontainer/zshrc /home/node/.zshrc
 
 # 通信の制限。node は、このスクリプトだけを sudo で実行できる。
 COPY .devcontainer/init-firewall.sh /usr/local/bin/init-firewall.sh
@@ -73,6 +72,8 @@ RUN chmod 0755 /usr/local/bin/init-firewall.sh \
   && echo "node ALL=(root) NOPASSWD: /usr/local/bin/init-firewall.sh" > /etc/sudoers.d/node-firewall \
   && chmod 0440 /etc/sudoers.d/node-firewall
 
+# イメージに入っている C.UTF-8 を使う(en_US.UTF-8 は入っておらず、日本語がバイト列で表示される)。
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
 ENV DEVCONTAINER=true
 ENV SHELL=/bin/zsh
 WORKDIR /workspace

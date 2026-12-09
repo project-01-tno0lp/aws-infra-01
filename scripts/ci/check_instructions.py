@@ -280,8 +280,9 @@ def check_settings(text: str) -> list[str]:
         if operation not in operations:
             errors.append(f".claude/settings.json: AWS CLI の読み取り({operation}-)の許可がない")
     if permissions.get("defaultMode") in FORBIDDEN_MODES:
-        errors.append(".claude/settings.json: 確認を省く defaultMode を設定している")
-    # 確認を省くモードでは ask の確認が出ないため、モード自体を使えなくする(cicd.md 8.3)。
+        errors.append(".claude/settings.json: 禁止した defaultMode(bypassPermissions・dontAsk)を設定している")
+    # ask の規則のない操作(保護されたパスへの書き込みを含む)の確認を省かせないため、
+    # 確認を省くモード自体を使えなくする(cicd.md 8.3)。
     if permissions.get("disableBypassPermissionsMode") != "disable":
         errors.append(".claude/settings.json: disableBypassPermissionsMode が disable に設定されていない")
     return errors

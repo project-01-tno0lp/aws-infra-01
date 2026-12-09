@@ -25,7 +25,7 @@
 | `terraform-check` | `terraform fmt -check`、ルートモジュールごとの `terraform validate`・tflint・`terraform test`・Checkov(11章)。AWS に接続しない | 5.2.2、NFR-SEC-013(5)(Checkov をロックから入れる)・(6)(`.terraform.lock.hcl` を必須にする) |
 | `operator-values` | 運用者が決めた数値の照合(12章) | CON-021(AC-CON-021-01)、基本設計書 7.7.5 |
 | `doc-review-notice` | `docs/` を変える PR で、PR の説明の「文書一次レビュー」の欄が空なら警告する(9.5)。失敗はさせない。PR のときだけ動き、push ではスキップする | CON-019(AC-CON-019-01)、基本設計書 7.5.2 |
-| `devcontainer-build` | devcontainer のイメージをビルドし、ツールの署名とハッシュの照合(Python の検査ツールのロックを含む)が通ることと、各ツールが起動できることを確かめ、版を表示する(`docs/detailed-design/devcontainer.md` 2章)。イメージは保存しない | NFR-SEC-013 |
+| `devcontainer-build` | devcontainer のイメージをビルドし、ツールの署名とハッシュの照合(Python の検査ツールのロックを含む)が通ることと、各ツールが起動できることを確かめ、版を表示する(`docs/detailed-design/devcontainer.md` 2章)。イメージは保存しない。tflint のプラグインの取得で GitHub の API の回数の制限を避けるため、ジョブの `GITHUB_TOKEN` を BuildKit の secret で渡し、ビルドの後にイメージにトークンが残っていないことを確かめる(層の中身は、渡したトークンの値そのものだけで照らす。範囲は 1.3) | NFR-SEC-013、NFR-SEC-001 |
 | `gitleaks` | PR では base から head までのコミット、main への push では push の前後のコミットを、`.gitleaks.toml` で検査する(3章) | NFR-SEC-001、8.7 の P-2・P-4 |
 | `actionlint` | ワークフローの静的検査。`run:` の中身は shellcheck で検査する。shellcheck は必須とし、ランナーにない場合はジョブを失敗させる | NFR-SEC-013(2) |
 | `zizmor` | ワークフローのセキュリティの静的検査。`--offline` で、外部の API を使わない | NFR-SEC-013(2) |
@@ -40,6 +40,21 @@
 - `actions/checkout` には `persist-credentials: false` を付ける(後のステップに認証情報を残さない)。
 - ランナーは `ubuntu-24.04` に固定する(`ubuntu-latest` の切り替わりで、検査の結果が変わらないようにするため)。
 - `concurrency` の group は、PR では PR 番号、push ではコミットの SHA で分ける。PR は、同じ PR の新しい実行が始まったら古い実行を取り消す。push は SHA ごとの group のため、どの実行も取り消されず、main のすべてのコミットが検査される。
+
+### 1.3 `devcontainer-build` のトークンとイメージの検査(`scripts/ci/check_image_secrets.py`)
+- 権限:ジョブに `permissions:` を置かず、ワークフロー全体の `contents: read` をこのジョブも引き継ぐ。トークン(`github.token`)は読み取りだけである。
+- 渡し方:`GITHUB_TOKEN` は、ビルドのステップと、下の確かめるステップの `env:` だけに置く(ジョブ・ワークフローの `env:` には置かない)。ビルドでは、`docker build --secret id=github_token,env=GITHUB_TOKEN` で渡す。build-args は使わない(`ARG` の値はイメージの履歴に残るため)。`GITHUB_TOKEN` が空なら、ビルドの前に失敗にする(認証なしで取ることになり、回数の制限の失敗に戻るため)。
+- Dockerfile:`tflint --init` の `RUN` だけで secret をマウントする。ファイル(`/run/secrets/github_token`)が空でなければ、別の文で読み(読めなければ `set -e` で止まる)、その `RUN` の中だけで `GITHUB_TOKEN` として `tflint --init` に渡す。ファイルがない、または空のときは認証なしで取る(運用者の PC。`devcontainer.md` 4.1)。secret のマウントは層と履歴に残らない。
+- 確かめること:ビルドの後のステップで、次の3つの出力を、それぞれ `check_image_secrets.py` に標準入力で渡す。このステップの `env:` にも `GITHUB_TOKEN` を置き、値そのものと照らす。
+
+| 入力 | 調べる範囲 | 照らすもの |
+|---|---|---|
+| `docker history --no-trunc` | 各層を作った命令の文字列(`RUN` の文字列、`ARG` を使った `RUN` に付く値、`ENV` 等) | トークンの形と値そのもの |
+| `docker image inspect` | イメージの設定(環境変数、ラベル、起動のコマンド等) | トークンの形と値そのもの |
+| `docker save`(`--tar` で読む) | 層の中身(ファイルの中身)。ファイルに置かず、パイプで渡す。gzip で圧縮された層は展開して調べる | 値そのものだけ(`--value-only`)。層の中身では、実行ファイル等の定数の文字列がトークンの形に誤って当たり得る。誤検知を許可の一覧で通さない方針(3章と同じ考え方)のため、形の照合を外し、値そのものだけで照らす |
+
+- 判定:入力を bytes で読み、(a)GitHub のトークンの形(`ghp_`・`gho_`・`ghu_`・`ghs_`・`ghr_` に英数字20字以上、`github_pat_` に英数字と `_` 20字以上。`--value-only` では調べない)と、(b)`GITHUB_TOKEN` の値そのもの、の箇所を数える。1件以上、入力が空、読めない(zstd で圧縮された層、壊れた gzip の層を含む)場合は失敗にする(終了コード1)。3つの呼び出しすべてに `--require-token` を付け、`GITHUB_TOKEN` が空なら終了コード2で失敗にする(値そのものとの照合が抜けないようにするため。`--value-only` は `--require-token` なしでは使えない)。ログには件数と読んだバイト数だけを出し、値は出さない。
+- 限界:層の中身では、渡した `github.token` のほかのトークンを焼き込んだ場合は見つけられない(値そのものとだけ照らすため)。層の中のファイルが、さらに圧縮・符号化された形でトークンを含む場合(base64 等)は見つけられない。secret が実際にビルドに渡り、`tflint --init` が認証付きで動いたかは、CI では確かめられない(値をログに出さないため。渡らなければ、認証なしで取り、回数の制限に当たるときに失敗する)。`docker save` の層が zstd で圧縮されている場合は、標準ライブラリで展開できないため失敗にする(その場合は、検査の書き方を見直す PR を出す)。運用者の PC でトークンを渡さないことは CI では確かめていない(`devcontainer.md` 6章)。
 
 ## 2. 独自のワークフローの検査(`scripts/ci/check_workflows.py`)
 
@@ -456,3 +471,4 @@ values:
 | 0 | 2026-12-10 | 8.2 で、terraform の読み出しの拒否に `console` を加え、確認(`ask`)の一覧を、根とすべての階層の `.claude/`・`CLAUDE.md`・`CLAUDE.local.md`、`.mcp.json`、利用者の `settings.json`、`terraform test -verbose` に広げた(書き方の根拠を加えた)。8.1 の `.claude/settings.json` の行に `terraform test -verbose` の確認を加えた。8.3 から `terraform console` の項を外し(拒否にしたため)、`terraform test`(環境変数で `-verbose` を渡す限界)・確認の対象の範囲(自動メモリ、下の階層の `AGENTS.md` 等)・設定ファイル自体の書き換え(サブエージェントの確認)の項を、これに合わせて直した(運用者の決定。ADR-0049) | #15 |
 | 0 | 2026-12-10 | 8.1・8.2 に、環境変数 `TF_CLI_ARGS` での選択肢の受け渡しの拒否(検査の `TF_CLI_ARGS_DENY`)と、settings.json の `env` にこの変数を置くことの検査を加えた。8.1 に、`ask` が `REQUIRED_ASK` と順まで一致することをテストで確かめることを加えた。8.2 の確認(`ask`)の一覧に、すべての階層の `AGENTS.md` と、根とすべての階層の `AGENTS.override.md` を加えた。8.3 の `terraform test`(拒否を置いたうえでの限界、シェルの起動ファイル、`TF_LOG`)と確認の対象の範囲(下の階層の `AGENTS.md` 等を外し、自動メモリはフェーズの締めの前に運用者が確かめることにした。その間の危険と、Codex の `.codex/` 等が対象外であること)の項を直した(運用者の決定。ADR-0049) | #16 |
 | 0 | 2026-12-10 | 8.1・8.2 に、環境変数 `TF_LOG` でのログの設定の拒否(検査の `TF_LOG_DENY`)と、settings.json の `env` にこの変数を置くことの検査を加えた。8.2 の確認(`ask`)の一覧に、根・すべての階層の `.codex/` と利用者の `~/.codex/` を加えた。8.2 で、先頭の代入の形が当たるかを未確認と書き、対象の変数を限った理由、環境を Bash で確かめない理由、根の形だけにした規則の理由を加えた。8.3 の冒頭に、設定の強化を一区切りとし、これから見つかった抜け道は運用者に報告したうえで限界として書き、見直しでまとめて判断することを加えた。8.3 の `terraform test`(`TF_LOG` の限界を外し、先頭の代入の形が当たらない場合はふさがずに限界とすることにした。起動ファイルを指す変数・`hooks`、確認の間隔の限界を加えた)と確認の対象の範囲(Codex の場所、`~/.codex/` の認証情報、`CODEX_HOME`)の項を直し、CI の検査の対象の項を加えた(運用者の決定。ADR-0049。同じ PR で ADR-0049 と `devcontainer.md` 4.1 も変えた) | #17 |
+| 0 | 2026-12-10 | `devcontainer-build` で、tflint のプラグインの取得に使うトークンを secret で渡し、イメージの履歴・設定(トークンの形と値そのもの)と層の中身(値そのもの)にトークンが残っていないことを確かめるようにした(1.1、1.3 を加えた。検査は `scripts/ci/check_image_secrets.py`)。secret で渡すことと履歴の確認は運用者の決定(2026-12-10)。設定・層の中身の確認と、層の中身を値そのものだけで照らすことは、点検の指摘を受けた main の判断で、運用者に確かめている | devcontainer のビルドの PR(作成予定) |

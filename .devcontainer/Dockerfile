@@ -67,7 +67,19 @@ RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
 
 # tflint のプラグイン(版は .tflint.hcl)。署名の確認で sigstore に通信するため、通信の制限が掛かる前のビルドの時に入れる。
 COPY --chown=node:node .tflint.hcl /tmp/tflint/.tflint.hcl
-RUN tflint --init --config /tmp/tflint/.tflint.hcl && rm -rf /tmp/tflint
+# CI は、GitHub の API の認証なしの回数の制限を避けるため、トークンを secret で渡す。secret のマウントは層と履歴に残らない。
+# 運用者の PC ではトークンを渡さない(運用者の認証情報をビルドに渡さないため)。ファイルがない、または空のときは認証なしで取る。
+# uid=1000 は node。secret の既定の所有は root で、node の RUN からは読めないため。
+# 読む文を分けるのは、読めないときに set -e で止めるため(代入を前に置いたコマンドでは、読めなくても空のまま進む)。
+RUN --mount=type=secret,id=github_token,required=false,uid=1000 \
+    set -eu; \
+    if [ -s /run/secrets/github_token ]; then \
+      token="$(cat /run/secrets/github_token)"; \
+      GITHUB_TOKEN="$token" tflint --init --config /tmp/tflint/.tflint.hcl; \
+    else \
+      tflint --init --config /tmp/tflint/.tflint.hcl; \
+    fi; \
+    rm -rf /tmp/tflint
 USER root
 
 # 名前付きのボリュームの置き場所を、node の所有で作っておく(ボリュームは初回にこの所有を引き継ぐ)。

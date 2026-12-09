@@ -38,6 +38,10 @@
       "Bash(terraform show *)",
       "Bash(terraform * show)",
       "Bash(terraform * show *)",
+      "Bash(terraform console)",
+      "Bash(terraform console *)",
+      "Bash(terraform * console)",
+      "Bash(terraform * console *)",
       "Bash(git push --force*)",
       "Bash(git push -f)",
       "Bash(git push -f *)",
@@ -275,11 +279,18 @@
     ],
     "ask": [
       "Edit(/.devcontainer/**)",
-      "Edit(/.claude/settings.json)",
-      "Edit(/.claude/agents/**)",
-      "Edit(/CLAUDE.md)",
       "Edit(/AGENTS.md)",
-      "Edit(/docs/agent-safety-rules.md)"
+      "Edit(/docs/agent-safety-rules.md)",
+      "Edit(/.claude/**)",
+      "Edit(**/.claude/**)",
+      "Edit(/CLAUDE.md)",
+      "Edit(**/CLAUDE.md)",
+      "Edit(/CLAUDE.local.md)",
+      "Edit(**/CLAUDE.local.md)",
+      "Edit(/.mcp.json)",
+      "Edit(~/.claude/settings.json)",
+      "Bash(terraform test *-verbose*)",
+      "Bash(terraform * test *-verbose*)"
     ],
     "allow": [
       "Bash(aws --profile claude-readonly accessanalyzer describe-*)",

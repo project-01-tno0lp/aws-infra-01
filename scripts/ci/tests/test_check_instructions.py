@@ -94,9 +94,46 @@ class SettingsTest(unittest.TestCase):
                 self.assertTrue(check_settings(settings(deny=deny)))
 
     def test_terraform_read_deny_literals(self):
-        for rule in ("Bash(terraform plan)", "Bash(terraform * show *)", "Bash(terraform output *)"):
+        for rule in (
+            "Bash(terraform plan)",
+            "Bash(terraform * show *)",
+            "Bash(terraform output *)",
+            "Bash(terraform console)",
+            "Bash(terraform console *)",
+            "Bash(terraform * console)",
+            "Bash(terraform * console *)",
+        ):
             with self.subTest(rule=rule):
                 self.assertIn(rule, TERRAFORM_READ_DENY)
+
+    def test_terraform_read_deny_with_global_options(self):
+        for rule in (
+            "Bash(terraform * plan *)",
+            "Bash(terraform * output *)",
+            "Bash(terraform * show *)",
+            "Bash(terraform * console *)",
+        ):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, TERRAFORM_READ_DENY)
+
+    def test_required_ask_literals(self):
+        expected = {
+            "Edit(/.devcontainer/**)",
+            "Edit(/AGENTS.md)",
+            "Edit(/docs/agent-safety-rules.md)",
+            "Edit(/.claude/**)",
+            "Edit(**/.claude/**)",
+            "Edit(/CLAUDE.md)",
+            "Edit(**/CLAUDE.md)",
+            "Edit(/CLAUDE.local.md)",
+            "Edit(**/CLAUDE.local.md)",
+            "Edit(/.mcp.json)",
+            "Edit(~/.claude/settings.json)",
+            "Bash(terraform test *-verbose*)",
+            "Bash(terraform * test *-verbose*)",
+        }
+        self.assertEqual(set(REQUIRED_ASK), expected)
+        self.assertEqual(len(REQUIRED_ASK), len(expected))
 
     def test_invalid_ask_does_not_skip_later_checks(self):
         errors = check_settings(
@@ -119,7 +156,7 @@ class SettingsTest(unittest.TestCase):
                 self.assertTrue(any(fragment in e for e in errors), errors)
 
     def test_missing_terraform_read_deny(self):
-        self.assertEqual(len(TERRAFORM_READ_DENY), 12)
+        self.assertEqual(len(TERRAFORM_READ_DENY), 16)
         for removed in TERRAFORM_READ_DENY:
             with self.subTest(removed=removed):
                 deny = [rule for rule in DENY if rule != removed]

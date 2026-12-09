@@ -170,7 +170,7 @@ PR 側のワークフローは PR のブランチの定義で動くため、PR �
 | `docs/agent-safety-rules.md` | 共通安全ルールの正本。目印のコメント(`common-safety-rules:begin`・`end`)の間が「共通安全ルール」の節 |
 | `CLAUDE.md` | 正本を `@docs/agent-safety-rules.md` で読み込み、Claude Code 固有のルールを加える |
 | `AGENTS.md` | 正本の目印の間をそのまま写し、Codex 固有のルール(役割、入力の読み方、レビューの観点、所見の形式)を加える |
-| `.claude/settings.json` | 危険な操作の拒否(`deny`。plan・state の中身を出す terraform の読み出しを含む)、運用者の確認に回す操作(`ask`。`.devcontainer/`・指示書・Claude Code の設定の編集)、確認なしで行える読み取りの許可(`allow`)、確認を省くモード(`bypassPermissions`)の無効化(`disableBypassPermissionsMode`) |
+| `.claude/settings.json` | 危険な操作の拒否(`deny`。plan・state の中身を出す terraform の読み出しを含む)、運用者の確認に回す操作(`ask`。`.devcontainer/`・指示書・Claude Code の設定の編集、`terraform test -verbose`)、確認なしで行える読み取りの許可(`allow`)、確認を省くモード(`bypassPermissions`)の無効化(`disableBypassPermissionsMode`) |
 | `.claude/agents/*.md` | 開発チームのサブエージェントの定義(`docs/development-team.md`)。点検役(`doc-reviewer`・`iac-reviewer`・`security-reviewer`・`cost-reviewer`・`ci-reviewer`)は Read・Grep・Glob だけを使う。実装担当(`tf-implementer`・`ci-implementer`)は書き込みと Bash を使うが、git の操作をしない |
 
 `instructions-sync`(`scripts/ci/check_instructions.py`)は、次の場合に失敗する。
@@ -194,7 +194,7 @@ PR 側のワークフローは PR のブランチの定義で動くため、PR �
   - 限界:実装担当の Bash で git の操作をすることは、道具の一覧では止められない。定義ファイルでの禁止と、main が依頼の前後に行う確認(`docs/development-team.md` 2章)で補う。
 
 ### 8.2 規則の書き方
-Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)による。
+Claude Code の公式文書「Configure permissions」による(2026-12-08 に確認。後から加えた項には、項ごとに確認日を書いた)。
 - 規則は deny→ask→allow の順に評価され、最初に当たったものが使われる。deny に当たる操作は、allow に当たっても拒否される。
 - `Bash(<コマンド> *)` は、`*` の前をそのまま比べ、`*` は空白を含む任意の文字列に当たる。末尾の ` *` は、それが唯一のワイルドカードの場合に限り、引数のないコマンドにも当たる。そのため、`terraform * apply` のように、末尾に `*` のない形も別に置く。
 - `&&`・`;`・`|` 等でつないだコマンドは分けて比べ、deny はどれか1つに当たれば拒否する。deny は先頭の環境変数の代入を飛ばして比べる。
@@ -202,7 +202,7 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 
 | 基本設計書 7.4.3 の拒否 | 書いた規則 |
 |---|---|
-| `terraform apply`・`destroy`・`import`・`state` | `terraform <操作> *` と、`-chdir=` 等を前に置く形の `terraform * <操作> *`。state を変える `taint`・`untaint`・`force-unlock`・`refresh`・`workspace`・`-migrate-state`・`-force-copy` も加えた。`terraform state list`・`show` は読み取りだが、state の値を会話に取り込まないため止める(共通安全ルール S2)。`plan`・`output`・`show` も止める(下記) |
+| `terraform apply`・`destroy`・`import`・`state` | `terraform <操作> *` と、`-chdir=` 等を前に置く形の `terraform * <操作> *`。state を変える `taint`・`untaint`・`force-unlock`・`refresh`・`workspace`・`-migrate-state`・`-force-copy` も加えた。`terraform state list`・`show` は読み取りだが、state の値を会話に取り込まないため止める(共通安全ルール S2)。`plan`・`output`・`show`・`console` も止める(下記) |
 | 強制 push、main への直接の push | `--force`・`-f`・`+<参照>`・`--mirror`・`--all` と、宛先が `main`・`<ローカル>:main`・`refs/heads/main` の push。`git -c <設定> push …` の形も加えた |
 | `gh pr merge`、`gh pr review --approve` | `gh pr merge *`、`gh pr review *`(コメントだけのレビューも含めて止める)、`gh api` でのマージ・レビュー(読み取りも止まる)・Environment の承認(`pending_deployments`)、`gh api graphql`(マージ・承認の mutation を書けるため、すべて止める) |
 | `claude-readonly` 以外のプロファイル | 先頭以外の位置の `--profile`、`--profile=` の形、`aws configure`、`export AWS_…`、`env … AWS_…`。限界は 8.3 |
@@ -229,10 +229,17 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
   - 各操作は、`aws <サービス> <操作>` と `aws * <サービス> <操作>`(`--profile` 等を前に置く形)の両方について、引数のない形と ` *` を付けた形の4つを置く。操作名を語として比べるのは、`get-object*` とすると `get-object-tagging` 等の設定の読み取りも止まるためである(`--with-decryption` の規則だけは、選択肢の位置が決まらないため `*` でつなぐ)。
   - Bedrock の入出力の取得は、5.4.2 で「詳細設計で一覧にする」とされている。`bedrock` は許可のサービスの一覧(28個)に入れていないため、今は確認に回る。一覧ができたときに deny に加える。
   - 5.4.2 の一覧を変えたときは、この表、settings.json、検査の `DATA_READ_OPERATIONS` を同じ PR で変える。
-- **terraform の読み出しの拒否。** `terraform plan`・`output`・`show` を、ほかの terraform の規則と同じ4つの形(`terraform <操作>`、`terraform <操作> *`、`terraform * <操作>`、`terraform * <操作> *`)で deny に置く(運用者の決定。2026-12-10。ADR-0049)。plan の全文と state の値(出力値を含む)を会話に取り込まないためである(共通安全ルール S2)。手元の確認は `terraform validate` と、モックのプロバイダーを使う `terraform test` で行う。`terraform * plan` 等の形のため、引数に単独の語 `plan`・`output`・`show` を含む terraform のコマンド(例:`terraform fmt output`)も止まる。検査の一覧はスクリプトの `TERRAFORM_READ_DENY`。基本設計書 7.4.3 の表にない。運用者が次の改版で加える(ADR-0049、Issue #10)。
+- **terraform の読み出しの拒否。** `terraform plan`・`output`・`show`・`console` を、ほかの terraform の規則と同じ4つの形(`terraform <操作>`、`terraform <操作> *`、`terraform * <操作>`、`terraform * <操作> *`)で deny に置く(運用者の決定。2026-12-10。ADR-0049)。plan の全文と state の値(出力値と、`console` で評価した値を含む)を会話に取り込まないためである(共通安全ルール S2)。手元の確認は `terraform validate` と、モックのプロバイダーを使う `terraform test` で行う。`terraform * plan` 等の形のため、引数に単独の語 `plan`・`output`・`show`・`console` を含む terraform のコマンド(例:`terraform fmt output`)も止まる。検査の一覧はスクリプトの `TERRAFORM_READ_DENY`。基本設計書 7.4.3 の表にない。運用者が次の改版で加える(ADR-0049、Issue #10)。
 - **devcontainer の PAT を表示する操作の拒否。** `gh auth token`、`gh auth status` の `--show-token`・`-t`、`gh auth git-credential`、`git credential`、文字列 `hosts.yml` か `.config/gh/` を含むコマンド、`Read(~/.config/gh/**)` を deny に置く(運用者の決定。2026-12-09。`docs/detailed-design/devcontainer.md` 4章)。検査の一覧はスクリプトの `CREDENTIAL_DENY`。`hosts.yml` を含むコマンドはすべて止まるため、この名前を含む `grep` やコミットのメッセージも止まる。そのため、文書の編集は Edit・Write で行い、PR・Issue・コメントの本文とコミットのメッセージは、Write で作ったファイルを `--body-file`・`-F` で渡す(別の書き方で拒否を回避しない。CLAUDE.md 1章)。
+- **`terraform test -verbose` の確認。** `Bash(terraform test *-verbose*)`・`Bash(terraform * test *-verbose*)` を ask に置く(運用者の決定。2026-12-10。ADR-0049)。`terraform test` は許可しているが、`-verbose` を付けると各 run の plan と state を表示するためである。モックのプロバイダーでは実際の値を含まないが、実際のプロバイダーで動かすと data source で読んだ値が会話に入り得る。拒否にするかは、Claude 確認用 Role の設定(`~/.aws/config`)を devcontainer に置く前に、運用者が見直す(`docs/detailed-design/devcontainer.md` 4.1)。検査の一覧は `REQUIRED_ASK`。基本設計書 7.4.3 の表にない。運用者が次の改版で加える(ADR-0049、Issue #10)。
 - **`.devcontainer/` の編集の確認。** `Edit(/.devcontainer/**)` を ask に置き、Claude Code が `.devcontainer/` のファイルを編集・作成するときは運用者の確認に回す(Edit の規則は、ファイルを書き換える道具すべてに効く)。版の更新の PR を作れるよう、拒否にはしない(運用者の決定。2026-12-09)。検査の一覧はスクリプトの `REQUIRED_ASK` で、deny・allow に置くと失敗する。
-- **指示書と Claude Code の設定の編集の確認。** `Edit(/.claude/settings.json)`・`Edit(/.claude/agents/**)`・`Edit(/CLAUDE.md)`・`Edit(/AGENTS.md)`・`Edit(/docs/agent-safety-rules.md)` を ask に置き、Claude Code がこれらを編集・作成するときは運用者の確認に回す(運用者の決定。2026-12-10。ADR-0049)。セッションの中で拒否の設定や指示書を自分の判断で緩めることを、運用者の確認なしに行わせないためである(8.3)。運用者の指示による変更の PR を作れるよう、拒否にはしない。検査の一覧は `REQUIRED_ASK` で、deny・allow に置くと失敗する。基本設計書 7.4.3 の表にない。運用者が次の改版で加える(ADR-0049、Issue #10)。
+- **指示書と Claude Code の設定の編集の確認。** 次の規則を ask に置き、Claude Code がこれらを編集・作成するときは運用者の確認に回す(運用者の決定。2026-12-10。ADR-0049)。
+  - `Edit(/.claude/**)`・`Edit(**/.claude/**)`:根と、すべての階層の `.claude/`。コミットしない `.claude/settings.local.json`(プロジェクトの設定に重ねて読まれる)、`agents/`・`commands/`・`skills/`・`hooks/` 等を含む。
+  - `Edit(/CLAUDE.md)`・`Edit(**/CLAUDE.md)`・`Edit(/CLAUDE.local.md)`・`Edit(**/CLAUDE.local.md)`:根と、すべての階層の指示書。`Edit(/AGENTS.md)`・`Edit(/docs/agent-safety-rules.md)`:Codex 向けの指示書と共通安全ルールの正本。
+  - `Edit(/.mcp.json)`:プロジェクトの MCP サーバーの設定。`Edit(~/.claude/settings.json)`:利用者の設定。
+  - 書き方は、公式文書「Configure permissions」の Read・Edit の規則(2026-12-10 に確認)による。`/<パス>` はプロジェクトの根から、`~/<パス>` はホームから比べる。`**/` で始まる形は、Claude Code を起動したディレクトリの下のどの階層にも当たる。
+  - `/` も `~/` も付かないパスと `**/` で始まるパスは、Claude Code を起動したディレクトリを基準に比べる。下のディレクトリで起動した場合にも根のファイルを守るため、`.claude/`・`CLAUDE.md`・`CLAUDE.local.md` は、根から比べる形(`/`)と `**/` の形を両方置く。
+  - セッションの中で拒否の設定や指示書を自分の判断で緩めることを、運用者の確認なしに行わせないためである(8.3)。運用者の指示による変更の PR を作れるよう、拒否にはしない。検査の一覧は `REQUIRED_ASK` で、deny・allow に置くと失敗する。基本設計書 7.4.3 の表にない。運用者が次の改版で加える(ADR-0049、Issue #10)。
 - 加えて、CI だけが書くテスト結果(`test-results/runs/`、`test-results/*.results.md`・`*.eval.md`)の編集を止める(共通安全ルール S4)。テスト項目書(`test-results/<フェーズ>-<機能名>.md`)は Claude Code が書くため止めない(基本設計書 8.1.2)。`reviews/` は、CI が書くファイルが決まるフェーズ1b で加える。
 - 許可の一覧は、基本設計書 7.4.3 の表のとおりとし、`gh run list` を加えた。`git status`・`git diff`・`git log` は、Claude Code が初めから読み取りとして扱うが、設計書のとおり明示した。
 - AWS CLI の許可は、サービスごとに `aws --profile claude-readonly <サービス> describe-*`(`list-*`・`get-*` も同じ)と書き、操作名を `*` の前に固定する。途中に `*` を置くと、引数に ` describe-` 等を含む書き込みの操作(例:`s3 rm … --exclude describe-x`)にも当たるためである。サービスの一覧は、基盤の確認で使うものとした。一覧にないサービスの読み取りは確認に回る。サービスを加えるときは、この形のまま settings.json に足す(検査は形だけを確かめる)。
@@ -242,10 +249,9 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 - **プロファイルの否定。** 規則は一致だけで比べるため、「`claude-readonly` 以外」を書けない。先頭に別のプロファイルを書いた `aws --profile <別の名前> …` と、先頭の代入(`AWS_PROFILE=<別の名前> aws …`)は deny に当たらず、確認(自動モードでは分類器の判断)に回る。devcontainer の `~/.aws/config` に、Claude Code 専用ユーザーの SSO のプロファイルと `claude-readonly` の2つだけを置くこと(`docs/detailed-design/devcontainer.md` 4章)と IAM で防ぐ。
 - **別の書き方での実行。** 公式文書のとおり、Bash の規則は、絶対パスでの実行(`/usr/bin/git`)、`sh -c '…'`、`git -C <ディレクトリ> push`、短い選択肢の組み合わせ(`git push -uf`)、main の上での引数のない `git push`・`git push origin HEAD` を止められない。ワイルドカードや変数でパスを組み立てる書き方(`cat ~/.config/g?/*`、`f=…; cat "$f"` 等)も、文字列を含まないため止まらない。`CLAUDE.md` で回避を禁じ、Rulesets で防ぐ。
 - **子プロセスの読み取り。** `Read` の deny は、Python 等のスクリプトが開くファイルや、`grep -r` のようにファイル名を書かない読み取りを止められない。
-- **`terraform test` のプロバイダー。** モックのプロバイダーを使うかを規則で確かめられない。実際のプロバイダーで apply しても、書き込みは IAM で拒否される。`terraform test` は許可しており、`-verbose` を付けると各 run の plan と state を表示する。モックのプロバイダーでは実際の値を含まないが、実際のプロバイダーで動かすと data source で読んだ値が会話に入り得る。手元ではモックのプロバイダーだけを使う。`-verbose` を拒否に加えるかは、運用者に確かめている(この PR)。
-- **`terraform console`。** state の値を評価して出力できるが、拒否していない(確認に回る)。運用者に確かめていないため、規則には加えていない。
-- **確認(`ask`)の対象の範囲。** ask の対象は、リポジトリの直下の5つ(`.claude/settings.json`・`.claude/agents/`・`CLAUDE.md`・`AGENTS.md`・`docs/agent-safety-rules.md`)と `.devcontainer/` だけである。`.claude/settings.local.json`(コミットしない。プロジェクトの設定に重ねて読まれる)、利用者の `~/.claude/settings.json`、`CLAUDE.local.md`、下の階層の `CLAUDE.md`、`.claude/` のほかの場所(`commands/`・`skills/`・`hooks/` 等)、`.mcp.json` の編集は、`ask` の規則の対象ではない。モードによっては、Claude Code が保護されたパスとして確認を出す場合があるが(下の「権限モードと確認」)、確認が出ることを規則では保証しない。運用者に確かめていないため、規則には加えていない。
-- **設定ファイル自体の書き換え。** `.claude/settings.json` 等を Edit・Write の道具で書き換えるときは、`ask` の規則でどのモードでも確認が出る(8.2)。Bash からの書き換え(`sed -i`、リダイレクト、スクリプト等)は Edit の規則に当たらず、止められない。`CLAUDE.md` で、自分の判断で緩めないことを定め、変更は PR(7章)で確かめる。
+- **`terraform test` のプロバイダー。** モックのプロバイダーを使うかを規則で確かめられない。実際のプロバイダーで apply しても、書き込みは IAM で拒否される。`-verbose` を付けた実行は確認に回る(8.2)が、付けない実行は確認なしで動く。また、`-verbose` の確認はコマンドの文字列だけを比べるため、環境変数 `TF_CLI_ARGS`・`TF_CLI_ARGS_test` で `-verbose` を渡すと、確認なしで動く。手元ではモックのプロバイダーだけを使う。
+- **確認(`ask`)の対象の範囲。** ask の対象は 8.2 の一覧だけである。ホームの `.claude/` のうち `settings.json` 以外(利用者の `~/.claude/CLAUDE.md`・`agents/`・`commands/` 等)、ホームの `~/.claude.json`(利用者の MCP サーバーの設定を含む)、自動メモリ(`~/.claude/projects/<プロジェクト>/memory/`。毎回のセッションの文脈に読み込まれる)、下の階層の `AGENTS.md`・`AGENTS.override.md`(Codex が読む)の編集は、`ask` の規則の対象ではない。モードによっては、Claude Code が保護されたパスとして確認を出す場合があるが(下の「権限モードと確認」)、確認が出ることを規則では保証しない。これらを規則に加えるかは未決で、設定の PR(作成予定)で運用者に確かめている(ADR-0049)。
+- **設定ファイル自体の書き換え。** `.claude/settings.json` 等を Edit・Write の道具で書き換えるときは、`ask` の規則でどのモードでも確認が出る(8.2)。Bash からの書き換え(`sed -i`、リダイレクト、スクリプト等)は Edit の規則に当たらず、止められない。`CLAUDE.md` で、自分の判断で緩めないことを定め、変更は PR(7章)で確かめる。サブエージェントの Edit・Write に ask の確認が出るかは、公式文書で確かめていない。設定の反映の後に main が試して運用者に報告する(合否の証跡にしない。ADR-0049)。
 - **権限モードと確認(`ask`)。** 公式文書「Configure permissions」「Permission modes」(2026-12-09 に確認)によれば、`ask` の規則に当たる操作は、どのモード(`acceptEdits`・`auto`・`bypassPermissions` を含む)でも自動では承認されず、確認が出る。`dontAsk` では、確認を出さずに拒否する。これとは別に、確認を省く `bypassPermissions` のモード(起動の選択肢 `--dangerously-skip-permissions` を含む)を使えなくするため、settings.json に `disableBypassPermissionsMode: "disable"` を置く(運用者の決定。2026-12-09。検査は 8.1)。このモードを止めるのは、`ask` の規則のない操作(`.claude/` 等の保護されたパスへの書き込みを含む)の確認を省かせないためである。
   - 限界:公式文書は、この設定を「上書きできない管理の設定(managed settings)に置くのが最も役立つ」としている。プロジェクトの settings.json に置いた値が、利用者の設定・コミットしない `.claude/settings.local.json`・起動の選択肢で上書きされないかは、公式文書に書かれていない。また、Claude Code が手元で settings.json を書き換えれば外せる(上の項)。
   - 自動モード(`auto`)は、この設定では止まらない(止めるのは別の設定 `disableAutoMode`)。自動モードでも `ask` と `deny` の規則は効く。
@@ -425,3 +431,4 @@ values:
 | 0 | 2026-12-10 | `terraform-check`・`operator-values` を加え、11章(Terraform の決定論的テストと Python の検査ツールのロック)と12章(運用者が決めた数値の照合)を加えた。4章に terraform と tflint のプラグインを加えた。3.1 に pre-commit の用意を書いた。9.6 に `pip` を加え、4種類をこのリポジトリで満たす扱いに直した。冒頭の対象・入力・実現する要件、1.1 の `devcontainer-build`、4.1 の手順4を直した。7章に `.tflint.hcl` と `config/operator-values.yaml` を加えた(運用者の決定。2026-12-10)。11.1 で、Checkov の CI での使い始めをフェーズ0にした(正本との違い。運用者の決定。2026-12-10。Issue #10) | #12 |
 | 0 | 2026-12-10 | 8.1 に、開発チームのサブエージェントの定義と、その検査(点検役の道具を読み取りだけに限る)を加えた。9.1 に「関わったサブエージェント」の欄を加えた | #13 |
 | 0 | 2026-12-10 | 8.1・8.2 に、terraform の読み出し(`plan`・`output`・`show`)の拒否と、指示書と Claude Code の設定の編集の確認(`ask`)を加えた(運用者の決定。ADR-0049)。8.3 に、Bash からの書き換え、`terraform console`、`terraform test -verbose`、確認の対象の範囲の限界を加えた | #14 |
+| 0 | 2026-12-10 | 8.2 で、terraform の読み出しの拒否に `console` を加え、確認(`ask`)の一覧を、根とすべての階層の `.claude/`・`CLAUDE.md`・`CLAUDE.local.md`、`.mcp.json`、利用者の `settings.json`、`terraform test -verbose` に広げた(書き方の根拠を加えた)。8.1 の `.claude/settings.json` の行に `terraform test -verbose` の確認を加えた。8.3 から `terraform console` の項を外し(拒否にしたため)、`terraform test`(環境変数で `-verbose` を渡す限界)・確認の対象の範囲(自動メモリ、下の階層の `AGENTS.md` 等)・設定ファイル自体の書き換え(サブエージェントの確認)の項を、これに合わせて直した(運用者の決定。ADR-0049) | 設定の PR(作成予定) |

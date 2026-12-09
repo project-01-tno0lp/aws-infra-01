@@ -171,7 +171,7 @@ PR 側のワークフローは PR のブランチの定義で動くため、PR �
 | `CLAUDE.md` | 正本を `@docs/agent-safety-rules.md` で読み込み、Claude Code 固有のルールを加える |
 | `AGENTS.md` | 正本の目印の間をそのまま写し、Codex 固有のルール(役割、入力の読み方、レビューの観点、所見の形式)を加える |
 | `.claude/settings.json` | 危険な操作の拒否(`deny`)、運用者の確認に回す操作(`ask`)、確認なしで行える読み取りの許可(`allow`)、確認を省くモード(`bypassPermissions`)の無効化(`disableBypassPermissionsMode`) |
-| `.claude/agents/doc-reviewer.md` | 文書一次レビュー専任のサブエージェント(Read・Grep・Glob だけを使う。差分は依頼文で渡す) |
+| `.claude/agents/*.md` | 開発チームのサブエージェントの定義(`docs/development-team.md`)。点検役(`doc-reviewer`・`iac-reviewer`・`security-reviewer`・`cost-reviewer`・`ci-reviewer`)は Read・Grep・Glob だけを使う。実装担当(`tf-implementer`・`ci-implementer`)は書き込みと Bash を使うが、git の操作をしない |
 
 `instructions-sync`(`scripts/ci/check_instructions.py`)は、次の場合に失敗する。
 - `AGENTS.md` の目印の間が、正本の目印の間と1文字でも違う(AC-NFR-OPS-008-01)。
@@ -183,6 +183,15 @@ PR 側のワークフローは PR のブランチの定義で動くため、PR �
   - 基本設計書 7.4.3 の許可の表の規則が欠けている、または表にない許可がある(認めるのは、表の規則、`gh run list`、AWS CLI の読み取り(下記)だけ)。
   - AWS CLI の許可が `Bash(aws --profile claude-readonly <サービス> <describe・list・get>-*)` の形でない、または describe・list・get のどれかの許可がない。
   - `defaultMode` が、確認を省く `bypassPermissions`、または確認を出さずに拒否する `dontAsk`(Claude Code が運用者に確かめられなくなる)である、または `disableBypassPermissionsMode` が `disable` に設定されていない(設定がない場合も失敗する)。
+- `.claude/agents/` について(`docs/development-team.md`):
+  - 開発チームの7つの定義のどれかがない、一覧にないエージェントがある、`.claude/agents/` の下のディレクトリに定義がある、先頭の設定(`---` で囲んだ部分)がない、`name` がファイル名と違う。
+  - 先頭の設定に、`name`・`description`・`tools`・`model` のほかの項目(`permissionMode`・`hooks`・`mcpServers` 等)がある、字下げした行や1行の「項目: 値」でない行がある、同じ項目が重なる。
+  - `tools` がない(書かないと、すべての道具を受け継ぐ)。
+  - 点検役の `tools` に、Read・Grep・Glob のほかの道具がある。実装担当の `tools` に、Read・Grep・Glob・Edit・Write・Bash のほかの道具(外へ送る WebFetch・MCP 等)がある。
+  - どのエージェントにも、サブエージェントを呼ぶ道具(`Agent`。旧名 `Task`)がある(割り振りは main だけが行う)。
+  - `model` は確かめない(定義ファイルを変える PR の最終レビューで運用者が確かめる)。
+  - 対象は `.claude/agents/` の下の `*.md` だけである(Claude Code が定義として読むのは `.md` のため)。一覧にない名前のエージェントは、失敗にしたうえで、道具も点検役と同じ基準で確かめる。
+  - 限界:実装担当の Bash で git の操作をすることは、道具の一覧では止められない。定義ファイルでの禁止と、main が依頼の前後に行う確認(`docs/development-team.md` 2章)で補う。
 
 ### 8.2 規則の書き方
 Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)による。
@@ -250,6 +259,7 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 | 関係する Issue と受け渡しの経路 | `needs-infra` 等の Issue の番号と、変更した経路(R1〜R10。下の項) | 基本設計書 7.3.2 |
 | 確認したこと | 手元で実行した検査。合否の証跡は CI の結果である | CON-015 |
 | 文書一次レビュー | 記録の置き場所、指摘の件数、対応の要約 | CON-019、基本設計書 7.5.2 |
+| 関わったサブエージェント | 呼んだサブエージェント、呼んだ条件、所見の件数(高・中・低)と対応の要約。doc-reviewer は「文書一次レビュー」の欄を参照する。呼ばなかった場合は「なし(理由)」と書く。所見は合否の証跡ではない | ADR-0048、`docs/development-team.md` 3章 |
 | 運用者が PC で plan を確認した | `bootstrap/`・`org/` を変える PR だけ。運用者がチェックする。OPEN-013 の暫定方針(plan の要約を見せない)による欄であり、決定が変わったら見直す | 基本設計書 5.5.1 |
 | 運用者の作業 | マージの前後に運用者が行う作業 | — |
 
@@ -409,3 +419,4 @@ values:
 | 0 | 2026-12-09 | 9.1 の経路を R1〜R10 にした。9.4・9.6 の「暫定」を外し、運用者の決定を書いた。9.6 に、docker のメジャーバージョンを提案させないことを加えた | #9 |
 | 0 | 2026-12-10 | `adr-format` を加え、10章(ADR の書式の検査)を加えた。9.4 で、`test-results/` の直下の Markdown でも番号のない `AC-<要件ID>` を認めないことにし、ファイル名を ID とみなさない扱いを加えた。9.6 の ADR-0046 の参照を直した。7章の ADR の記録の扱いを直した | #11 |
 | 0 | 2026-12-10 | `terraform-check`・`operator-values` を加え、11章(Terraform の決定論的テストと Python の検査ツールのロック)と12章(運用者が決めた数値の照合)を加えた。4章に terraform と tflint のプラグインを加えた。3.1 に pre-commit の用意を書いた。9.6 に `pip` を加え、4種類をこのリポジトリで満たす扱いに直した。冒頭の対象・入力・実現する要件、1.1 の `devcontainer-build`、4.1 の手順4を直した。7章に `.tflint.hcl` と `config/operator-values.yaml` を加えた(運用者の決定。2026-12-10)。11.1 で、Checkov の CI での使い始めをフェーズ0にした(正本との違い。運用者の決定。2026-12-10。Issue #10) | #12 |
+| 0 | 2026-12-10 | 8.1 に、開発チームのサブエージェントの定義と、その検査(点検役の道具を読み取りだけに限る)を加えた。9.1 に「関わったサブエージェント」の欄を加えた | 開発チームの PR(作成予定) |

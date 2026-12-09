@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_instructions import BEGIN, CREDENTIAL_DENY, DATA_READ_DENY, END, REQUIRED_ALLOW, REQUIRED_ASK, REQUIRED_DENY, check_agents, check_claude, check_settings, run
+from check_instructions import BEGIN, CREDENTIAL_DENY, DATA_READ_DENY, END, REQUIRED_ALLOW, REQUIRED_ASK, REQUIRED_DENY, IMPLEMENTERS, REVIEWERS, check_agents, check_claude, check_settings, check_subagents, run
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SECTION = f"{BEGIN}\n## 共通安全ルール\n- 規則\n{END}"
@@ -125,6 +125,100 @@ class SettingsTest(unittest.TestCase):
         data = json.loads(settings())
         del data["permissions"]["disableBypassPermissionsMode"]
         self.assertTrue(any("disableBypassPermissionsMode" in e for e in check_settings(json.dumps(data))))
+
+
+def agent(name, tools="Read, Grep, Glob"):
+    lines = ["---", f"name: {name}", "description: 説明"]
+    if tools is not None:
+        lines.append(f"tools: {tools}")
+    return "\n".join(lines + ["---", "", "本文"]) + "\n"
+
+
+def team(**overrides):
+    files = {f"{name}.md": agent(name) for name in REVIEWERS}
+    files.update({f"{name}.md": agent(name, "Read, Grep, Glob, Edit, Write, Bash") for name in IMPLEMENTERS})
+    files.update(overrides)
+    return files
+
+
+class SubagentsTest(unittest.TestCase):
+    def test_valid(self):
+        self.assertEqual(check_subagents(team()), [])
+
+    def test_reviewer_with_write_tools(self):
+        errors = check_subagents(team(**{"cost-reviewer.md": agent("cost-reviewer", "Read, Grep, Glob, Bash")}))
+        self.assertEqual(errors, [".claude/agents/cost-reviewer.md: 点検役に読み取り以外の道具がある(Bash)"])
+
+    def test_missing_tools_means_all(self):
+        errors = check_subagents(team(**{"ci-reviewer.md": agent("ci-reviewer", None)}))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("tools がない", errors[0])
+
+    def test_missing_file_and_unknown_agent(self):
+        files = team()
+        del files["iac-reviewer.md"]
+        files["extra.md"] = agent("extra")
+        errors = check_subagents(files)
+        self.assertIn(".claude/agents/iac-reviewer.md: ファイルがない(docs/development-team.md)", errors)
+        self.assertIn(".claude/agents/extra.md: docs/development-team.md の一覧にないエージェント", errors)
+
+    def test_name_mismatch_and_no_front_matter(self):
+        errors = check_subagents(team(**{"doc-reviewer.md": agent("other"), "ci-reviewer.md": "本文だけ\n"}))
+        self.assertIn(".claude/agents/doc-reviewer.md: name がファイル名と一致しない", errors)
+        self.assertIn(".claude/agents/ci-reviewer.md: 先頭の --- で囲んだ設定がない", errors)
+
+    def test_agent_tool_not_allowed(self):
+        errors = check_subagents(team(**{"doc-reviewer.md": agent("doc-reviewer", "Read, Agent")}))
+        self.assertIn(".claude/agents/doc-reviewer.md: サブエージェントを呼ぶ道具がある(割り振りは main だけが行う)", errors)
+
+
+class SubagentFrontMatterTest(unittest.TestCase):
+    def test_implementer_external_tool(self):
+        errors = check_subagents(team(**{"ci-implementer.md": agent("ci-implementer", "Read, Edit, Bash, WebFetch")}))
+        self.assertEqual(errors, [".claude/agents/ci-implementer.md: 実装担当に認めていない道具がある(WebFetch)"])
+
+    def test_extra_field(self):
+        text = agent("cost-reviewer").replace("tools:", "permissionMode: acceptEdits\ntools:")
+        errors = check_subagents(team(**{"cost-reviewer.md": text}))
+        self.assertEqual(errors, [".claude/agents/cost-reviewer.md: 先頭の設定に、認めていない項目 permissionMode がある"])
+
+    def test_indented_and_duplicate_tools(self):
+        text = "---\nname: ci-reviewer\ntools: Read, Bash\ndescription: |\n  tools: Read\ntools: Read\n---\n本文\n"
+        errors = check_subagents(team(**{"ci-reviewer.md": text}))
+        self.assertIn(".claude/agents/ci-reviewer.md: 先頭の設定に、1行の「項目: 値」でない行がある", errors)
+        self.assertIn(".claude/agents/ci-reviewer.md: 先頭の設定の tools が重なっている", errors)
+
+    def test_subdirectory(self):
+        errors = check_subagents(team(**{"sub/doc-reviewer.md": agent("doc-reviewer")}))
+        self.assertIn(".claude/agents/sub/doc-reviewer.md: .claude/agents/ の下のディレクトリに定義を置かない", errors)
+
+
+class SubagentEdgeTest(unittest.TestCase):
+    def test_empty_tools_and_missing_name(self):
+        errors = check_subagents(team(**{"iac-reviewer.md": agent("iac-reviewer", "")}))
+        self.assertIn("tools がない", errors[0])
+        text = "---\ndescription: 説明\ntools: Read\n---\n"
+        self.assertIn(".claude/agents/ci-reviewer.md: name がファイル名と一致しない", check_subagents(team(**{"ci-reviewer.md": text})))
+
+    def test_implementer_with_agent_in_parentheses(self):
+        errors = check_subagents(team(**{"tf-implementer.md": agent("tf-implementer", "Read, Agent(worker)")}))
+        self.assertIn(".claude/agents/tf-implementer.md: サブエージェントを呼ぶ道具がある(割り振りは main だけが行う)", errors)
+
+    def test_unknown_agent_is_checked_as_read_only(self):
+        errors = check_subagents(team(**{"extra.md": agent("extra", "Read, Bash")}))
+        self.assertIn(".claude/agents/extra.md: 点検役に読み取り以外の道具がある(Bash)", errors)
+
+    def test_run_reads_subdirectories(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for rel in ("docs/agent-safety-rules.md", "AGENTS.md", "CLAUDE.md", ".claude/settings.json"):
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text((REPO_ROOT / rel).read_text(encoding="utf-8"), encoding="utf-8")
+            for name, text in team(**{"sub/x.md": agent("x")}).items():
+                path = root / ".claude/agents" / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+            self.assertIn(".claude/agents/sub/x.md: .claude/agents/ の下のディレクトリに定義を置かない", run(root))
 
 
 class RepositoryTest(unittest.TestCase):

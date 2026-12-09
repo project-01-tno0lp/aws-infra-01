@@ -3,12 +3,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_instructions import BEGIN, CREDENTIAL_DENY, DATA_READ_DENY, END, REQUIRED_ALLOW, REQUIRED_ASK, REQUIRED_DENY, TERRAFORM_READ_DENY, TF_CLI_ARGS_DENY, IMPLEMENTERS, REVIEWERS, check_agents, check_claude, check_settings, check_subagents, run
+from check_instructions import BEGIN, CREDENTIAL_DENY, DATA_READ_DENY, END, REQUIRED_ALLOW, REQUIRED_ASK, REQUIRED_DENY, TERRAFORM_READ_DENY, TF_CLI_ARGS_DENY, TF_ENV_DENY, TF_LOG_DENY, IMPLEMENTERS, REVIEWERS, check_agents, check_claude, check_settings, check_subagents, run
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SECTION = f"{BEGIN}\n## 共通安全ルール\n- 規則\n{END}"
 CLAUDE = "# CLAUDE\n\n@docs/agent-safety-rules.md\n\n- コードに履歴コメントを書かない\n"
-DENY = REQUIRED_DENY + TERRAFORM_READ_DENY + DATA_READ_DENY + CREDENTIAL_DENY + TF_CLI_ARGS_DENY
+DENY = REQUIRED_DENY + TERRAFORM_READ_DENY + DATA_READ_DENY + CREDENTIAL_DENY + TF_ENV_DENY
 AWS = [f"Bash(aws --profile claude-readonly ec2 {op}-*)" for op in ("describe", "list", "get")]
 
 
@@ -123,6 +123,9 @@ class SettingsTest(unittest.TestCase):
             "Edit(**/AGENTS.md)",
             "Edit(/AGENTS.override.md)",
             "Edit(**/AGENTS.override.md)",
+            "Edit(/.codex/**)",
+            "Edit(**/.codex/**)",
+            "Edit(~/.codex/**)",
             "Edit(/docs/agent-safety-rules.md)",
             "Edit(/.claude/**)",
             "Edit(**/.claude/**)",
@@ -136,7 +139,7 @@ class SettingsTest(unittest.TestCase):
             "Bash(terraform * test *-verbose*)",
         }
         self.assertEqual(set(REQUIRED_ASK), expected)
-        self.assertEqual(len(REQUIRED_ASK), 16)
+        self.assertEqual(len(REQUIRED_ASK), 19)
 
     def test_required_ask_order_matches_repository_settings(self):
         data = json.loads((REPO_ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
@@ -153,6 +156,24 @@ class SettingsTest(unittest.TestCase):
             ),
         )
 
+    def test_tf_log_deny_literals(self):
+        self.assertEqual(
+            TF_LOG_DENY,
+            (
+                "Bash(TF_LOG*)",
+                "Bash(export *TF_LOG*)",
+                "Bash(env *TF_LOG*)",
+                "Bash(*TF_LOG*)",
+            ),
+        )
+        self.assertEqual(TF_ENV_DENY, TF_CLI_ARGS_DENY + TF_LOG_DENY)
+
+    def test_tf_env_deny_order_matches_repository_settings(self):
+        data = json.loads((REPO_ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
+        deny = data["permissions"]["deny"]
+        start = deny.index(TF_ENV_DENY[0])
+        self.assertEqual(tuple(deny[start : start + len(TF_ENV_DENY)]), TF_ENV_DENY)
+
     def test_missing_tf_cli_args_deny(self):
         for removed in TF_CLI_ARGS_DENY:
             with self.subTest(removed=removed):
@@ -160,8 +181,15 @@ class SettingsTest(unittest.TestCase):
                 errors = check_settings(settings(deny=deny))
                 self.assertTrue(any(f"必須の拒否 {removed}" in e for e in errors), errors)
 
-    def test_tf_cli_args_deny_not_in_ask_or_allow(self):
-        for rule in TF_CLI_ARGS_DENY:
+    def test_missing_tf_log_deny(self):
+        for removed in TF_LOG_DENY:
+            with self.subTest(removed=removed):
+                deny = [rule for rule in DENY if rule != removed]
+                errors = check_settings(settings(deny=deny))
+                self.assertTrue(any(f"必須の拒否 {removed}" in e for e in errors), errors)
+
+    def test_tf_env_deny_not_in_ask_or_allow(self):
+        for rule in TF_ENV_DENY:
             with self.subTest(rule=rule):
                 errors = check_settings(settings(ask=list(REQUIRED_ASK) + [rule]))
                 self.assertTrue(any(f"{rule} が拒否ではなく" in e for e in errors), errors)
@@ -208,6 +236,23 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(check_settings(json.dumps(data)), [])
         data["env"] = ["TF_CLI_ARGS=-verbose"]
         self.assertTrue(check_settings(json.dumps(data)))
+
+    def test_tf_log_in_env(self):
+        for name in ("TF_LOG", "TF_LOG_PROVIDER", "TF_LOG_CORE", "TF_LOG_PATH"):
+            with self.subTest(name=name):
+                data = json.loads(settings())
+                data["env"] = {"OTHER": "1", name: "trace"}
+                errors = check_settings(json.dumps(data))
+                self.assertTrue(any(f"env に {name} がある" in e for e in errors), errors)
+        data = json.loads(settings())
+        data["env"] = {"TF_IN_AUTOMATION": "1"}
+        self.assertEqual(check_settings(json.dumps(data)), [])
+
+    def test_missing_codex_ask(self):
+        for removed in ("Edit(/.codex/**)", "Edit(**/.codex/**)", "Edit(~/.codex/**)"):
+            with self.subTest(removed=removed):
+                errors = check_settings(settings(ask=[r for r in REQUIRED_ASK if r != removed]))
+                self.assertTrue(any(f"必須の確認 {removed}" in e for e in errors), errors)
 
     def test_missing_agents_ask(self):
         for removed in ("Edit(**/AGENTS.md)", "Edit(/AGENTS.override.md)", "Edit(**/AGENTS.override.md)"):

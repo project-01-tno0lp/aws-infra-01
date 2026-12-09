@@ -3,7 +3,8 @@
 - AGENTS.md の「共通安全ルール」の節が、正本 docs/agent-safety-rules.md の目印の間と一致する
 - CLAUDE.md が正本を @ で読み込み、履歴コメントの規約を持ち、AGENTS.md を読み込まない
 - .claude/settings.json に拒否の一覧と許可の一覧があり、必須の拒否(devcontainer の PAT を
-  表示する操作を含む)と必須の確認(.devcontainer/ の編集)を含み、確認を省くモードを無効にし、
+  表示する操作、plan・state の中身を出す terraform の読み出しを含む)と必須の確認(.devcontainer/・
+  指示書・Claude Code の設定の編集)を含み、確認を省くモードを無効にし、
   AWS CLI の許可が claude-readonly のプロファイルに限られる
 - .claude/agents/ に開発チームの定義(docs/development-team.md)がそろい、点検役の道具が読み取りだけに限られる
 """
@@ -116,8 +117,29 @@ CREDENTIAL_DENY = (
     "Bash(*hosts.yml*)",
     "Bash(*.config/gh/*)",
 )
-# 拒否ではなく確認に回すもの。.devcontainer/ は版の更新の PR を作れるよう、拒否にしない(cicd.md 8.2)。
-REQUIRED_ASK = ("Edit(/.devcontainer/**)",)
+# plan と state の中身を会話に取り込まないための terraform の読み出しの拒否(共通安全ルール S2、cicd.md 8.2)。
+# 手元の確認は terraform validate とモックの terraform test で行う。
+TERRAFORM_READ_OPERATIONS = ("plan", "output", "show")
+TERRAFORM_READ_DENY = tuple(
+    rule
+    for operation in TERRAFORM_READ_OPERATIONS
+    for rule in (
+        f"Bash(terraform {operation})",
+        f"Bash(terraform {operation} *)",
+        f"Bash(terraform * {operation})",
+        f"Bash(terraform * {operation} *)",
+    )
+)
+# 拒否ではなく確認に回すもの(cicd.md 8.2)。.devcontainer/ は版の更新の PR を、指示書と設定は
+# 運用者の指示による変更の PR を作れるよう、拒否にしない。
+REQUIRED_ASK = (
+    "Edit(/.devcontainer/**)",
+    "Edit(/.claude/settings.json)",
+    "Edit(/.claude/agents/**)",
+    "Edit(/CLAUDE.md)",
+    "Edit(/AGENTS.md)",
+    "Edit(/docs/agent-safety-rules.md)",
+)
 # 基本設計書 5.4.2(deny-data-read)と 5.4.1(Claude 確認用 Role だけの拒否)が IAM で拒否する、
 # データの中身を読む操作に当たる AWS CLI の操作。許可の get-* より拒否が優先される。
 # 操作名を語として比べる(get-object を get-object* にすると get-object-tagging 等も止まるため)。
@@ -256,12 +278,14 @@ def check_settings(text: str) -> list[str]:
             errors.append(f".claude/settings.json: permissions.{name} が空でない文字列の一覧ではない")
     if errors:
         return errors
-    for rule in REQUIRED_DENY + DATA_READ_DENY + CREDENTIAL_DENY:
+    for rule in REQUIRED_DENY + TERRAFORM_READ_DENY + DATA_READ_DENY + CREDENTIAL_DENY:
         if rule not in deny:
             errors.append(f".claude/settings.json: 必須の拒否 {rule} がない")
     ask = permissions.get("ask", [])
+    # ask の型の誤りで後続の検査(許可・モード)を飛ばさないよう、記録して続ける。
     if not isinstance(ask, list) or not all(isinstance(v, str) for v in ask):
-        return errors + [".claude/settings.json: permissions.ask が文字列の一覧ではない"]
+        errors.append(".claude/settings.json: permissions.ask が文字列の一覧ではない")
+        ask = []
     for rule in REQUIRED_ASK:
         if rule not in ask:
             errors.append(f".claude/settings.json: 必須の確認 {rule} がない")

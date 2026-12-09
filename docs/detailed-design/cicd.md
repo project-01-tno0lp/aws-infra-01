@@ -10,7 +10,7 @@
 
 | ファイル | トリガー | 側 | ジョブ | 集約のジョブ(必須ステータスチェック) |
 |---|---|---|---|---|
-| `.github/workflows/ci.yml` | `pull_request`(opened・synchronize・reopened・labeled)、`push`(main) | PR 側 | `repo-hygiene`、`ci-scripts-test`、`instructions-sync`、`id-format`、`doc-review-notice` | `required` |
+| `.github/workflows/ci.yml` | `pull_request`(opened・synchronize・reopened・labeled)、`push`(main) | PR 側 | `repo-hygiene`、`ci-scripts-test`、`instructions-sync`、`id-format`、`doc-review-notice`、`devcontainer-build` | `required` |
 | `.github/workflows/security-lint.yml` | 同上 | PR 側 | `gitleaks`、`actionlint`、`zizmor`、`workflow-policy` | `security-required` |
 
 ### 1.1 ジョブの内容
@@ -22,6 +22,7 @@
 | `instructions-sync` | 指示書の一致と Claude Code の設定の検査(8章) | NFR-OPS-008、NFR-SEC-008 |
 | `id-format` | ID の形式の検査(9.4) | CON-008(AC-CON-008-01)、基本設計書 8.8 |
 | `doc-review-notice` | `docs/` を変える PR で、PR の説明の「文書一次レビュー」の欄が空なら警告する(9.5)。失敗はさせない。PR のときだけ動き、push ではスキップする | CON-019(AC-CON-019-01)、基本設計書 7.5.2 |
+| `devcontainer-build` | devcontainer のイメージをビルドし、ツールの署名とハッシュの照合が通ることと、各ツールが起動できることを確かめ、版を表示する(`docs/detailed-design/devcontainer.md` 2章)。イメージは保存しない | NFR-SEC-013 |
 | `gitleaks` | PR では base から head までのコミット、main への push では push の前後のコミットを、`.gitleaks.toml` で検査する(3章) | NFR-SEC-001、8.7 の P-2・P-4 |
 | `actionlint` | ワークフローの静的検査。`run:` の中身は shellcheck で検査する。shellcheck は必須とし、ランナーにない場合はジョブを失敗させる | NFR-SEC-013(2) |
 | `zizmor` | ワークフローのセキュリティの静的検査。`--offline` で、外部の API を使わない | NFR-SEC-013(2) |
@@ -88,26 +89,28 @@ YAML は、標準ライブラリだけで書いた読み取り器(`scripts/ci/mi
 - 自宅の IP アドレスは、gitleaks では検査しない(バージョン番号等との区別ができないため)。投稿前の検査(フェーズ1a)とログの検索(8.7 の P-12)で確かめる。
 
 ### 3.1 手元での gitleaks の用意
-devcontainer に gitleaks と pre-commit を入れるまで(PR-5 で正式な devcontainer を入れる予定)は、次の手順で用意する。
-1. `scripts/ci/install-tools.sh ~/.local/bin gitleaks` で、CI と同じ版の gitleaks を入れる(`~/.local/bin` を `PATH` に含める)。
-2. pre-commit を入れ、リポジトリで `pre-commit install` を実行する。
+devcontainer には、CI と同じ版の gitleaks が入っている(`docs/detailed-design/devcontainer.md` 2章)。pre-commit は PR-7 で入れる予定である。
+1. devcontainer の外で作業する場合は、`scripts/ci/install-tools.sh ~/.local/bin gitleaks` で、CI と同じ版の gitleaks を入れる(`~/.local/bin` を `PATH` に含める)。
+2. pre-commit が入ったら、リポジトリで `pre-commit install` を実行する。
 3. pre-commit を使えない間は、コミットの前に `gitleaks git --pre-commit --staged --redact --no-banner --ignore-gitleaks-allow --config .gitleaks.toml` を手で実行する。
 
 ## 4. 検査ツールの版
 
-サードパーティの GitHub Actions を増やさないため、検査ツールは配布元の GitHub Release のバイナリを `scripts/ci/install-tools.sh` で取得し、SHA-256 を照合してから使う。shellcheck は、ランナーのイメージ(`ubuntu-24.04`)に入っているものを使う。
+サードパーティの GitHub Actions を増やさないため、検査ツールは配布元の GitHub Release のバイナリを `scripts/ci/install-tools.sh` で取得し、SHA-256 を照合してから使う。devcontainer も同じスクリプトと表で入れる(gh と tflint は今は devcontainer だけが使う)。shellcheck は、ランナーのイメージ(`ubuntu-24.04`)に入っているものを使う。
 
 | ツール | 版 | 配布物 | SHA-256 |
 |---|---|---|---|
 | gitleaks | 8.30.1 | `gitleaks_8.30.1_linux_x64.tar.gz` | `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb` |
 | actionlint | 1.7.12 | `actionlint_1.7.12_linux_amd64.tar.gz` | `8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8` |
 | zizmor | 1.33.1 | `zizmor-x86_64-unknown-linux-gnu.tar.gz` | `3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43` |
+| gh | 2.106.0 | `gh_2.106.0_linux_amd64.tar.gz` | `a476449fa9625413c54a3734eded62e9e480e49f421ff08e7f3b3879c059a033` |
+| tflint | 0.66.0 | `tflint_linux_amd64.zip` | `22be11cadc25cd02401e94c0ccc91aa63467debb8485c2a755d98f4c0a9d1e2e` |
 
 ### 4.1 検査ツールの版の更新
 Dependabot はこの方式の版を更新しないため、Claude Code が次の手順で更新の PR を作る(更新を確かめる時期は、運用手順書の定期メンテナンス作業一覧に載せる)。
 1. 配布元の Release で、新しい版が公開から7日以上たっていることを確かめる(Dependabot の `cooldown` と同じ考え方。NFR-SEC-013(4))。
 2. 配布元のチェックサムのファイル(または Release の配布物の digest)と、取得したファイルの SHA-256 が一致することを確かめる。
-3. `scripts/ci/install-tools.sh` の表と本書の表を、同じ PR で変える。devcontainer(PR-5 で入れる予定)も同じツールを入れるため、その版もそろえる。
+3. `scripts/ci/install-tools.sh` の表と本書の表を、同じ PR で変える。devcontainer も同じ表で入れるため、版は自動でそろう。
 
 ## 5. 使ってよいアクションの一覧(5.9.4)
 
@@ -143,6 +146,7 @@ PR 側のワークフローは PR のブランチの定義で動くため、PR �
 | `.pre-commit-config.yaml` | 手元の検査の無効化 |
 | `AGENTS.md`・`CLAUDE.md`・`docs/agent-safety-rules.md`・`.claude/` | 安全ルール・レビューの観点の緩和、拒否の設定の削除 |
 | `tests/` の共通部分、評価のスクリプト(できるフェーズで加わる) | テストの基準の緩和 |
+| `.devcontainer/` | 通信の制限の緩和、マウントする認証情報の追加、ツールの検証の削除 |
 
 - これらのファイルを変える PR では、Claude Code が PR の説明の冒頭にそのことを書く(PR #2 のレビューでの運用者の指示。2026-12-08。ADR の基盤を置く PR-6 で ADR に記録する)。Codex も、同じ一覧のファイルの変更を所見で必ず指摘する(`AGENTS.md`)。
 - フェーズ1b の `pr-results` がテストの基盤の変更として記録する対象(基本設計書 8.2.1)には、指示書のファイルは入らない。指示書の変更は、この一覧と Codex の所見で確かめる。
@@ -210,12 +214,12 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 
 ### 8.3 拒否の設定でできないこと
 設定による拒否は補助であり、主な防御は IAM(Claude 確認用 Role は読み取りだけ)・Rulesets(main への直接の push・強制 push の禁止)・PAT の範囲である(NFR-OPS-008)。次のことは設定では止められない。
-- **プロファイルの否定。** 規則は一致だけで比べるため、「`claude-readonly` 以外」を書けない。先頭に別のプロファイルを書いた `aws --profile <別の名前> …` と、先頭の代入(`AWS_PROFILE=<別の名前> aws …`)は deny に当たらず、確認(自動モードでは分類器の判断)に回る。devcontainer に `claude-readonly` のプロファイルの設定だけを置くこと(PR-5)と IAM で防ぐ。
+- **プロファイルの否定。** 規則は一致だけで比べるため、「`claude-readonly` 以外」を書けない。先頭に別のプロファイルを書いた `aws --profile <別の名前> …` と、先頭の代入(`AWS_PROFILE=<別の名前> aws …`)は deny に当たらず、確認(自動モードでは分類器の判断)に回る。devcontainer の `~/.aws/config` に、Claude Code 専用ユーザーの SSO のプロファイルと `claude-readonly` の2つだけを置くこと(`docs/detailed-design/devcontainer.md` 4章)と IAM で防ぐ。
 - **別の書き方での実行。** 公式文書のとおり、Bash の規則は、絶対パスでの実行(`/usr/bin/git`)、`sh -c '…'`、`git -C <ディレクトリ> push`、短い選択肢の組み合わせ(`git push -uf`)、main の上での引数のない `git push`・`git push origin HEAD` を止められない。`CLAUDE.md` で回避を禁じ、Rulesets で防ぐ。
 - **子プロセスの読み取り。** `Read` の deny は、Python 等のスクリプトが開くファイルや、`grep -r` のようにファイル名を書かない読み取りを止められない。
 - **`terraform test` のプロバイダー。** モックのプロバイダーを使うかを規則で確かめられない。実際のプロバイダーで apply しても、書き込みは IAM で拒否される。
 - **設定ファイル自体の書き換え。** セッションの中で `.claude/settings.json` を書き換えて deny を外すことは、権限モードによっては止まらない。`CLAUDE.md` で、自分の判断で緩めないことを定め、変更は PR(7章)で確かめる。
-- **AGENTS.md の読み込みの設定。** Claude Code の利用者の設定で `AGENTS.md` も読み込むようにすると、Codex 向けの指示が混ざる。devcontainer(PR-5)では既定のまま(`CLAUDE.md` だけ)にする。
+- **AGENTS.md の読み込みの設定。** Claude Code の利用者の設定で `AGENTS.md` も読み込むようにすると、Codex 向けの指示が混ざる。devcontainer では既定のまま(`CLAUDE.md` だけ)にする(`docs/detailed-design/devcontainer.md`)。
 
 ## 9. PR と Issue のテンプレート、ラベル、Dependabot
 
@@ -279,7 +283,7 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 | エコシステム | 頻度 | まとめ方 | 待つ日数 | 加える PR |
 |---|---|---|---|---|
 | `github-actions` | 週1回(月曜 09:00、日本時間) | すべてを1つの PR | 7日 | PR-4(変更履歴の #4) |
-| `docker`(devcontainer のベースイメージ) | 同上 | 同上 | 同上 | PR-5(devcontainer) |
+| `docker`(devcontainer のベースイメージ。`.devcontainer`) | 同上 | 同上 | 同上 | PR-5(変更履歴の #5) |
 | `terraform`(プロバイダー) | 同上 | 同上 | 同上 | Terraform のコードを入れる PR(PR-7〜) |
 
 - **暫定**:要件 NFR-SEC-013(4) と AC-NFR-SEC-013-03 は4種類のエコシステムを求める。Python の依存(`pip`)は、このリポジトリにまだ依存がない(検査のスクリプトは標準ライブラリだけを使う)。依存を入れない場合に、この受け入れ基準をどう満たすか(aws-infra-01 では3種類でよいか)を運用者に確かめている(PR #4)。
@@ -294,3 +298,4 @@ Claude Code の公式文書「Configure permissions」(2026-12-08 に確認)に�
 | 0 | 2026-12-08 | 初版。`ci`・`security-lint`、独自のワークフローの検査、gitleaks の設定、検査ツールの版、使ってよいアクションの一覧 | #2 |
 | 0 | 2026-12-08 | `instructions-sync` を加え、8章(指示書と Claude Code の設定。データの中身を読む AWS の操作の拒否を含む)を加えた。7章に指示書のファイル、`tests/` の共通部分、評価のスクリプトを加えた | #3 |
 | 0 | 2026-12-09 | `id-format`・`doc-review-notice` を加え、9章(PR と Issue のテンプレート、ラベル、Dependabot)を加えた | #4 |
+| 0 | 2026-12-09 | `devcontainer-build` を加え、検査ツールに gh と tflint を加えた。3.1 を devcontainer の前提に書き換えた。7章に `.devcontainer/` を加えた。8.3 の devcontainer の記述を `devcontainer.md` に合わせた。Dependabot に docker を加えた | #5 |

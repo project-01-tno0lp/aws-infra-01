@@ -1,0 +1,21 @@
+# devcontainer の ~/.aws/config の例(docs/detailed-design/devcontainer.md 4章)。
+# 運用者が、<> の部分を実際の値に置き換えて、devcontainer の中の ~/.aws/config に置く。実際の値はコミットしない。
+# Claude Code 専用ユーザーの SSO のセッションで許可セットのロールを得て、そこから Claude 確認用 Role を引き受ける。
+# 置くのはこの2つのプロファイルだけとする(運用者のプロファイルを置かない)。
+
+[sso-session project-01-claude]
+sso_start_url = <SSO の開始 URL>
+sso_region = ap-northeast-1
+sso_registration_scopes = sso:account:access
+
+[profile claude-sso]
+sso_session = project-01-claude
+sso_account_id = <アカウントID>
+sso_role_name = project-01-claude-readonly
+region = ap-northeast-1
+
+[profile claude-readonly]
+source_profile = claude-sso
+role_arn = arn:aws:iam::<アカウントID>:role/project-01-shared-role-claude-readonly
+duration_seconds = 3600
+region = ap-northeast-1

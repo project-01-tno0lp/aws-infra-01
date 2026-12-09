@@ -1,0 +1,48 @@
+{
+  "name": "aws-infra-01 (team 1)",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "runArgs": [
+    "--cap-add=NET_ADMIN",
+    "--cap-add=NET_RAW"
+  ],
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "zsh",
+        "git.terminalAuthentication": false,
+        "git.useIntegratedAskPass": false
+      }
+    }
+  },
+  "remoteUser": "node",
+  "mounts": [
+    "source=claude-code-bashhistory-${devcontainerId},target=/commandhistory,type=volume",
+    "source=claude-code-config-${devcontainerId},target=/home/node/.claude,type=volume",
+    "source=claude-code-gh-${devcontainerId},target=/home/node/.config/gh,type=volume",
+    "source=claude-code-aws-${devcontainerId},target=/home/node/.aws,type=volume",
+    "source=claude-code-git-${devcontainerId},target=/home/node/.config/git,type=volume"
+  ],
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/node/.claude",
+    "AWS_PROFILE": "claude-readonly",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    "DISABLE_AUTOUPDATER": "1",
+    "CHECKPOINT_DISABLE": "1",
+    "NODE_OPTIONS": "--max-old-space-size=4096",
+    "GIT_CONFIG_GLOBAL": "/home/node/.config/git/config"
+  },
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
+  "workspaceFolder": "/workspace",
+  "postStartCommand": "sudo /usr/local/bin/init-firewall.sh",
+  "waitFor": "postStartCommand",
+  "remoteEnv": {
+    "GIT_ASKPASS": "",
+    "SSH_AUTH_SOCK": ""
+  }
+}

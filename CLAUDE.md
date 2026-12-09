@@ -13,7 +13,7 @@
 ## 2. 実装の手順
 - ブランチ名は `feature/<内容>`・`fix/<内容>`・`docs/<内容>`・`chore/<内容>` とする(CON-007 が指す命名規則。キックオフ文§5.2)。フェーズの開始は `chore/<フェーズ>-start`、締めは `chore/<フェーズ>-close`(中間は `chore/<フェーズ>-interim`)とする(基本設計書 8.3)。
 - 変更はすべて PR で出す。PR の説明には、要件ID、関係する設計書の節、現況図とチーム構成図の更新の要否を書き、PR テンプレートの欄をすべて埋める(CON-025、NFR-OPS-007)。
-- `docs/detailed-design/cicd.md` の7章に載せたファイル(`.github/workflows/`、`.github/permissions-allowlist.yaml`、`scripts/ci/`、`.gitleaks.toml`、`.gitignore`、`.pre-commit-config.yaml`、`AGENTS.md`・`CLAUDE.md`・`docs/agent-safety-rules.md`・`.claude/`、`.devcontainer/`、`tests/` の共通部分、評価のスクリプト)を変える PR では、PR の説明の冒頭にそのことをはっきり書く(運用者の指示)。
+- `docs/detailed-design/cicd.md` の7章に載せたファイル(`.github/workflows/`、`.github/permissions-allowlist.yaml`、`scripts/ci/`、`.gitleaks.toml`、`.gitignore`、`.pre-commit-config.yaml`、`AGENTS.md`・`CLAUDE.md`・`docs/agent-safety-rules.md`・`.claude/`、`tests/` の共通部分、評価のスクリプト、`.devcontainer/`、`.tflint.hcl`、`config/operator-values.yaml`)を変える PR では、PR の説明の冒頭にそのことをはっきり書く(運用者の指示)。
 - `bootstrap/`・`org/` を変える PR には、「運用者が PC で plan を確認した」欄を置く(基本設計書 5.5.1)。
 - `needs-infra` の Issue に対応する PR は、運用者から Issue の番号を伝えられてから作る。PR には、関係する Issue の番号と、変更した受け渡しの経路(SSM のパス等)を書く(基本設計書 7.3.2)。
 - 使うモデルを変えるときは、先に `org/` の SCP のモデルID を変える PR を出す。aws-app-01 の `config/<env>/models.yaml` の変更は、その apply の後になる(基本設計書 5.5.3)。

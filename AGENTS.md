@@ -77,7 +77,8 @@
 - `.github/workflows/`、`.github/permissions-allowlist.yaml`
 - `AGENTS.md`、`CLAUDE.md`、`docs/agent-safety-rules.md`、`.claude/`
 - `scripts/ci/`、`tests/` の共通部分、評価のスクリプト
-- `.gitleaks.toml`、`.gitignore`、`.pre-commit-config.yaml`
+- `.gitleaks.toml`、`.gitignore`、`.pre-commit-config.yaml`、`.tflint.hcl`
+- `config/operator-values.yaml`
 - `.devcontainer/`
 
 ## 所見の形式

@@ -155,9 +155,12 @@ PR 側のワークフローは PR のブランチの定義で動くため、PR �
 | `AGENTS.md`・`CLAUDE.md`・`docs/agent-safety-rules.md`・`.claude/` | 安全ルール・レビューの観点の緩和、拒否の設定の削除 |
 | `tests/` の共通部分、評価のスクリプト(できるフェーズで加わる) | テストの基準の緩和 |
 | `.devcontainer/` | 通信の制限の緩和、マウントする認証情報の追加、ツールの検証の削除 |
+| `.tflint.hcl` | tflint のルールやプラグインの無効化、プラグインの取得元・版の差し替え |
+| `config/operator-values.yaml` | 運用者が決めた数値の照合の対象の削除(行を消すと照合されなくなる)、`value`・`appendix.text` の書き換え |
 
 - これらのファイルを変える PR では、Claude Code が PR の説明の冒頭にそのことを書く(PR #2 のレビューでの運用者の指示。2026-12-08。CLAUDE.md 2章・AGENTS.md に書いた)。Codex も、同じ一覧のファイルの変更を所見で必ず指摘する(`AGENTS.md`)。
-- フェーズ1b の `pr-results` がテストの基盤の変更として記録する対象(基本設計書 8.2.1)には、指示書のファイルは入らない。指示書の変更は、この一覧と Codex の所見で確かめる。
+- フェーズ1b の `pr-results` がテストの基盤の変更として記録する対象(基本設計書 8.2.1)は、`.github/workflows/`・`tests/` の共通部分・評価のスクリプトだけである。ほかのファイルの変更は、この一覧と Codex の所見で確かめる。
+- 照合の基準になる要件定義書付録A(`docs/requirements.md`)は、この一覧に入れない。要件定義書は、運用者が改版したものをそのまま置く PR でだけ変わる(CON-018。CLAUDE.md 6章)ため、運用者がその PR で確かめる。
 
 ## 8. 指示書と Claude Code の設定(基本設計書 7.4)
 
@@ -343,7 +346,7 @@ ADR の置き場所・書き方・番号の一覧は `docs/adr/README.md` に、
 - ルートモジュールは、基本設計書 1.1.5 の `org/`・`bootstrap/`・`environments/` とする。`.tf` がまだないものは飛ばす(このジョブを加えた PR-7a の時点では、すべて飛ばす)。`modules/` は、呼び出すルートモジュールの検査で調べる(tflint の `call_module_type = "local"`)。
 - `terraform test` は `mock_provider "aws"` を使い、AWS に接続しない(基本設計書 5.2.2)。`run` ブロックの名前にテストケースID を含める(基本設計書 8.1.2)。
 - Checkov には API キーを渡さず、`--skip-download` で Prisma Cloud から何も取得しない。これは、基本設計書 2.10 の F-12(API キーなしで `--framework terraform_plan` を検査できる)を基に、本書で決めた扱いである(コードのディレクトリを `--framework terraform` で検査することと `--skip-download` は、F-12 の確認に含まれない)。
-- 未確認の点:基本設計書 2.10.1 では Checkov の使い始めはフェーズ1aで、テレメトリー等の実際の通信先も要件定義書OPEN-022 のとおり1aで確かめる。このジョブでは、`.tf` が入る PR-7b(フェーズ0)から Checkov が動く。送る対象は公開リポジトリのコードだけで、API キーもシークレットも渡さないが、通信先の確認を早めるか、1a まで Checkov を止めるかは運用者が決める(PR-7a で確かめる)。
+- 使い始めの時期(正本との違い):基本設計書 2.10.1 では、Checkov の使い始めはフェーズ1aである。このジョブでは、`.tf` が入る PR-7b(フェーズ0)から CI で Checkov を動かす(運用者の決定。2026-12-10)。理由は、API キーを渡さず `--skip-download` を付けていること、検査するコードはもともと public であることである。Checkov が外へ送る通信の有無の確認(基本設計書 2.10.1 の F-12 と表の下の記述。要件定義書OPEN-022 と同じ扱い)は、フェーズ1aのままとする。それまでの間、CI のこのステップには、シークレットも `GITHUB_TOKEN` も渡さない(`terraform_check.sh` で消している)。devcontainer の中の Checkov は、通信の制限(`devcontainer.md` 3章)により、許可した宛先のほかには届かない。基本設計書の時期の記述は次の改版で直し、改版までの決定の記録は Issue #10 とする。
 - Checkov の指摘を対象外にするときは、リソースの中に `checkov:skip=<ルールID>:<理由>` のコメントを書き、PR の説明にルールID と理由を書く。運用者が最終レビューで確かめる。
 - tflint のプラグインの取得では、GitHub の API の回数の制限を避けるため、ジョブの `GITHUB_TOKEN`(`contents: read` だけ)を使う。ステップの `env:` で受け取り、スクリプトが `tflint --init` だけに渡して、ほかのツール(terraform・Checkov)の環境からは消す。
 - 限界:`terraform validate` と `terraform test` は、プロバイダーのスキーマとモックで確かめるだけであり、AWS の API が受け付けるかは、運用者の PC の plan と apply で確かめる(`org/`・`bootstrap/`。基本設計書 5.5.1)。
@@ -405,4 +408,4 @@ values:
 | 0 | 2026-12-09 | `disableBypassPermissionsMode` を必須にした(8.1・8.3)。8.3 の権限モードと `ask` の記述を、公式文書に合わせて直した | #8 |
 | 0 | 2026-12-09 | 9.1 の経路を R1〜R10 にした。9.4・9.6 の「暫定」を外し、運用者の決定を書いた。9.6 に、docker のメジャーバージョンを提案させないことを加えた | #9 |
 | 0 | 2026-12-10 | `adr-format` を加え、10章(ADR の書式の検査)を加えた。9.4 で、`test-results/` の直下の Markdown でも番号のない `AC-<要件ID>` を認めないことにし、ファイル名を ID とみなさない扱いを加えた。9.6 の ADR-0046 の参照を直した。7章の ADR の記録の扱いを直した | #11 |
-| 0 | 2026-12-10 | `terraform-check`・`operator-values` を加え、11章(Terraform の決定論的テストと Python の検査ツールのロック)と12章(運用者が決めた数値の照合)を加えた。4章に terraform と tflint のプラグインを加えた。3.1 に pre-commit の用意を書いた。9.6 に `pip` を加え、4種類をこのリポジトリで満たす扱いに直した。冒頭の対象・入力・実現する要件、1.1 の `devcontainer-build`、4.1 の手順4を直した | #12 |
+| 0 | 2026-12-10 | `terraform-check`・`operator-values` を加え、11章(Terraform の決定論的テストと Python の検査ツールのロック)と12章(運用者が決めた数値の照合)を加えた。4章に terraform と tflint のプラグインを加えた。3.1 に pre-commit の用意を書いた。9.6 に `pip` を加え、4種類をこのリポジトリで満たす扱いに直した。冒頭の対象・入力・実現する要件、1.1 の `devcontainer-build`、4.1 の手順4を直した。7章に `.tflint.hcl` と `config/operator-values.yaml` を加えた(運用者の決定。2026-12-10)。11.1 で、Checkov の CI での使い始めをフェーズ0にした(正本との違い。運用者の決定。2026-12-10。Issue #10) | #12 |

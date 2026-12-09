@@ -1,0 +1,104 @@
+# 詳細設計書:devcontainer(aws-infra-01)
+
+- 対象:チーム1の Claude Code が動く devcontainer(`.devcontainer/`)。イメージ、入れるツール、通信の制限、認証情報の置き場所、運用者の作業。
+- 入力:基本設計書 v1.2 の 1.1.5(ディレクトリ構成)、5.4.1(Claude 確認用 Role)、5.8.2(PAT)、5.12.1(devcontainer の中だけに置く認証情報)、7.4(指示書と設定)、キックオフ文§5.1(チーム間の分離、GitHub の身元の分離)・§5.5.1(人間側の認証情報からの切り離し)
+- 実現する要件:NFR-SEC-008、NFR-SEC-013、CON-004
+
+## 1. 方針
+- チーム1の Claude Code は、aws-infra-01 だけをマウントした devcontainer の中で動く。aws-app-01 のローカルのファイルを読み書きできないようにする(CON-004、キックオフ文§5.1)。
+- devcontainer に置く認証情報は、チーム1の PAT、Claude Code 専用ユーザーの SSO のセッション、Claude Code 自体の認証情報の3つだけとする(基本設計書 5.12.1)。運用者の `~/.aws`・`gh` の認証情報・`~/.ssh` はマウントしない。VS Code が運用者の Git の認証情報と設定をコンテナに渡す経路も塞ぐ(4章)。
+- `.devcontainer/` をコミットする。基本設計書 1.1.5 のディレクトリ構成にはないため、この違いを ADR に記録する(PR-6。運用者の決定。2026-12-08)。
+- 運用者が用意した仮の devcontainer(フェーズ0の開始の前から使っていたもの。以下「仮の devcontainer」)を基にし、本書の方針に合わせて置き換えた。
+- 対象のホストは x86_64(amd64)だけとする。ツールは linux_amd64 の配布物だけを使う。
+
+## 2. イメージとツール
+| 対象 | 版 | 確かめ方 |
+|---|---|---|
+| ベースイメージ `node:24-bookworm-slim` | ダイジェストで固定 | Docker の公式イメージの情報(GitHub の `docker-library/repo-info`)のダイジェスト。複数のプラットフォームをまとめた index のダイジェストを使う |
+| Debian のパッケージ(git・curl・gnupg・iptables・python3 等) | ベースイメージの Debian の版 | Debian のアーカイブの署名(apt)。版は固定しない |
+| gh、tflint、gitleaks、actionlint、zizmor | `scripts/ci/install-tools.sh` の表(cicd.md 4章) | SHA-256 を固定。CI と同じスクリプトと表を使う |
+| Terraform | 1.17.2 | チェックサムの一覧の署名が、指紋を固定した HashiCorp の鍵(`C874011F0AB405110D02105534365D9472D7468F`。HashiCorp の文書「Verify HashiCorp binary」)によるものであることを確かめ、一覧でファイルを照合する |
+| AWS CLI v2 | 2.43.1 | 配布物の署名が、指紋を固定した AWS の鍵(`FB5DB77FD5C118B80511ADA8A6310ACC4672475C`)によるものであることを確かめる。公開鍵は `aws/aws-cli` の `scripts/install-v2/install.sh` から `.devcontainer/aws-cli-public-key.asc` に写した |
+| Claude Code | 2.1.334 | 版だけを固定する(ハッシュは npm の配布元の値に頼る。依存のパッケージの版は固定しない)。自動更新を止める(`DISABLE_AUTOUPDATER`) |
+| Checkov、pre-commit | (PR-7 で加える) | ハッシュ付きのロックファイル(NFR-SEC-013(5))。この devcontainer の通信の制限で PyPI に届くようになった後に作る |
+
+- 署名の確かめ方:`gpg --status-fd` の `VALIDSIG` の行の最後の値(署名した鍵の主鍵の指紋)が、固定した指紋と一致することを確かめる。取り込んだ鍵の中に指紋があるかだけでは確かめない。
+- 版は、公開から7日以上たったものを選ぶ(Dependabot の `cooldown` と同じ考え方。NFR-SEC-013(4))。
+- 署名・ハッシュの照合に失敗すると、イメージのビルドが失敗する。CI のジョブ `devcontainer-build` が PR ごとにイメージをビルドし、各ツールが起動できることを確かめて版を表示する(期待する版との比較はしない。版の照合はビルドの中の署名・ハッシュで行う)。
+- 公開鍵のファイルの利用者ID には、配布元(AWS)のメールアドレスが入っている。第三者が公開している値であり、アカウント固有の値ではないため、共通安全ルール S2 の対象外とした(運用者の判断を PR #5 で得る)。
+- 仮の devcontainer から、次のものを外した。検証なしで取得したスクリプトの実行(`zsh-in-docker`)、検証なしの `.deb` の導入(`git-delta`)、使わない拡張機能(ESLint・Prettier・GitLens)。
+
+## 3. 通信の制限(`.devcontainer/init-firewall.sh`)
+インターネットへの外向きの通信は、次の宛先の TCP 443 番だけにする。例外は表の最後の行(DNS とホストのゲートウェイ)である。IPv6 は止める(`ip6tables` が使えない環境では止まらない)。
+
+| 宛先 | 用途 | 許可の方法 |
+|---|---|---|
+| GitHub(web・api・git) | push、PR、Issue、API | GitHub が公開する IP の範囲(`api.github.com/meta`) |
+| `api.anthropic.com` | Claude Code | 起動時に名前から引いた IP |
+| `registry.npmjs.org` | Claude Code の配布元 | 同上 |
+| `marketplace.visualstudio.com`、`vscode.blob.core.windows.net`、`update.code.visualstudio.com` | VS Code の拡張機能 | 同上 |
+| `releases.hashicorp.com`、`registry.terraform.io` | Terraform のプロバイダーの取得(`terraform init`) | 同上 |
+| `pypi.org`、`files.pythonhosted.org` | Checkov・pre-commit のハッシュ付きのロックの作成(PR-7) | 同上 |
+| DNS(UDP 53)、ホスト(Docker Desktop)のゲートウェイの IP | 名前の解決、Docker の内部の通信 | DNS は宛先を限らない。ホストはゲートウェイの IP だけ |
+
+- 処理の順序:最初にすべての通信を閉じ(既定の方針を DROP)、localhost・DNS・確立済みの通信・ゲートウェイを許可し、許可の一覧を足していく。そのため、途中で失敗しても外向きの通信は閉じたままになる(GitHub 等にも届かない)。何度実行しても同じ結果になる。
+- 起動の最後に、許可していない宛先(`example.com`)に届かないことと、GitHub に届くことを確かめる。違えばスクリプトは失敗する。postStartCommand の失敗は VS Code に表示されるが、コンテナは止まらない。表示が出た場合は、Claude Code を起動せずに原因を確かめる(4.1)。
+- AWS の宛先は、今は加えない(運用者の決定。2026-12-09)。Claude 確認用 Role での確認を始める前(`bootstrap/` の apply の後)に、使うエンドポイントを名前で加える PR を出す。それまでは、devcontainer から AWS に届かない。
+- GitHub の Release の配布物は、起動の後は取得できない場合がある(転送先の `*.githubusercontent.com` が `meta` の範囲に入らないため)。ツールはイメージのビルドの時(通信の制限の前)に入れる。tflint のプラグインを使う段階(PR-7 以降)で、必要な宛先を加える。
+- 仮の devcontainer から、次のものを外した。どこへでも出られる SSH(22番)の許可、ホストのネットワークの /24 全体の許可(ゲートウェイの IP だけにした)、Claude Code の利用状況の送信先(Sentry・Statsig。`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` で送らない設定にした)。
+
+## 4. 認証情報とボリューム
+| ボリューム | マウント先 | 中身 | 置く者 |
+|---|---|---|---|
+| `claude-code-config-<ID>` | `/home/node/.claude` | Claude Code の認証情報、設定、メモ | 運用者(初回のログイン) |
+| `claude-code-gh-<ID>` | `/home/node/.config/gh` | チーム1の PAT(`gh` の認証情報。平文の `hosts.yml`) | 運用者 |
+| `claude-code-git-<ID>` | `/home/node/.config/git` | Git の全体の設定(`GIT_CONFIG_GLOBAL`)。コミットの作者と、gh を使う認証の設定 | 運用者 |
+| `claude-code-aws-<ID>` | `/home/node/.aws` | `~/.aws/config`(`.devcontainer/aws-config.example` の形)と、Claude Code 専用ユーザーの SSO のセッション | 運用者 |
+| `claude-code-bashhistory-<ID>` | `/commandhistory` | シェルの履歴 | — |
+
+- `<ID>` は devcontainer の識別子(`${devcontainerId}`)である。同じフォルダと設定のファイルから作る限り、作り直しても変わらないため、ボリュームの中身は残る。`claude-code-config` と `claude-code-bashhistory` は、仮の devcontainer と同じ名前のため、Claude Code の認証情報とメモも引き継がれる。
+- **AWS のプロファイル**:`AWS_PROFILE=claude-readonly` を環境変数で設定する。`~/.aws/config` には、Claude Code 専用ユーザーの SSO のプロファイル(`claude-sso`)と、そこから Claude 確認用 Role を引き受けるプロファイル(`claude-readonly`)の2つだけを置く。`claude-sso` の許可セット(`project-01-claude-readonly`。運用者の承認。2026-12-08)は Claude 確認用 Role の引き受けだけを許すため、`claude-sso` を直接使っても AWS のリソースは読めない(NFR-SEC-008。AC-NFR-SEC-008-02 で確かめる)。SSO のセッション名(`project-01-claude`)は `~/.aws/config` の中だけの名前で、AWS のリソースではない。
+- **Git の認証と設定**:VS Code の Dev Containers は、既定で運用者の `~/.gitconfig` を写し、運用者の Git の認証情報と ssh-agent をコンテナに渡す。これを次の4つで塞ぐ。
+  1. Git の全体の設定を `GIT_CONFIG_GLOBAL` でボリュームの中のファイルに固定し、VS Code が写す `~/.gitconfig` を読まないようにする。
+  2. VS Code の設定 `git.terminalAuthentication` と `git.useIntegratedAskPass` を無効にし、`GIT_ASKPASS` と `SSH_AUTH_SOCK` を空にする(`devcontainer.json`)。
+  3. 運用者の VS Code の利用者の設定で、`dev.containers.copyGitConfig` を `false`、`dev.containers.gitCredentialHelperConfigLocation` を `none` にする(4.1)。
+  4. 作り直しの後に、運用者の認証情報が見えないことを確かめる(4.1)。
+- **設定でできないこと**:`~/.aws/config`・`~/.config/gh/hosts.yml` は、Claude Code の設定で読み取りを拒否しているが、効くのは Read の道具だけである(cicd.md 8.3)。`cat` や `gh auth token` 等のコマンドでは PAT を表示できる。PAT は `hosts.yml` に平文で置かれる(コンテナの中に鍵の保管庫がないため)。
+- **AGENTS.md の読み込み**:Claude Code の利用者の設定は既定のまま(`CLAUDE.md` だけを読み込む)にし、`AGENTS.md` を読み込ませない(cicd.md 8.3)。
+
+### 4.1 運用者の作業
+**初回(または仮の devcontainer からの切り替え)**
+1. 作り直しの前に、ホストで `git status` と `git diff main -- .devcontainer` を実行し、`.devcontainer/` に main との違いがないことを確かめる(Claude Code が手元で書き換えた設定で作り直さないため)。
+2. 運用者の VS Code の利用者の設定で、`dev.containers.copyGitConfig` を `false`、`dev.containers.gitCredentialHelperConfigLocation` を `none` にする。
+3. VS Code で「Rebuild Container」を実行する。起動の時に「通信の制限を設定した」と表示されることを確かめる。表示されない(postStartCommand の失敗が表示された)場合は、Claude Code を起動せず、ターミナルで `sudo /usr/local/bin/init-firewall.sh` を実行して原因を確かめる。
+4. チーム1の PAT を置く。シェルの履歴とコマンドの引数に残らないよう、`read -rs PAT` で読み、`printf '%s' "$PAT" | gh auth login --with-token` で渡し、`unset PAT` で消す。続けて `gh auth setup-git` を実行する。
+5. コミットの作者を、Claude Code のアカウントにする:`git config --global user.name <Claude Code のアカウント名>` と `git config --global user.email <Claude Code のアカウントの noreply のアドレス>`。
+6. 運用者の認証情報が見えないことを確かめる。`git config --show-origin --list | grep -i credential` に gh 以外の認証ヘルパーがないこと、`echo "$SSH_AUTH_SOCK"` が空であること、`gh auth status` が Claude Code のアカウントであること。
+7. Claude Code を起動し、ログインが残っていることを確かめる。残っていなければログインする(ログインに要る宛先が3章の一覧で足りるかは、初回の作り直しで確かめる。足りない場合は、宛先を加える PR を出す)。
+
+**作り直しのたび**:手順1・3・6・7。PAT と Git の設定はボリュームに残る。
+
+**定期**
+- PAT の再発行(90日。基本設計書 5.8.2):手順4で置き換える。
+- SSO のセッション(Claude 確認用 Role を使い始めた後):期限が切れたら、`aws sso login --profile claude-sso --use-device-code` でログインし直す(基本設計書 5.12.1)。
+- `~/.aws/config` は、Claude 確認用 Role ができた後に、`.devcontainer/aws-config.example` を基に置く(それまでは不要)。
+
+## 5. 版の更新
+- ベースイメージ:Dependabot(`docker`。`.devcontainer` を対象。週1回、7日待つ)が PR を作る(cicd.md 9.6)。
+- `install-tools.sh` のツール:cicd.md 4.1 の手順で、表を変える。CI の版も同時に変わる。
+- Terraform・AWS CLI・Claude Code:Dockerfile の `ARG` を変える。Dependabot はこれらを更新しないため、新しい版を確かめる時期を、運用手順書の定期メンテナンス作業一覧に載せる(cicd.md 4.1 と同じ)。鍵の指紋が変わった場合は、配布元の文書で新しい指紋を確かめ、PR に出所を書く。
+
+## 6. 設定でできないこと
+- 名前で許可した宛先の IP は起動の時に引くため、CDN 等で IP が変わると届かなくなる。そのときは `sudo /usr/local/bin/init-firewall.sh` を実行し直す。同じ IP を共有するほかのサイトにも届く。
+- GitHub は IP の範囲で許可するため、このリポジトリ以外の GitHub のリポジトリにも届く。書き込めるのは PAT の対象(aws-infra-01)だけである。
+- DNS(UDP 53)は宛先を限らないため、DNS を使った情報の持ち出しは止められない。
+- ホストのゲートウェイの IP には、すべてのポートで届く。ホストで待ち受けているサービスには届き得る。
+- Debian のパッケージ、Claude Code(npm)の依存、VS Code の拡張機能は、版をハッシュで固定していない(配布元の署名・値に頼る)。
+- コンテナの中の root は、通信の制限を外せる。Claude Code は root では動かず、`sudo` で実行できるのは `init-firewall.sh` だけである。
+- Claude Code は、`.devcontainer/` のファイルを手元で書き換えられる。PR を経ていない変更で作り直さないよう、運用者が作り直しの前に確かめる(4.1 の手順1)。
+
+## 変更履歴
+
+| フェーズ | 日付 | 変更内容 | 対応 PR |
+|---|---|---|---|
+| 0 | 2026-12-09 | 初版 | #5 |

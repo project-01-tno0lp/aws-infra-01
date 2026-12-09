@@ -94,9 +94,25 @@ jobs:
           export CHANGED_FILES
           python3 scripts/ci/check_doc_review.py
 
+  devcontainer-build:
+    # devcontainer のイメージをビルドし、ツールの署名とハッシュの照合が通ることを確かめる(イメージは保存しない)。
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: イメージのビルド(docs/detailed-design/devcontainer.md 2章)
+        run: docker build --file .devcontainer/Dockerfile --tag devcontainer-check .
+      - name: ツールの版の確認
+        run: |
+          docker run --rm --entrypoint sh devcontainer-check -c \
+            'terraform version && aws --version && gh --version && tflint --version && gitleaks version && actionlint --version && zizmor --version && claude --version'
+
   required:
     if: always()
-    needs: [repo-hygiene, ci-scripts-test, instructions-sync, id-format, doc-review-notice]
+    needs: [repo-hygiene, ci-scripts-test, instructions-sync, id-format, doc-review-notice, devcontainer-build]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

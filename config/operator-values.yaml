@@ -1,4 +1,85 @@
 # 運用者が決めた数値(要件定義書付録A)のうち、aws-infra-01 で使うものの一覧(CON-021。基本設計書 7.7.5)。
 # CI の operator-values(scripts/ci/check_operator_values.py)が、付録Aの表と、使う場所の値の両方と照合する。
 # 書き方は docs/detailed-design/cicd.md 12章による。数値は、使う場所のファイルを置く PR で、ここに加える。
-values: []
+values:
+  - key: budget_monthly_total_usd
+    value: 35
+    requirement: NFR-COST-001
+    appendix:
+      item: 月額予算(全体)
+      text: 35 USD
+    used_in:
+      - path: org/terraform.tfvars
+        variable: budget_monthly_total_usd
+  - key: budget_monthly_total_actual_thresholds
+    value: [50, 80, 100]
+    requirement: NFR-COST-001
+    appendix:
+      item: 月額予算(全体)
+      text: 実績50%・80%・100%
+    used_in:
+      - path: org/terraform.tfvars
+        variable: budget_monthly_total_actual_thresholds
+  - key: budget_monthly_total_forecast_thresholds
+    value: [100]
+    requirement: NFR-COST-001
+    appendix:
+      item: 月額予算(全体)
+      text: 予測100%
+    used_in:
+      - path: org/terraform.tfvars
+        variable: budget_monthly_total_forecast_thresholds
+  - key: budget_monthly_total_final_check_usd
+    value: 55
+    requirement: NFR-COST-001
+    appendix:
+      item: 月額予算(全体)
+      text: 最終確認の月は55 USD
+    used_in:
+      - path: org/terraform.tfvars
+        variable: budget_monthly_total_final_check_usd
+  - key: budget_daily_total_usd
+    value: 4
+    requirement: NFR-COST-001
+    appendix:
+      item: 日額予算(全体)
+      text: 4 USD/日
+    used_in:
+      - path: org/terraform.tfvars
+        variable: budget_daily_total_usd
+  - key: budget_daily_total_actual_thresholds
+    value: [100]
+    requirement: NFR-COST-001
+    appendix:
+      item: 日額予算(全体)
+      text: 実績100%
+    used_in:
+      - path: org/terraform.tfvars
+        variable: budget_daily_total_actual_thresholds
+  - key: budget_monthly_bedrock_usd
+    value: 15
+    requirement: NFR-COST-001
+    appendix:
+      item: 月額予算(Bedrockのみ)
+      text: 15 USD
+    used_in:
+      - path: org/terraform.tfvars
+        variable: budget_monthly_bedrock_usd
+  - key: budget_monthly_bedrock_actual_thresholds
+    value: [80, 100]
+    requirement: NFR-COST-001
+    appendix:
+      item: 月額予算(Bedrockのみ)
+      text: 実績80%・100%
+    used_in:
+      - path: org/terraform.tfvars
+        variable: budget_monthly_bedrock_actual_thresholds
+  - key: budget_action_threshold_percent
+    value: 100
+    requirement: NFR-COST-002
+    appendix:
+      item: 月額予算(Bedrockのみ)
+      text: 実績100%でBudget Actions
+    used_in:
+      - path: org/terraform.tfvars
+        variable: budget_action_threshold_percent

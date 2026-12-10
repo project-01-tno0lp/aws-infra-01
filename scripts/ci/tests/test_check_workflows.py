@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from check_workflows import check_workflow, load_allowlist
+from check_workflows import check_job_lists, check_workflow, load_allowlist
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PINNED = "actions/checkout@" + "0" * 40
@@ -21,8 +21,23 @@ jobs:
 """
 
 
-def rules(text, name="other.yml", allowlist=frozenset()):
-    return [f.rule for f in check_workflow(name, text, set(allowlist))]
+def rules(text, name="other.yml", allowlist=frozenset(), skippable=None, required_jobs=None):
+    kwargs = {}
+    if skippable is not None:
+        kwargs["skippable"] = skippable
+    if required_jobs is not None:
+        kwargs["required_jobs"] = required_jobs
+    return [f.rule for f in check_workflow(name, text, set(allowlist), **kwargs)]
+
+
+AGGREGATOR = (
+    "  required:\n    if: always()\n    needs: [build, notice]\n    runs-on: ubuntu-24.04\n"
+    "    timeout-minutes: 5\n    steps:\n      - run: echo ok\n"
+)
+NOTICE = (
+    "  notice:\n    if: github.event_name == 'pull_request'\n    runs-on: ubuntu-24.04\n"
+    "    timeout-minutes: 5\n    steps:\n      - run: echo ok\n"
+)
 
 
 class CheckWorkflowsTest(unittest.TestCase):
@@ -117,6 +132,101 @@ class CheckWorkflowsTest(unittest.TestCase):
         self.assertIn("WF012", rules(extra + aggregator, name="ci.yml"))
         self.assertIn("WF012", rules(BASE + aggregator.replace("    if: always()\n", ""), name="ci.yml"))
         self.assertIn("WF012", rules(BASE, name="ci.yml"))
+
+    def test_skippable_job_with_if_passes(self):
+        findings = rules(BASE + NOTICE + AGGREGATOR, name="ci.yml", skippable={("ci.yml", "notice")})
+        self.assertNotIn("WF013", findings)
+
+    def test_unlisted_job_with_if_fails(self):
+        self.assertIn("WF013", rules(BASE + NOTICE + AGGREGATOR, name="ci.yml", skippable=set()))
+        # 一覧はワークフロー名との組で見る(別のワークフローの同じ名前のジョブでは通らない)。
+        other = {("security-lint.yml", "notice")}
+        self.assertIn("WF013", rules(BASE + NOTICE + AGGREGATOR, name="ci.yml", skippable=other))
+        if_false = BASE.replace("    runs-on: ubuntu-24.04\n", "    if: false\n    runs-on: ubuntu-24.04\n", 1)
+        self.assertIn("WF013", rules(if_false + NOTICE + AGGREGATOR, name="ci.yml", skippable={("ci.yml", "notice")}))
+
+    def test_aggregator_if_is_not_wf013(self):
+        aggregator = AGGREGATOR.replace("needs: [build, notice]", "needs: [build]")
+        self.assertNotIn("WF013", rules(BASE + aggregator, name="ci.yml", skippable=set()))
+
+    def test_if_on_non_required_workflow_is_not_wf013(self):
+        self.assertNotIn("WF013", rules(BASE + NOTICE, name="other.yml", skippable=set()))
+
+    def test_stale_skippable_job_fails(self):
+        aggregator = AGGREGATOR.replace("needs: [build, notice]", "needs: [build]")
+        self.assertIn("WF013", rules(BASE + aggregator, name="ci.yml", skippable={("ci.yml", "notice")}))
+        self.assertIn("WF013", rules(BASE + aggregator, name="ci.yml", skippable={("ci.yml", "required")}))
+
+    def test_skippable_list_workflows(self):
+        both = {"ci.yml", "security-lint.yml"}
+        self.assertEqual(check_job_lists(both, {("ci.yml", "notice")}, set()), [])
+        missing = check_job_lists({"security-lint.yml"}, {("ci.yml", "notice")}, set())
+        self.assertEqual([f.rule for f in missing], ["WF013"])
+        not_required = check_job_lists({"ci.yml", "other.yml"}, {("other.yml", "notice")}, set())
+        self.assertEqual([f.rule for f in not_required], ["WF013"])
+
+    def test_required_list_workflows(self):
+        both = {"ci.yml", "security-lint.yml"}
+        self.assertEqual(check_job_lists(both, set(), {("ci.yml", "build")}), [])
+        missing = check_job_lists({"security-lint.yml"}, set(), {("ci.yml", "build")})
+        self.assertEqual([f.rule for f in missing], ["WF015"])
+        not_required = check_job_lists({"ci.yml", "other.yml"}, set(), {("other.yml", "build")})
+        self.assertEqual([f.rule for f in not_required], ["WF015"])
+
+    def test_repository_job_lists_pass(self):
+        names = {path.name for path in (REPO_ROOT / ".github" / "workflows").glob("*.yml")}
+        self.assertEqual([str(f) for f in check_job_lists(names)], [])
+
+    def test_step_if_fails(self):
+        step_if = BASE.replace("      - run: echo ok\n", "      - run: echo ok\n        if: false\n")
+        aggregator = AGGREGATOR.replace("needs: [build, notice]", "needs: [build]")
+        self.assertIn("WF014", rules(step_if + aggregator, name="ci.yml", skippable=set(), required_jobs=set()))
+        # 集約のジョブのステップも対象にする。
+        agg_step_if = aggregator.replace("      - run: echo ok\n", "      - if: false\n        run: echo ok\n")
+        self.assertIn("WF014", rules(BASE + agg_step_if, name="ci.yml", skippable=set(), required_jobs=set()))
+        # 必須でないワークフローは対象外。
+        self.assertNotIn("WF014", rules(step_if, name="other.yml"))
+
+    def test_continue_on_error_fails(self):
+        aggregator = AGGREGATOR.replace("needs: [build, notice]", "needs: [build]")
+        for value in ("true", "false"):
+            with self.subTest(value=value):
+                job_level = BASE.replace(
+                    "    timeout-minutes: 5\n", f"    timeout-minutes: 5\n    continue-on-error: {value}\n", 1
+                )
+                self.assertIn(
+                    "WF014", rules(job_level + aggregator, name="ci.yml", skippable=set(), required_jobs=set())
+                )
+                step_level = BASE.replace("      - run: echo ok\n", f"      - run: echo ok\n        continue-on-error: {value}\n")
+                self.assertIn(
+                    "WF014", rules(step_level + aggregator, name="ci.yml", skippable=set(), required_jobs=set())
+                )
+        self.assertNotIn("WF014", rules(BASE + aggregator, name="ci.yml", skippable=set(), required_jobs=set()))
+
+    def test_required_job_missing_fails(self):
+        aggregator = AGGREGATOR.replace("needs: [build, notice]", "needs: [build]")
+        present = rules(BASE + aggregator, name="ci.yml", skippable=set(), required_jobs={("ci.yml", "build")})
+        self.assertNotIn("WF015", present)
+        missing = {("ci.yml", "build"), ("ci.yml", "gitleaks")}
+        self.assertIn("WF015", rules(BASE + aggregator, name="ci.yml", skippable=set(), required_jobs=missing))
+        listed_aggregator = {("ci.yml", "build"), ("ci.yml", "required")}
+        self.assertIn("WF015", rules(BASE + aggregator, name="ci.yml", skippable=set(), required_jobs=listed_aggregator))
+        # 別のワークフローの一覧の行は対象外。
+        other = {("ci.yml", "build"), ("security-lint.yml", "gitleaks")}
+        self.assertNotIn("WF015", rules(BASE + aggregator, name="ci.yml", skippable=set(), required_jobs=other))
+
+    def test_unlisted_job_fails_wf015(self):
+        aggregator = AGGREGATOR.replace("needs: [build, notice]", "needs: [build]")
+        # 一覧に載せ忘れたジョブ(集約のジョブは除く)。
+        self.assertIn("WF015", rules(BASE + aggregator, name="ci.yml", skippable=set(), required_jobs=set()))
+        # 別のワークフローの同じ名前の行では通らない。
+        other = {("security-lint.yml", "build")}
+        self.assertIn("WF015", rules(BASE + aggregator, name="ci.yml", skippable=set(), required_jobs=other))
+        # 集約のジョブは載せなくてよい。
+        findings = check_workflow("ci.yml", BASE + aggregator, set(), skippable=set(), required_jobs={("ci.yml", "build")})
+        self.assertEqual([f.rule for f in findings if f.rule == "WF015"], [])
+        # 必須でないワークフローは対象外。
+        self.assertNotIn("WF015", rules(BASE, name="other.yml", required_jobs=set()))
 
     def test_repository_workflows_pass(self):
         allowlist = load_allowlist(REPO_ROOT / ".github" / "permissions-allowlist.yaml")

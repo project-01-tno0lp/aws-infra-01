@@ -1,6 +1,9 @@
 # 決定論的テスト(基本設計書 5.2.1・5.2.2)。集約のジョブ required を必須ステータスチェックにする。
 # 検査のジョブは、対象のファイルを入れる PR ごとに足していく(フェーズ1a でジョブ plan-pr を加える)。
-# 必須のワークフローなので、ワークフロー単位の paths は付けない。対象を絞るときはジョブ単位の if: を使う。
+# 必須のワークフローなので、ワークフロー単位の paths は付けない。対象を絞るときはジョブ単位の if: を使い、
+# そのジョブを scripts/ci/skippable_jobs.py に載せる(載せないと WF013 と required が失敗する)。
+# ジョブを加えるときは、同じファイルの必ずあるべきジョブの一覧にも載せる(WF015)。
+# ステップ単位の if: と continue-on-error は使わない(WF014)。
 name: ci
 
 on:
@@ -115,7 +118,7 @@ jobs:
         run: python3 scripts/ci/check_operator_values.py
 
   doc-review-notice:
-    # PR の説明の欄を見るため、PR のときだけ動かす(push ではスキップし、スキップは required を満たす)。
+    # PR の説明の欄を見るため、PR のときだけ動かす(push ではスキップする。スキップしてよいジョブとして scripts/ci/skippable_jobs.py に載せている)。
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -183,7 +186,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: すべてのジョブが成功またはスキップかを確かめる
+      - name: すべてのジョブが成功か、スキップしてよいジョブのスキップかを確かめる
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
-        run: python3 scripts/ci/check_needs.py
+        run: python3 scripts/ci/check_needs.py --workflow ci.yml

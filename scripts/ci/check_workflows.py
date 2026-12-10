@@ -18,11 +18,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from mini_yaml import UnsupportedYaml, loads  # noqa: E402
+from skippable_jobs import REQUIRED_JOBS, REQUIRED_WORKFLOWS, SKIPPABLE_JOBS  # noqa: E402
 
-# 必須ステータスチェックを出すワークフロー。ワークフロー単位の paths を付けると、
-# 対象外の PR でチェックが報告されずにマージが止まるため、付けない(5.2.1)。
-# 値は、そのワークフローの集約のジョブの ID。
-REQUIRED_WORKFLOWS = {"ci.yml": "required", "security-lint.yml": "security-required"}
+JobList = frozenset[tuple[str, str]] | set[tuple[str, str]]
 
 # workflow_run のワークフローで id-token: write を例外として認めるジョブ(NFR-SEC-014(4))。
 # phase-close が設定値の検査(config-check)を呼ぶジョブだけとする(8.3.2)。
@@ -99,7 +97,13 @@ def _secret_env_names(*env_maps: object) -> set[str]:
     return names
 
 
-def check_workflow(name: str, text: str, allowlist: set[tuple[str, str, str]]) -> list[Finding]:
+def check_workflow(
+    name: str,
+    text: str,
+    allowlist: set[tuple[str, str, str]],
+    skippable: JobList = SKIPPABLE_JOBS,
+    required_jobs: JobList = REQUIRED_JOBS,
+) -> list[Finding]:
     findings: list[Finding] = []
 
     def add(rule: str, message: str) -> None:
@@ -211,6 +215,64 @@ def check_workflow(name: str, text: str, allowlist: set[tuple[str, str, str]]) -
                 add("WF012", f"集約のジョブ {aggregator} の needs が、ほかのすべてのジョブと一致しない(5.2.1)")
             if str(jobs[aggregator].get("if", "")).strip() != "always()":
                 add("WF012", f"集約のジョブ {aggregator} に if: always() がない(5.2.1)")
+        # 集約のジョブは skipped を、一覧にあるジョブにだけ認める(check_needs.py)。
+        # if: を持つジョブを一覧と一致させ、PR で if: false を足して必須の検査を飛ばすことを防ぐ。
+        for job_id, job in jobs.items():
+            if job_id == aggregator or not isinstance(job, dict) or "if" not in job:
+                continue
+            if (name, job_id) not in skippable:
+                add("WF013", f"ジョブ {job_id} がジョブ単位の if: を持つが、スキップしてよいジョブの一覧にない(5.2.1)")
+        for listed_workflow, job_id in sorted(skippable):
+            if listed_workflow != name:
+                continue
+            if job_id == aggregator:
+                add("WF013", f"スキップしてよいジョブの一覧に、集約のジョブ {job_id} がある")
+            elif job_id not in jobs:
+                add("WF013", f"スキップしてよいジョブの一覧にあるジョブ {job_id} が、ワークフローにない")
+        # 集約の判定を素通りさせる書き方(ステップのスキップ、失敗の無視)を、うっかりした誤りとして見つける。
+        # 集約のジョブのステップも対象にする。
+        for job_id, job in jobs.items():
+            if not isinstance(job, dict):
+                continue
+            if "continue-on-error" in job:
+                add("WF014", f"ジョブ {job_id} に continue-on-error がある(5.2.1)")
+            for index, step in enumerate(job.get("steps") or [], start=1):
+                if not isinstance(step, dict):
+                    continue
+                label = f"ジョブ {job_id} のステップ {step.get('name') or index}"
+                if "if" in step:
+                    add("WF014", f"{label} にステップ単位の if: がある(5.2.1)")
+                if "continue-on-error" in step:
+                    add("WF014", f"{label} に continue-on-error がある(5.2.1)")
+        for listed_workflow, job_id in sorted(required_jobs):
+            if listed_workflow != name:
+                continue
+            if job_id == aggregator:
+                add("WF015", f"必ずあるべきジョブの一覧に、集約のジョブ {job_id} がある")
+            elif job_id not in jobs:
+                add("WF015", f"必ずあるべきジョブ {job_id} が、ワークフローにない(5.2.1)")
+        # ジョブを足したときに一覧へ載せ忘れることを見つけるため、一覧とジョブがちょうど一致することを確かめる。
+        for job_id in jobs:
+            if job_id != aggregator and (name, job_id) not in required_jobs:
+                add("WF015", f"ジョブ {job_id} が、必ずあるべきジョブの一覧にない(5.2.1)")
+    return findings
+
+
+def check_job_lists(
+    workflow_names: set[str],
+    skippable: JobList = SKIPPABLE_JOBS,
+    required_jobs: JobList = REQUIRED_JOBS,
+) -> list[Finding]:
+    """一覧のうち、必須のワークフローでないもの・存在しないワークフローを指すものを返す(WF013・WF015)。"""
+    findings = []
+    for rule, entries in (("WF013", skippable), ("WF015", required_jobs)):
+        for listed_workflow, job_id in sorted(entries):
+            if listed_workflow not in REQUIRED_WORKFLOWS:
+                findings.append(
+                    Finding("skippable_jobs.py", rule, f"{listed_workflow} の {job_id} は必須のワークフローのジョブでない")
+                )
+            elif listed_workflow not in workflow_names:
+                findings.append(Finding("skippable_jobs.py", rule, f"{listed_workflow} の {job_id} のワークフローがない"))
     return findings
 
 
@@ -228,6 +290,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     for path in files:
         findings.extend(check_workflow(path.name, path.read_text(encoding="utf-8"), allowlist))
+    findings.extend(check_job_lists({path.name for path in files}))
     for finding in findings:
         print(finding)
     print(f"checked {len(files)} workflow(s), {len(findings)} finding(s)")

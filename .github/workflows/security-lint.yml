@@ -104,7 +104,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: すべてのジョブが成功またはスキップかを確かめる
+      - name: すべてのジョブが成功か、スキップしてよいジョブのスキップかを確かめる
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
-        run: python3 scripts/ci/check_needs.py
+        run: python3 scripts/ci/check_needs.py --workflow security-lint.yml

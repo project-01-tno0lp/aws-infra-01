@@ -9,7 +9,7 @@
 | 管理する(Terraform) | 管理しない |
 |---|---|
 | ガードレールの SCP 4つ(`project-01-shared-scp-region-limit`・`-protect-trail`・`-deny-leave-org`・`-protect-bootstrap`)と、メンバーアカウントへの付け先 | 組織そのもの、メンバーアカウント、IAM Identity Center のユーザー・許可セット(運用者の決定。組織はデータソースで読むだけ。メンバーアカウントのIDと運用者の許可セット名は変数で受け取る) |
-| Budget Action で付ける SCP `project-01-shared-scp-deny-bedrock`(Terraform では付けない) | AWS が作った SCP `DenyLeaveAndCloseAccount`(ADR-0036。7章) |
+| Budget Action で付ける SCP `project-01-shared-scp-deny-bedrock`(`bedrock:InvokeModel*`・`bedrock:ApplyGuardrail` を拒否する。Terraform では付けない) | AWS が作った SCP `DenyLeaveAndCloseAccount`(ADR-0036。7章) |
 | 予算 `project-01-shared-budget-monthly-total`・`project-01-shared-budget-daily-total` | 予算 `project-01-shared-budget-monthly-bedrock`(AWS CLI で作る。4章) |
 | 予算の通知用のトピック `project-01-shared-sns-budget-alerts` とメールの購読 | CloudTrail の信頼されたアクセスの有効化(運用者が手で行う。2.3) |
 | Budget Action と、その実行ロール `project-01-shared-role-budget-action` | |
@@ -226,3 +226,13 @@ aws organizations attach-policy --policy-id <deny-bedrock の SCP の ID> --targ
 aws organizations detach-policy --policy-id <deny-bedrock の SCP の ID> --target-id <メンバーアカウントID> --profile <管理アカウントのプロファイル>
 ```
 Terraform はこの付け先を管理しないため、付けている間に apply しても外れない。確かめた後は必ず外す。
+
+## 10. 破棄の防止(`prevent_destroy`)と、外すときの手順
+ガードレールの SCP 4つ(`region-limit`・`protect-trail`・`deny-leave-org`・`protect-bootstrap`)、そのメンバーアカウントへの付け先4つ、Terraform で作る予算2つ(`monthly-total`・`daily-total`)には、`prevent_destroy = true` を付けている(運用者の決定。2026-12-11)。誤った destroy や置き換えで、ガードレールや予算の通知が気付かれないまま止まることを防ぐためである。deny-bedrock の SCP には付けていない。
+
+- plan がこれらの破棄や置き換えを含むと、`Instance cannot be destroyed` のエラーで止まる。このエラーが出たら apply せず、作業を止めて Claude Code の側に伝える。
+- 外すとき(名前の変更、SCP の組み替え、片付け)は、次の順に行う。コードを手元だけで書き換えて apply しない。
+  1. Claude Code の側が、対象の `prevent_destroy = true` の行を消す(または対象を変える)PR を作る。PR の説明に、どのリソースの守りを外すか、なぜかを書く。
+  2. 運用者が PR を確かめ、承認してマージする。
+  3. 運用者の PC で main を取り込み、plan で、破棄・置き換えされるものが PR の説明のとおりであることを確かめてから apply する。
+  4. 守りを戻す必要があれば、`prevent_destroy = true` を戻す PR を、同じ手順で出す。

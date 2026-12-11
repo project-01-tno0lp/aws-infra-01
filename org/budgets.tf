@@ -18,6 +18,11 @@ resource "aws_budgets_budget" "monthly_total" {
   time_unit    = "MONTHLY"
   metrics      = local.budget_metrics
 
+  lifecycle {
+    # 誤った destroy・置き換えで予算の通知が止まらないようにする。外すときは、先にこの行を消す PR を出す(org/README.md 10章)
+    prevent_destroy = true
+  }
+
   # メンバーアカウントだけを数え、ドメインの登録・更新料のサービスを除く(ADR-0050)
   filter_expression {
     dynamic "dimensions" {
@@ -84,6 +89,11 @@ resource "aws_budgets_budget" "daily_total" {
   limit_unit   = "USD"
   time_unit    = "DAILY"
   metrics      = local.budget_metrics
+
+  lifecycle {
+    # 誤った destroy・置き換えで予算の通知が止まらないようにする。外すときは、先にこの行を消す PR を出す(org/README.md 10章)
+    prevent_destroy = true
+  }
 
   filter_expression {
     dimensions {

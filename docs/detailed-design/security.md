@@ -38,6 +38,13 @@
 - state(CON-022):最初の apply は state をローカルに置く。`versions.tf` の backend は S3 のため、コミットしない上書きのファイル `backend_override.tf`(`*_override.tf` は `.gitignore` 済み)で `backend "local" {}` に置き換える。`bootstrap/` の apply の後、上書きのファイルを消し、`terraform init -migrate-state -backend-config=backend.hcl` で移す(基本設計書 5.5.1)。コミットするコードは最初から最終の形(S3 と `use_lockfile`)にしておき、移行のための PR を要らなくするためである。
 - backend の読み書きは、メンバーアカウントの運用者のプロファイル(`backend.hcl` の `profile`)で行い、provider は管理アカウントのプロファイル(`AWS_PROFILE`)で動かす(基本設計書 5.5.1)。
 
+### 2.1 破棄の防止(`prevent_destroy`)
+- 【決定】ガードレールの SCP 4つ((i)〜(iv))、そのメンバーアカウントへの付け先4つ、Terraform で作る予算2つに、`lifecycle { prevent_destroy = true }` を付ける(運用者の決定。2026-12-11)。
+- 理由:これらが誤った destroy や置き換え(名前の変更等)で消えると、ガードレールや予算の通知が、気付かれないまま止まる。plan に破棄が出た時点で、Terraform がエラーで止まるようにする。付け先も対象にするのは、SCP が残っていても付け先が外れると効かないためである。
+- deny-bedrock の SCP には付けない(運用者の決定。2026-12-11)。Budget Action・組織の証跡・予算の通知用のトピックにも付けていない。これらの破棄が plan に出たら apply しない(`org/README.md` 3章・5.2)。
+- 外すとき(名前の変更、組み替え、片付け):先に、対象の `prevent_destroy = true` の行を消す PR を出し、運用者の承認とマージの後に、運用者の PC で plan を確かめてから apply する(`org/README.md` 10章)。コードを手元だけで書き換えて apply しない。
+- `terraform test` の後片付けの破棄は、`prevent_destroy` があっても止まらないことを確かめた(Terraform 1.17.2。モックのプロバイダー。2026-12-11)。
+
 ## 3. SCP(NFR-SEC-011、基本設計書 5.5.3)
 
 ### 3.1 分け方と付け先
@@ -94,7 +101,7 @@
 | `ProtectBootstrapPolicies` | `policy/*project-01-shared-policy-app-boundary`、`policy/*project-01-shared-policy-deny-data-read` | 版の作成・削除・既定の版の変更、タグの付け外し、ポリシーの削除 |
 | `ProtectGitHubOidcProvider` | `oidc-provider/token.actions.githubusercontent.com` | クライアントIDの追加・削除、拇印の変更、タグの付け外し、削除 |
 | `ProtectEnvLockTable` | `table/project-01-shared-ddb-envlock` | テーブル・TTL・継続的バックアップ・Contributor Insights・レプリカの自動スケーリング・Kinesis のストリーミングの送信先(有効化と無効化)・リソースポリシーの変更、タグの付け外し、削除(項目の読み書きは拒否しない。5.4.4) |
-| `ProtectChangeNotifyTopic` | `project-01-shared-sns-change-notify` と、その購読(`project-01-shared-sns-change-notify:*`) | 属性・権限・データ保護ポリシーの変更、購読の追加・解除・購読の属性の変更、タグの付け外し、削除(通知の発行 `sns:Publish` は拒否しない) |
+| `ProtectChangeNotifyTopic` | `project-01-shared-sns-change-notify` と、その購読(`project-01-shared-sns-change-notify:*`) | 属性・権限・データ保護ポリシーの変更、購読の追加・解除・購読の属性の変更、タグの付け外し、削除(通知の発行 `sns:Publish` は拒否しない。購読の解除の限界は下の注) |
 | `ProtectBootstrapBuckets` | 変数 `bootstrap_bucket_names` の4つのバケット | `s3:PutBucket*`・`s3:DeleteBucket*`(ポリシー・バージョニング・パブリックアクセスブロック・所有者の強制等の設定と削除)、暗号化・ライフサイクル・レプリケーション・インベントリ・分析・メトリクス・転送の高速化・Intelligent-Tiering の設定(オブジェクトの読み書きは拒否しない) |
 | `ProtectOperatorPrefixList` | 変数 `operator_prefix_list_id` のプレフィックスリスト | 基本設計書 5.4.4 の4つ(`ec2:CreateManagedPrefixList`・`ModifyManagedPrefixList`・`DeleteManagedPrefixList`・`RestoreManagedPrefixListVersion`) |
 
@@ -114,9 +121,11 @@
   - ロールの作成(`iam:CreateRole`)などの作成の操作(5.4.4 が挙げるプレフィックスリストの作成を除く):5.4.4 の一覧にない。作った後の変更と削除を拒否するため、既にあるものは守られる。
   - 証跡の保存用バケットのログ(オブジェクト)の削除:運用者の判断に回した(10章)。
 - 管理外の変更の通知用のトピックの購読の解除(`sns:Unsubscribe`)と購読の属性の変更(`sns:SetSubscriptionAttributes`)は、上のサービス認可リファレンスの写しでは、リソースの種類が書かれていない(リソースで絞れない操作の可能性がある)。その場合、購読の ARN を `Resource` にした拒否は当たらない(9章)。
+- **限界(購読の解除)**:SCP の拒否(`sns:Unsubscribe` 等)は残し、効くかを否定テスト 0-11 で確かめる。ただし、メールの購読は、通知のメールにある「配信停止」のリンクからも解除できる。このリンクからの解除は AWS の認証を経ないため、SCP では止められない。メールを読める者(運用者のメールボックス)は解除できることになる。
 
 ### 3.5 Budget Action で付ける SCP
-- `project-01-shared-scp-deny-bedrock`:`bedrock:InvokeModel`・`bedrock:InvokeModelWithResponseStream`・`bedrock:ApplyGuardrail` を、すべてのリソースについて拒否する(基本設計書 4.1.3 の3つ。Converse API・ConverseStream API もこれらの権限で判定される)。
+- `project-01-shared-scp-deny-bedrock`:`bedrock:InvokeModel*` と `bedrock:ApplyGuardrail` を、すべてのリソースについて拒否する。Converse API・ConverseStream API も、`InvokeModel*` に当たる権限で判定される。
+- **基本設計書 4.1.3 との違い**:4.1.3 は `bedrock:InvokeModel`・`bedrock:InvokeModelWithResponseStream`・`bedrock:ApplyGuardrail` の3つを挙げている。実装では、前の2つを `bedrock:InvokeModel*` にした(要件定義書 NFR-COST-002 の書き方)。将来の呼び出し方(たとえば双方向のストリーム)も、予算の超過のときに止めるためである(運用者の決定。2026-12-11)。基本設計書の直しは Issue #10(v1.3)に記録する。
 - Terraform では付け先を作らない。付け先を Terraform で管理すると、Budget Action の付け外しと食い違い、apply のたびに外れたり付いたりするためである。
 
 ## 4. 予算と通知(NFR-COST-001、基本設計書 4.1.2)
@@ -169,7 +178,7 @@
 
 | 変数 | 既定 | 置き場所 | 内容 |
 |---|---|---|---|
-| `management_account_id`・`member_account_id` | なし | `org.local.tfvars` | 12桁の数字。2つが同じなら変数の検査で止める |
+| `management_account_id`・`member_account_id` | なし(`sensitive`) | `org.local.tfvars` | 12桁の数字。2つが同じなら変数の検査で止める。plan の表示やエラーに値を出さないよう `sensitive` にする(運用者の決定。2026-12-11) |
 | `operator_permission_set_name` | なし | `org.local.tfvars` | (iv) の例外。英数字と `+=,.@-` の1〜32文字(`*` と `_` は使えない。`_` を認めると、`<名前>_` で始まる別の許可セットに例外が広がるため) |
 | `scp_other_attachments_on_member` | `2` | 既定のまま | メンバーアカウントに直接付く、ガードレール以外の SCP の数(数の上限の事前条件に使う) |
 | `budget_alert_email` | なし(`sensitive`) | `org.local.tfvars` | 予算の通知のメールアドレス |
@@ -215,7 +224,7 @@
 | TC-NFR-COST-001-06 | `tc_nfr_cost_001_06_budget_amounts_positive` | 予算の金額と Budget Action のしきい値が0以下なら止まる |
 | TC-NFR-COST-001-07 | `tc_nfr_cost_001_07_budget_thresholds_not_empty` | しきい値の一覧が空なら止まる |
 | TC-NFR-COST-001-08 | `tc_nfr_cost_001_08_budget_thresholds_positive` | しきい値に0以下の値があれば止まる |
-| TC-NFR-COST-002-01 | `tc_nfr_cost_002_01_deny_bedrock_scp` | deny-bedrock の3つの操作と、Terraform で付けないこと |
+| TC-NFR-COST-002-01 | `tc_nfr_cost_002_01_deny_bedrock_scp` | deny-bedrock の操作(`bedrock:InvokeModel*`・`bedrock:ApplyGuardrail`)と、Terraform で付けないこと |
 | TC-NFR-COST-002-02 | `tc_nfr_cost_002_02_budget_action_role_scope` | 実行ロールの信頼(`aws:SourceAccount`・`aws:SourceArn`)と、権限が SCP の付け外しで対象が2つだけ |
 | TC-NFR-COST-002-03 | `tc_nfr_cost_002_03_budget_action_disabled_by_default` | 既定で Budget Action とデータソースを作らない |
 | TC-NFR-COST-002-04 | `tc_nfr_cost_002_04_budget_action_enabled` | 種類・承認・しきい値・SCP・対象・実行ロール・通知 |
@@ -255,21 +264,25 @@
 | SCP で `NotResource` を使えるか(第3の文) | 手順8b の apply と否定テスト 0-11 |
 | `sns:Unsubscribe`・`sns:SetSubscriptionAttributes` を、購読の ARN の `Resource` で拒否できるか(サービス認可リファレンスの写しにリソースの種類がない) | 否定テスト 0-11(IAM のポリシーシミュレーター) |
 
-## 10. 運用者の判断待ち
-点検で挙がったが、運用者の判断に回したもの。決まったら本書と `org/` を直す。
+## 10. 運用者の判断の結果
+点検で挙がり、運用者の判断に回したものと、その結果(2026-12-11)。
 
-| 事項 | 今の実装 |
-|---|---|
-| (iv) の例外のパターンを、`sso.amazonaws.com/` の後の階層がある形とない形の2つにするか | 基本設計書 5.5.3 の1つの形だけ。最初の apply の前に運用者が確かめる(`org/README.md` 2.3 の4) |
-| deny-bedrock の操作を `bedrock:InvokeModel*`(要件定義書 NFR-COST-002 の書き方)にするか | 基本設計書 4.1.3 の3つを明示 |
-| 予算の `cost_types`(含める費用の種類)を指定するか | 指定しない(AWS の既定) |
-| `prevent_destroy` を SCP・予算・Budget Action・証跡に付けるか | 付けない。plan で破棄が出たら apply しない(`org/README.md` 3章・5.2) |
-| 証跡の保存用バケットのログ(オブジェクト)の削除を、SCP (iv) で拒否するか | 拒否しない(バケットの設定と削除だけ) |
-| アカウントID の変数を `sensitive` にするか | `sensitive` にしない(メールアドレスだけ `sensitive`) |
-| CLI で作る Bedrock の予算のタグを `ManagedBy=manual` にすること(基本設計書 5.10.3 の表にない) | `manual` とする |
+| 事項 | 結果 | 実装 |
+|---|---|---|
+| (iv) の例外のパターン | 今のまま(基本設計書 5.5.3 の1つの形)で承認。運用者が、運用者の許可セットのロールのパスにリージョンの段があることと、許可セット名に `_` がないことを確かめた | 変更なし。手順は `org/README.md` 2.3 の4 |
+| deny-bedrock の操作 | `bedrock:InvokeModel*` と `bedrock:ApplyGuardrail` にする | 3.5 |
+| `prevent_destroy` | ガードレールの SCP 4つ、その付け先、Terraform で作る予算2つに付ける。deny-bedrock には付けない | 2.1 |
+| アカウントID の変数の `sensitive` | 付ける | 7章 |
+| lock ファイルの darwin_arm64 のハッシュ | 承認 | 2章 |
+| CLI で作る Bedrock の予算のタグ `ManagedBy=manual`(基本設計書 5.10.3 の表にない) | 承認 | 4.1 |
+| Dependabot の terraform のメジャーバージョン | 承認(ADR-0046 の直しは別に行う) | — |
+| ADR-0050(ドメインの登録料の除外) | 採用 | 4.1 |
+| 証跡の保存用バケットのログ(オブジェクト)の削除を、SCP (iv) で拒否するか | 未決 | 拒否しない(バケットの設定と削除だけ) |
+| 予算の費用の種類(クレジットと返金を含めない) | 運用者は、3つの予算すべてで含めないと決めた(理由:クレジットで費用が相殺されて実績が小さく出ると、通知と Budget Action が届かないため) | **未実装**。AWS プロバイダー 6.74.0 では、`cost_types` と `metrics` を同時に指定できず(validate のエラー "conflicts with")、`filter_expression` を使う予算には `metrics` が要る。月額予算(全体)はサービスの除外(ADR-0050)のために `filter_expression` が要る。実現の方法を運用者に確かめている |
 
 ## 変更履歴
 
 | フェーズ | 日付 | 変更内容 | 対応 PR |
 |---|---|---|---|
 | 0 | 2026-12-10 | 初版。`org/`(SCP の分け方と付け先、予算と通知、Budget Action と実行ロール、組織の証跡、変数、テスト)を書いた。点検の指摘を受けて、正本との違い(1.1)、(iv) の操作の追加と範囲の理由(3.4)、変数の検査、トピックの TLS 以外の拒否、実行ロールの `aws:SourceArn`、未確認の事項(9章)と運用者の判断待ち(10章)を加えた | #21 |
+| 0 | 2026-12-11 | 運用者の判断(2026-12-11)を反映した。deny-bedrock を `bedrock:InvokeModel*` にした(3.5。基本設計書 4.1.3 との違い)。`prevent_destroy` を加えた(2.1)。アカウントID の変数を `sensitive` にした(7章)。購読の解除の限界を書いた(3.4)。10章を判断の結果に置き換えた。予算の費用の種類は、provider の制約で未実装とした(10章) | #21 |

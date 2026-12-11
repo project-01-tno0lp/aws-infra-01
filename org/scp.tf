@@ -220,9 +220,10 @@ locals {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid      = "DenyBedrockInvocation"
-        Effect   = "Deny"
-        Action   = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream", "bedrock:ApplyGuardrail"]
+        Sid    = "DenyBedrockInvocation"
+        Effect = "Deny"
+        # InvokeModel* は、ストリーミングに加えて、将来の呼び出し方(双方向のストリーム等)も止める(運用者の決定。2026-12-11)
+        Action   = ["bedrock:InvokeModel*", "bedrock:ApplyGuardrail"]
         Resource = "*"
       },
     ]
@@ -238,6 +239,9 @@ resource "aws_organizations_policy" "guardrail" {
   content     = each.value.content
 
   lifecycle {
+    # 誤った destroy・置き換えでガードレールが外れないようにする。外すときは、先にこの行を消す PR を出す(org/README.md 10章)
+    prevent_destroy = true
+
     precondition {
       condition     = length(each.value.content) <= local.scp_max_characters
       error_message = "SCP の文字数が上限(10,240文字)を超える。"
@@ -252,6 +256,9 @@ resource "aws_organizations_policy_attachment" "guardrail" {
   target_id = var.member_account_id
 
   lifecycle {
+    # 付け先が外れると、SCP があってもガードレールが効かない。外すときは、先にこの行を消す PR を出す(org/README.md 10章)
+    prevent_destroy = true
+
     precondition {
       condition     = length(local.guardrail_scps) + var.scp_other_attachments_on_member <= local.scp_max_per_target
       error_message = "メンバーアカウントに直接付く SCP の数が上限(10個)を超える。"

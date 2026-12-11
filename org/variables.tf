@@ -8,6 +8,8 @@
 variable "management_account_id" {
   description = "管理アカウントのアカウントID。provider の allowed_account_ids に使う。"
   type        = string
+  # plan の表示やエラーに値を出さない(運用者の決定。2026-12-11)
+  sensitive = true
 
   validation {
     condition     = can(regex("^[0-9]{12}$", var.management_account_id))
@@ -18,6 +20,8 @@ variable "management_account_id" {
 variable "member_account_id" {
   description = "メンバーアカウント(project-01-workload)のアカウントID。SCP の付け先、予算の絞り込み、Budget Action の対象に使う。"
   type        = string
+  # plan の表示やエラーに値を出さない(運用者の決定。2026-12-11)
+  sensitive = true
 
   validation {
     condition     = can(regex("^[0-9]{12}$", var.member_account_id))

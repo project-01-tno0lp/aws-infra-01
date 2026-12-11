@@ -29,10 +29,10 @@ run "tc_nfr_cost_002_01_deny_bedrock_scp" {
       jsondecode(aws_organizations_policy.deny_bedrock.content).Statement[0].Effect == "Deny" &&
       jsondecode(aws_organizations_policy.deny_bedrock.content).Statement[0].Resource == "*" &&
       jsondecode(aws_organizations_policy.deny_bedrock.content).Statement[0].Action == [
-        "bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream", "bedrock:ApplyGuardrail",
+        "bedrock:InvokeModel*", "bedrock:ApplyGuardrail",
       ]
     )
-    error_message = "deny-bedrock は、InvokeModel・InvokeModelWithResponseStream・ApplyGuardrail を拒否する。"
+    error_message = "deny-bedrock は、InvokeModel*(ストリーミングと将来の呼び出し方を含む)と ApplyGuardrail を拒否する。"
   }
 
   assert {

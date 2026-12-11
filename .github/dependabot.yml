@@ -1,7 +1,6 @@
 # Dependabot の設定(NFR-SEC-013(4))。週1回、エコシステムごとに1つの PR にまとめ、公開から7日たった版だけを使う。
 # Terraform のプロバイダーは、.tf と .terraform.lock.hcl のあるルートモジュールだけを directories に載せる(対象のない場所は Dependabot が失敗を報告する。docs/detailed-design/cicd.md 9.6)。
-# ベースイメージと Python の検査ツールのメジャーバージョンは運用者が決めて上げるため、docker と pip では提案させない(ADR-0046)。
-# terraform でも提案させない形にしているが、この扱いは運用者の判断待ち(org/ の本体の PR)。
+# ベースイメージ・Python の検査ツール・Terraform のプロバイダーのメジャーバージョンは運用者が決めて上げるため、docker・pip・terraform では提案させない(ADR-0046)。
 version: 2
 updates:
   - package-ecosystem: github-actions

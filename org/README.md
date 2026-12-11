@@ -1,6 +1,6 @@
 # org/(管理アカウントの構成)
 
-管理アカウントの SCP・予算・Budget Action・予算の通知用のトピック・組織の証跡を管理するルートモジュールである(要件定義書 FR-INFRA-001、基本設計書 5.5)。運用者が自分の PC から plan・apply する。CI は `org/` を plan・apply しない(`terraform-check` の検査だけを行う)。設計は `docs/detailed-design/security.md` の「`org/`」の章による。
+管理アカウントの SCP・予算・Budget Action・予算の通知用のトピック・組織の証跡を管理するルートモジュールである(要件定義書 FR-INFRA-001、基本設計書 5.5)。運用者が自分の PC から plan・apply する。CI は `org/` を plan・apply しない(`terraform-check` の検査だけを行う)。設計は `docs/detailed-design/security.md`(1章「`org/` の方針」から10章まで)による。
 
 このファイルにアカウント固有の値(アカウントID・ARN・メールアドレス・バケット名・組織ID)を書かない。手順の中では `<管理アカウントID>` のような置き換え用の表記にする。plan の全文・出力の値・state の中身を PR・Issue に貼らない(共通安全ルール S2)。
 
@@ -78,9 +78,9 @@ state 用バケットはまだないため、最初は state をローカルに�
    確かめること:
    - 作られるもの:SCP 5つ(ガードレール4つと deny-bedrock)、メンバーアカウントへの付け先4つ、予算2つ、トピックとそのポリシーとメールの購読、実行ロールとそのポリシー。組織の証跡と Budget Action は作られない。
    - `region-limit` の文が2つ(第3の文 `DenyBedrockInvokeOtherModels` がない)。手順8bまで付けない(基本設計書 5.5.1)。
-   - `protect-bootstrap` に、バケットとプレフィックスリストの文がない(6章で加える)。
-   - 予算の金額(35・4 USD)、しきい値、絞り込み(メンバーアカウントだけ。月額予算(全体)は `Amazon Registrar` を除外)。
-   - 消されるもの・置き換えられるものがない。
+   - `protect-bootstrap` の文が、固定の5つ(`ProtectBootstrapRoles`・`ProtectBootstrapPolicies`・`ProtectGitHubOidcProvider`・`ProtectEnvLockTable`・`ProtectChangeNotifyTopic`)だけである。バケットとプレフィックスリストの文、証跡のログの削除を拒否する文 `DenyTrailLogDeletion` がない(5.2 で加える)。
+   - 予算の金額(35・4 USD)、しきい値、絞り込み(メンバーアカウントだけ。2つとも料金の種類 `RECORD_TYPE` の `Credit`・`Refund` を除外。月額予算(全体)は、あわせて `Amazon Registrar` を除外)。
+   - 消されるもの・置き換えられるものがない(`prevent_destroy` を付けていない対象の扱いは10章)。
 
    この一覧と食い違うときは、apply せず、作業を止めて Claude Code の側に伝える。
 4. apply する。
@@ -88,6 +88,7 @@ state 用バケットはまだないため、最初は state をローカルに�
    terraform apply tfplan
    ```
 5. 届いたメールで、予算の通知用のトピックの購読を承認する。
+6. 管理アカウントの予算の画面(AWS Billing and Cost Management の「予算」)で、`project-01-shared-budget-monthly-total` と `project-01-shared-budget-daily-total` を開き、絞り込みの除外に、料金の種類の `Credit` と `Refund` が出ていることを確かめる(月額予算(全体)は、`Amazon Registrar` の除外も出ていること)。出ていないときは、作業を止めて Claude Code の側に伝える(クレジットで費用が相殺されると、実績が小さく出て通知が届かないため)。
 
 ## 4. Bedrock の予算を AWS CLI で作る
 
@@ -108,10 +109,14 @@ Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(�
      "BudgetType": "COST",
      "Metrics": ["UnblendedCost"],
      "FilterExpression": {
-       "ProductAttributes": { "Key": "provider", "Values": ["Anthropic"], "MatchOptions": ["EQUALS"] }
+       "And": [
+         { "ProductAttributes": { "Key": "provider", "Values": ["Anthropic"], "MatchOptions": ["EQUALS"] } },
+         { "Not": { "Dimensions": { "Key": "RECORD_TYPE", "Values": ["Credit", "Refund"] } } }
+       ]
      }
    }
    ```
+   料金の種類 `RECORD_TYPE` の `Credit`・`Refund` の除外は、Terraform で作る2つの予算と同じである(`org/budgets.tf` の `budget_excluded_record_types`)。`CostTypes` は使わない(`FilterExpression` と `Metrics` の組と同時に使えないため)。
 
    `bedrock-notifications.json`
    ```json
@@ -144,13 +149,17 @@ Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(�
    | `BudgetLimit` | 金額 15(`15.0` 等の表記でよい)、単位 `USD` |
    | `TimeUnit`・`BudgetType` | `MONTHLY`・`COST` |
    | `Metrics` | `["UnblendedCost"]` |
-   | `FilterExpression.ProductAttributes` | `Key` が `provider`、`Values` が `["Anthropic"]`、`MatchOptions` が `["EQUALS"]`。ほかの絞り込みがない |
+   | `FilterExpression` | `And` の中に次の2つだけがある。ほかの絞り込みがない |
+   | `FilterExpression.And` の1つ目 | `ProductAttributes` の `Key` が `provider`、`Values` が `["Anthropic"]`、`MatchOptions` が `["EQUALS"]` |
+   | `FilterExpression.And` の2つ目 | `Not` の `Dimensions` の `Key` が `RECORD_TYPE`、`Values` が `["Credit", "Refund"]` |
+   | 予算の画面 | 管理アカウントの予算の画面で、この予算の絞り込みの除外に、料金の種類の `Credit` と `Refund` が出ている |
    | 通知 | 2件。どちらも `ACTUAL`・`GREATER_THAN`・`PERCENTAGE` で、しきい値が 80 と 100 |
    | 通知先 | 各通知に、予算の通知用のトピック(1の ARN)の `SNS` の購読者が1つだけ(しきい値 100 も、`Threshold=100` にして同じく確かめる) |
 
    違うときは、予算を消して(`aws budgets delete-budget --account-id <管理アカウントID> --budget-name project-01-shared-budget-monthly-bedrock --profile <管理アカウントのプロファイル>`)、2から作り直す。
 5. 作業用のディレクトリの2つのファイルを消す。
 
+- CLI が `FilterExpression` の `And` の中に `ProductAttributes` と `Not` の `Dimensions` を並べた形を受け付けない場合は、作業を止めて Claude Code の側に伝える(クレジットと返金を除く別の方法を決める)。`RECORD_TYPE` の除外を外して作らない。
 - CLI が `FilterExpression` の `ProductAttributes` を受け付けない場合、または 5.2 で Budget Action を作れない場合は、作業を止める。基本設計書 4.2.1 の代わりの方式(モデルごとのサービス名の列挙)に切り替えるかを決め、ADR-0035 に記録する。
 - 費用がこの予算の実績に計上されるか(基本設計書 4.2.1 の確認3)は、各モデルを一度呼び出した翌日以降に、Cost Explorer と照らして確かめる。
 
@@ -177,9 +186,9 @@ Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(�
 5. 移した後、`org/` に残ったローカルの `terraform.tfstate` と `terraform.tfstate.backup` を消す(`.gitignore` 済みだが、残さない)。
 
 ### 5.2 組織の証跡・bootstrap/ の保護・Budget Action を加える再 apply
-`bootstrap/` の apply の後で、4章の Bedrock の予算を作った後に行う。
+`bootstrap/` の apply の後で、4章の Bedrock の予算を作った後に行う(まだなら、Budget Action を除いて行ってよい)。
 
-- バケット名とプレフィックスリストの ID を渡す再 apply は、基本設計書 5.5.1 の手順7(GitHub の Secrets の登録)より前に行う。Secrets を登録すると CI の Role が動き始めるため、それより前に、これらのリソースを SCP (iv) で守っておく。Bedrock の予算(4章)がまだなら、Budget Action だけを後の再 apply に回してよい(`create_bedrock_budget_action` を `false` のままにする)。
+- バケット名とプレフィックスリストの ID を渡す再 apply は、基本設計書 5.5.1 の手順7(GitHub の Secrets の登録)より前に行う。Secrets を登録すると CI の Role が動き始めるため、それより前に、これらのリソースを SCP (iv) で守っておく。Bedrock の予算(4章)がまだなら、Budget Action だけを後の再 apply に回す(`create_bedrock_budget_action` を `false` のままにし、4章の後に `true` にして、もう一度この節の2・3を行う)。
 
 1. `org.local.tfvars` の次の行の `#` を外し、値を入れる(`example.local.tfvars.example` のとおり)。
    - 組織の証跡:`create_organization_trail = true`、`organization_trail_bucket_name`(`bootstrap/` が作った証跡の保存用バケット)。
@@ -192,8 +201,8 @@ Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(�
    - Bedrock の予算(4章)が金額・しきい値・通知先のとおりでないと、ここで失敗する(データソースの事後条件)。失敗したら、4章の予算を直す。
    - 組織の証跡は、すべてのリージョンの、組織の証跡として作られる。
    - Budget Action は、種類が SCP の付与、承認が自動、しきい値が実績100%、対象がメンバーアカウントで、付ける SCP が `project-01-shared-scp-deny-bedrock` である。
-   - `protect-bootstrap` の SCP に、バケットとプレフィックスリストの文が加わる(更新だけで、置き換えではない)。
-   - 消されるもの・置き換えられるものがない。特に、`aws_budgets_budget_action` と `aws_cloudtrail` の破棄(destroy)や置き換えが plan に出たら、apply しない(Budget Action の歯止めと、証跡の記録が途切れるため)。
+   - `protect-bootstrap` の SCP に、バケットとプレフィックスリストの文と、証跡のログの削除を拒否する文 `DenyTrailLogDeletion` が加わる(更新だけで、置き換えではない)。`DenyTrailLogDeletion` は、`organization_trail_bucket_name` のバケットのオブジェクト全体(`arn:aws:s3:::<証跡の保存用バケット名>/*`)の `s3:DeleteObject`・`s3:DeleteObjectVersion` を、例外なしで拒否する。運用者の許可セットでも、証跡のログを消せなくなる(消す必要があるときは、この文を外す PR を出す)。CloudTrail の書き込みと、365日のライフサイクルによる削除は止まらない。
+   - 消されるもの・置き換えられるものがない。特に、`prevent_destroy` を付けていない対象(Budget Action・組織の証跡等)の破棄や置き換えが plan に出たら、apply しない(10章)。
 
    この一覧と食い違うときは、apply せず、作業を止めて Claude Code の側に伝える。
 3. apply する。
@@ -228,9 +237,10 @@ aws organizations detach-policy --policy-id <deny-bedrock の SCP の ID> --targ
 Terraform はこの付け先を管理しないため、付けている間に apply しても外れない。確かめた後は必ず外す。
 
 ## 10. 破棄の防止(`prevent_destroy`)と、外すときの手順
-ガードレールの SCP 4つ(`region-limit`・`protect-trail`・`deny-leave-org`・`protect-bootstrap`)、そのメンバーアカウントへの付け先4つ、Terraform で作る予算2つ(`monthly-total`・`daily-total`)には、`prevent_destroy = true` を付けている(運用者の決定。2026-12-11)。誤った destroy や置き換えで、ガードレールや予算の通知が気付かれないまま止まることを防ぐためである。deny-bedrock の SCP には付けていない。
+ガードレールの SCP 4つ(`region-limit`・`protect-trail`・`deny-leave-org`・`protect-bootstrap`)、そのメンバーアカウントへの付け先4つ、Terraform で作る予算2つ(`monthly-total`・`daily-total`)には、`prevent_destroy = true` を付けている(運用者の決定。2026-12-11)。誤った destroy や置き換えで、ガードレールや予算の通知が気付かれないまま止まることを防ぐためである。
 
 - plan がこれらの破棄や置き換えを含むと、`Instance cannot be destroyed` のエラーで止まる。このエラーが出たら apply せず、作業を止めて Claude Code の側に伝える。
+- `prevent_destroy` を付けていない対象(deny-bedrock の SCP `project-01-shared-scp-deny-bedrock`、Budget Action `aws_budgets_budget_action`、組織の証跡 `aws_cloudtrail`、予算の通知用のトピック `project-01-shared-sns-budget-alerts`)は、破棄や置き換えが plan に出ても Terraform は止まらない。どの apply でも(3章・5.2・6章・8章を含む)、これらの破棄(destroy)や置き換えが plan に出たら apply せず、作業を止めて Claude Code の側に伝える(Budget Action の歯止め、証跡の記録、予算の通知が途切れるため)。意図して消すときは、下の外すときと同じく、PR の説明にそのことを書き、マージの後に plan を確かめてから apply する。
 - 外すとき(名前の変更、SCP の組み替え、片付け)は、次の順に行う。コードを手元だけで書き換えて apply しない。
   1. Claude Code の側が、対象の `prevent_destroy = true` の行を消す(または対象を変える)PR を作る。PR の説明に、どのリソースの守りを外すか、なぜかを書く。
   2. 運用者が PR を確かめ、承認してマージする。

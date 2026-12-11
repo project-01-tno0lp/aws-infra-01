@@ -45,10 +45,11 @@ run "tc_nfr_cost_001_01_monthly_total_budget" {
 
   assert {
     condition = (
+      length(aws_budgets_budget.monthly_total.filter_expression[0].and) == 3 &&
       aws_budgets_budget.monthly_total.filter_expression[0].and[0].dimensions[0].key == "LINKED_ACCOUNT" &&
       aws_budgets_budget.monthly_total.filter_expression[0].and[0].dimensions[0].values == tolist([var.member_account_id]) &&
-      aws_budgets_budget.monthly_total.filter_expression[0].and[1].not[0].dimensions[0].key == "SERVICE" &&
-      aws_budgets_budget.monthly_total.filter_expression[0].and[1].not[0].dimensions[0].values == tolist(["Amazon Registrar"])
+      aws_budgets_budget.monthly_total.filter_expression[0].and[2].not[0].dimensions[0].key == "SERVICE" &&
+      aws_budgets_budget.monthly_total.filter_expression[0].and[2].not[0].dimensions[0].values == tolist(["Amazon Registrar"])
     )
     error_message = "月額予算(全体)は、メンバーアカウントだけを数え、Amazon Registrar を除外する(ADR-0050)。"
   }
@@ -76,11 +77,13 @@ run "tc_nfr_cost_001_03_monthly_total_without_exclusion" {
 
   assert {
     condition = (
-      length(aws_budgets_budget.monthly_total.filter_expression[0].and) == 0 &&
-      aws_budgets_budget.monthly_total.filter_expression[0].dimensions[0].key == "LINKED_ACCOUNT" &&
-      aws_budgets_budget.monthly_total.filter_expression[0].dimensions[0].values == tolist([var.member_account_id])
+      length(aws_budgets_budget.monthly_total.filter_expression[0].and) == 2 &&
+      aws_budgets_budget.monthly_total.filter_expression[0].and[0].dimensions[0].key == "LINKED_ACCOUNT" &&
+      aws_budgets_budget.monthly_total.filter_expression[0].and[0].dimensions[0].values == tolist([var.member_account_id]) &&
+      aws_budgets_budget.monthly_total.filter_expression[0].and[1].not[0].dimensions[0].key == "RECORD_TYPE" &&
+      alltrue([for e in aws_budgets_budget.monthly_total.filter_expression[0].and : length(e.not) == 0 || e.not[0].dimensions[0].key != "SERVICE"])
     )
-    error_message = "除外するサービスが空でも、メンバーアカウントだけで絞る。"
+    error_message = "除外するサービスが空でも、メンバーアカウントだけで絞り、クレジットと返金を除く(サービスの除外はしない)。"
   }
 }
 
@@ -108,11 +111,36 @@ run "tc_nfr_cost_001_04_daily_total_budget" {
 
   assert {
     condition = (
-      aws_budgets_budget.daily_total.filter_expression[0].dimensions[0].key == "LINKED_ACCOUNT" &&
-      aws_budgets_budget.daily_total.filter_expression[0].dimensions[0].values == tolist([var.member_account_id]) &&
-      length(aws_budgets_budget.daily_total.filter_expression[0].and) == 0
+      length(aws_budgets_budget.daily_total.filter_expression[0].and) == 2 &&
+      aws_budgets_budget.daily_total.filter_expression[0].and[0].dimensions[0].key == "LINKED_ACCOUNT" &&
+      aws_budgets_budget.daily_total.filter_expression[0].and[0].dimensions[0].values == tolist([var.member_account_id]) &&
+      aws_budgets_budget.daily_total.filter_expression[0].and[1].not[0].dimensions[0].key == "RECORD_TYPE"
     )
-    error_message = "日額予算(全体)は、メンバーアカウントだけで絞り、サービスを除外しない。"
+    error_message = "日額予算(全体)は、メンバーアカウントだけで絞り、クレジットと返金を除き、サービスを除外しない。"
+  }
+}
+
+run "tc_nfr_cost_001_09_budgets_exclude_credits_and_refunds" {
+  command = plan
+
+  # クレジットで費用が相殺されると、実績が小さく出て通知が届かない(運用者の決定。2026-12-11)
+  assert {
+    condition = alltrue([
+      for b in [aws_budgets_budget.monthly_total, aws_budgets_budget.daily_total] :
+      b.filter_expression[0].and[1].not[0].dimensions[0].key == "RECORD_TYPE" &&
+      b.filter_expression[0].and[1].not[0].dimensions[0].values == tolist(["Credit", "Refund"]) &&
+      length(b.filter_expression[0].and[1].dimensions) == 0
+    ])
+    error_message = "月額予算(全体)と日額予算(全体)は、料金の種類 RECORD_TYPE の Credit と Refund を not で除外する。"
+  }
+
+  assert {
+    condition = alltrue([
+      for b in [aws_budgets_budget.monthly_total, aws_budgets_budget.daily_total] :
+      length(b.filter_expression[0].dimensions) == 0 && length(b.filter_expression[0].not) == 0 &&
+      length(b.filter_expression[0].or) == 0 && b.metrics == tolist(["UnblendedCost"])
+    ])
+    error_message = "絞り込みは and だけでつなぎ(最上位に dimensions・not・or を置かない)、集計の方法は UnblendedCost にする。"
   }
 }
 

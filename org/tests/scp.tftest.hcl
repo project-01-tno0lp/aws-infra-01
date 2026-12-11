@@ -246,6 +246,16 @@ run "tc_nfr_sec_011_07_scp_protect_bootstrap_buckets_and_prefix_list" {
     )
     error_message = "プレフィックスリストのIDを渡すと、基本設計書 5.4.4 の4つの操作を拒否する文を加える。"
   }
+
+  assert {
+    condition = alltrue([
+      for s in slice(jsondecode(aws_organizations_policy.guardrail["protect-bootstrap"].content).Statement, 5, 7) :
+      s.Effect == "Deny" && s.Condition.ArnNotLike["aws:PrincipalArn"] == [
+        "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_ExampleOperator_*",
+      ]
+    ])
+    error_message = "バケットとプレフィックスリストの文も、運用者の許可セットのロールだけを例外にする。"
+  }
 }
 
 run "tc_nfr_sec_011_08_scp_count_size_and_target" {
@@ -261,8 +271,14 @@ run "tc_nfr_sec_011_08_scp_count_size_and_target" {
       "project-01-shared-s3-tfstate-abc-efgh", "project-01-shared-s3-tfplan-abc-efgh",
       "project-01-shared-s3-appdata-abc-efgh", "project-01-shared-s3-trail-abc-efgh",
     ]
-    operator_prefix_list_id      = "pl-0123456789abcdef0"
-    operator_permission_set_name = "ExampleOperatorPermissionSet0001"
+    operator_prefix_list_id        = "pl-0123456789abcdef0"
+    operator_permission_set_name   = "ExampleOperatorPermissionSet0001"
+    organization_trail_bucket_name = "project-01-shared-s3-trail-abc-efgh"
+  }
+
+  assert {
+    condition     = length(jsondecode(aws_organizations_policy.guardrail["protect-bootstrap"].content).Statement) == 8
+    error_message = "最大の形では、(iv) は8つの文(固定の5つ、バケット、プレフィックスリスト、証跡のログの削除)にする。"
   }
 
   assert {
@@ -403,4 +419,50 @@ run "tc_nfr_sec_011_18_scp_size_limit_precondition" {
   }
 
   expect_failures = [aws_organizations_policy.guardrail]
+}
+
+run "tc_nfr_sec_011_19_scp_deny_trail_log_deletion" {
+  command = plan
+
+  variables {
+    organization_trail_bucket_name = "project-01-shared-s3-trail-example"
+  }
+
+  assert {
+    condition = (
+      one([
+        for s in jsondecode(aws_organizations_policy.guardrail["protect-bootstrap"].content).Statement : s
+        if s.Sid == "DenyTrailLogDeletion"
+      ]).Effect == "Deny" &&
+      one([
+        for s in jsondecode(aws_organizations_policy.guardrail["protect-bootstrap"].content).Statement : s
+        if s.Sid == "DenyTrailLogDeletion"
+      ]).Resource == ["arn:aws:s3:::project-01-shared-s3-trail-example/*"] &&
+      one([
+        for s in jsondecode(aws_organizations_policy.guardrail["protect-bootstrap"].content).Statement : s
+        if s.Sid == "DenyTrailLogDeletion"
+      ]).Action == ["s3:DeleteObject", "s3:DeleteObjectVersion"]
+    )
+    error_message = "証跡の保存用バケットの名前を渡すと、そのバケットのオブジェクト全体の削除(DeleteObject・DeleteObjectVersion)を拒否する文を加える。"
+  }
+
+  assert {
+    condition = !can(one([
+      for s in jsondecode(aws_organizations_policy.guardrail["protect-bootstrap"].content).Statement : s
+      if s.Sid == "DenyTrailLogDeletion"
+    ]).Condition)
+    error_message = "証跡のログの削除の拒否には、運用者の許可セットを含めて例外(Condition)を付けない。"
+  }
+}
+
+run "tc_nfr_sec_011_20_scp_no_trail_log_statement_without_bucket" {
+  command = plan
+
+  assert {
+    condition = !contains(
+      [for s in jsondecode(aws_organizations_policy.guardrail["protect-bootstrap"].content).Statement : s.Sid],
+      "DenyTrailLogDeletion",
+    )
+    error_message = "証跡の保存用バケットの名前が空の間は、証跡のログの削除を拒否する文を作らない。"
+  }
 }

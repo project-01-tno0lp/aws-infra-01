@@ -8,6 +8,11 @@ locals {
 
   # filter_expression を使う予算には集計の方法の指定が要る。絞り込みのない予算の既定(非ブレンドのコスト)に合わせる。
   budget_metrics = ["UnblendedCost"]
+
+  # クレジットと返金で費用が相殺されると実績が小さく出て、通知と Budget Action が届かない(運用者の決定。2026-12-11)。
+  # cost_types は metrics と同時に書けない(provider 6.74.0)うえ、API リファレンスも FilterExpression と Metrics の組を推奨するため、
+  # 料金の種類(次元 RECORD_TYPE)を filter_expression の not で除く。CLI で作る Bedrock の予算も同じ値にする(org/README.md 4章)。
+  budget_excluded_record_types = ["Credit", "Refund"]
 }
 
 resource "aws_budgets_budget" "monthly_total" {
@@ -23,22 +28,20 @@ resource "aws_budgets_budget" "monthly_total" {
     prevent_destroy = true
   }
 
-  # メンバーアカウントだけを数え、ドメインの登録・更新料のサービスを除く(ADR-0050)
+  # メンバーアカウントだけを数え、クレジット・返金と、ドメインの登録・更新料のサービスを除く(ADR-0050)
   filter_expression {
-    dynamic "dimensions" {
-      for_each = local.budget_excludes_services ? [] : [1]
-      content {
+    and {
+      dimensions {
         key    = "LINKED_ACCOUNT"
         values = [var.member_account_id]
       }
     }
 
-    dynamic "and" {
-      for_each = local.budget_excludes_services ? [1] : []
-      content {
+    and {
+      not {
         dimensions {
-          key    = "LINKED_ACCOUNT"
-          values = [var.member_account_id]
+          key    = "RECORD_TYPE"
+          values = local.budget_excluded_record_types
         }
       }
     }
@@ -95,10 +98,22 @@ resource "aws_budgets_budget" "daily_total" {
     prevent_destroy = true
   }
 
+  # メンバーアカウントだけを数え、クレジットと返金を除く
   filter_expression {
-    dimensions {
-      key    = "LINKED_ACCOUNT"
-      values = [var.member_account_id]
+    and {
+      dimensions {
+        key    = "LINKED_ACCOUNT"
+        values = [var.member_account_id]
+      }
+    }
+
+    and {
+      not {
+        dimensions {
+          key    = "RECORD_TYPE"
+          values = local.budget_excluded_record_types
+        }
+      }
     }
   }
 

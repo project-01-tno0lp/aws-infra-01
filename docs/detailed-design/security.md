@@ -1,7 +1,7 @@
 # 詳細設計書:セキュリティ(aws-infra-01)
 
 - 対象:管理アカウントの構成 `org/`(SCP、予算と通知、Budget Action とその実行ロール、組織の証跡)。IAM(OIDC の Role、Claude 確認用 Role、`deny-data-read`、boundary)と `bootstrap/` は、それぞれを置く PR で書き足す。
-- 入力:基本設計書 v1.2 の 1.1.2(リージョン)、1.1.3〜1.1.5(アカウントと層、ディレクトリ構成)、4.1.2(予算)、4.1.3(Budget Actions)、4.2(Bedrock の予算の絞り込み)、5.4.2(予算の通知用のトピック)、5.4.4(`bootstrap/` の保護の一覧)、5.5.1(手順と state の移行)、5.5.3(SCP の内容)、5.10(命名とタグ)、7.4(安全ルール)。ADR-0036(SCP の内容)、ADR-0050(ドメインの登録料の除外)。運用者の決定(2026-12-08〜10)
+- 入力:基本設計書 v1.2 の 1.1.2(リージョン)、1.1.3〜1.1.5(アカウントと層、ディレクトリ構成)、4.1.2(予算)、4.1.3(Budget Actions)、4.2(Bedrock の予算の絞り込み)、5.4.2(予算の通知用のトピック)、5.4.4(`bootstrap/` の保護の一覧)、5.5.1(手順と state の移行)、5.5.3(SCP の内容)、5.10(命名とタグ)、7.4(安全ルール)。ADR-0036(SCP の内容)、ADR-0050(ドメインの登録料の除外)。運用者の決定(2026-12-08〜11)
 - 実現する要件:FR-INFRA-001、NFR-SEC-011、NFR-COST-001、NFR-COST-002、NFR-OPS-003、NFR-SEC-013、CON-007、CON-021、CON-022
 
 ## 1. `org/` の方針
@@ -41,7 +41,7 @@
 ### 2.1 破棄の防止(`prevent_destroy`)
 - 【決定】ガードレールの SCP 4つ((i)〜(iv))、そのメンバーアカウントへの付け先4つ、Terraform で作る予算2つに、`lifecycle { prevent_destroy = true }` を付ける(運用者の決定。2026-12-11)。
 - 理由:これらが誤った destroy や置き換え(名前の変更等)で消えると、ガードレールや予算の通知が、気付かれないまま止まる。plan に破棄が出た時点で、Terraform がエラーで止まるようにする。付け先も対象にするのは、SCP が残っていても付け先が外れると効かないためである。
-- deny-bedrock の SCP には付けない(運用者の決定。2026-12-11)。Budget Action・組織の証跡・予算の通知用のトピックにも付けていない。これらの破棄が plan に出たら apply しない(`org/README.md` 3章・5.2)。
+- deny-bedrock の SCP には付けない(運用者の決定。2026-12-11)。Budget Action・組織の証跡・予算の通知用のトピックにも付けていない。これらの破棄や置き換えが plan に出たら、どの apply でも apply しない(規則は `org/README.md` 10章に1か所でまとめた)。
 - 外すとき(名前の変更、組み替え、片付け):先に、対象の `prevent_destroy = true` の行を消す PR を出し、運用者の承認とマージの後に、運用者の PC で plan を確かめてから apply する(`org/README.md` 10章)。コードを手元だけで書き換えて apply しない。
 - `terraform test` の後片付けの破棄は、`prevent_destroy` があっても止まらないことを確かめた(Terraform 1.17.2。モックのプロバイダー。2026-12-11)。
 
@@ -93,7 +93,7 @@
 - (iii):`organizations:LeaveOrganization` を拒否する。AWS が作った `DenyLeaveAndCloseAccount` と重なるが、自前にも書く(ADR-0036)。
 
 ### 3.4 (iv) `bootstrap/` の保護
-- 基本設計書 5.4.4 の一覧のリソースの変更・削除を拒否する。例外は、`aws:PrincipalArn` が運用者の許可セットのロールに一致する場合だけとする(条件 `ArnNotLike`)。パターンは基本設計書 5.5.3 のとおり `arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_<運用者の許可セット名>_*` とし、許可セット名は変数 `operator_permission_set_name` で受け取る(英数字と `+=,.@_-` の1〜32文字に限り、`*` 等を入れさせない)。
+- 基本設計書 5.4.4 の一覧のリソースの変更・削除を拒否する。例外は、`aws:PrincipalArn` が運用者の許可セットのロールに一致する場合だけとする(条件 `ArnNotLike`)。ただし、証跡のログの削除の拒否(`DenyTrailLogDeletion`)には例外を設けない(下の「証跡のログの削除の拒否」)。パターンは基本設計書 5.5.3 のとおり `arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_<運用者の許可セット名>_*` とし、許可セット名は変数 `operator_permission_set_name` で受け取る(英数字と `+=,.@_-` の1〜32文字に限り、`*` 等を入れさせない)。
 
 | 文 | 対象 | 拒否する操作 |
 |---|---|---|
@@ -104,22 +104,30 @@
 | `ProtectChangeNotifyTopic` | `project-01-shared-sns-change-notify` と、その購読(`project-01-shared-sns-change-notify:*`) | 属性・権限・データ保護ポリシーの変更、購読の追加・解除・購読の属性の変更、タグの付け外し、削除(通知の発行 `sns:Publish` は拒否しない。購読の解除の限界は下の注) |
 | `ProtectBootstrapBuckets` | 変数 `bootstrap_bucket_names` の4つのバケット | `s3:PutBucket*`・`s3:DeleteBucket*`(ポリシー・バージョニング・パブリックアクセスブロック・所有者の強制等の設定と削除)、暗号化・ライフサイクル・レプリケーション・インベントリ・分析・メトリクス・転送の高速化・Intelligent-Tiering の設定(オブジェクトの読み書きは拒否しない) |
 | `ProtectOperatorPrefixList` | 変数 `operator_prefix_list_id` のプレフィックスリスト | 基本設計書 5.4.4 の4つ(`ec2:CreateManagedPrefixList`・`ModifyManagedPrefixList`・`DeleteManagedPrefixList`・`RestoreManagedPrefixListVersion`) |
+| `DenyTrailLogDeletion` | 変数 `organization_trail_bucket_name` のバケットのオブジェクト全体(`arn:aws:s3:::<証跡の保存用バケット名>/*`) | オブジェクトの削除(`s3:DeleteObject`・`s3:DeleteObjectVersion`)。例外なし(条件を付けない) |
 
 - IAM のロールとポリシーは、`bootstrap/` のパスがまだ決まっていないため、名前の前に `*` を置いて、どのパスでも当たるようにした。
-- バケット名(ランダムの接尾辞を含み、コミットしない。CON-007)と、プレフィックスリストの ID(ARN が名前ではなく ID を含む)は、`bootstrap/` の apply の後でないと決まらない。そのため変数で受け取り、空の間は、その文を作らない。`bootstrap/` の apply の後の再 apply(組織の証跡を作る apply と同じ回)で渡す。この再 apply は、基本設計書 5.5.1 の手順7(GitHub の Secrets の登録)より前に行い、CI の Role が動き始める前に守る(`org/README.md` 5.2)。
+- バケット名(ランダムの接尾辞を含み、コミットしない。CON-007)と、プレフィックスリストの ID(ARN が名前ではなく ID を含む)は、`bootstrap/` の apply の後でないと決まらない。そのため変数で受け取り、空の間は、その文を作らない。`bootstrap/` の apply の後の再 apply(`org/README.md` 5.2。`create_organization_trail = true` と `organization_trail_bucket_name` を同時に設定する回)で渡す。この再 apply は、基本設計書 5.5.1 の手順7(GitHub の Secrets の登録)より前に行い、CI の Role が動き始める前に守る。
 - `bootstrap_bucket_names` は、空か、重ならない4つとする(変数の検査)。一部だけを渡すと、残りのバケットが守られないまま気付かれないためである。
+- **証跡のログの削除の拒否**(運用者の決定。2026-12-11):
+  - 【決定】`DenyTrailLogDeletion` を (iv) に加え、証跡の保存用バケットのオブジェクトの削除(`s3:DeleteObject`・`s3:DeleteObjectVersion`)を拒否する。バケット名は変数 `organization_trail_bucket_name` から組み立て、空の間は文を作らない(バケット・プレフィックスリストの文と同じ作り方)。`organization_trail_bucket_name` を渡した時点で加わる(`create_organization_trail` とは独立。`org/README.md` 5.2 では両方を同時に設定する)。
+  - **基本設計書 5.5.3 (iv)・5.4.4 との違い**:5.5.3 の (iv) は、運用者の許可セットのロールを例外にしている。5.4.4 は、証跡の保存用バケットについて、バケットポリシーと設定の変更、バケットの削除を対象にしており、オブジェクトの削除を挙げていない。要件定義書 NFR-SEC-011 の (iv) も、オブジェクトの削除を挙げていない。実装では、オブジェクトの削除を例外なしで拒否する(運用者の決定。2026-12-11)。正本の直しは、Issue #10 の No.21 に記録した。
+  - 対象をオブジェクト全体にした理由:証跡の保存用バケットは、要件定義書 FR-INFRA-002 の4つのバケットの1つで、state・plan のファイル・退避のデータとは別の、証跡だけの専用のバケットである(基本設計書 5.4.4 の一覧と 5.7 のリソースの所有区分でも、別のバケットとして並ぶ)。中に置かれるのは証跡のログだけのため、オブジェクト全体を対象にしても、ほかの用途の削除を止めない。state・plan・退避と同じバケットであれば、CI の削除を止めないよう、`AWSLogs/` の下だけを対象にする必要があった。
+  - 例外を設けない理由:証跡は操作の記録であり、運用者の許可セットを含めて、誰も消せないようにする。消す必要があるとき(片付け等)は、この文を外す PR を出し、運用者の承認とマージの後に apply してから消す。
+  - 止まらないもの:CloudTrail の書き込みはサービス自身が行い、SCP の影響を受けない。365日のライフサイクルによる削除(基本設計書 3.2.1)は S3 自身が行うため、止まらない。
+  - 否定テスト 0-11 で、メンバーアカウントで(運用者の許可セットを含めて)証跡の保存用バケットのログを消せないこと(`s3:DeleteObject`・`s3:DeleteObjectVersion` が SCP で拒否されること)を確かめる。
 - 操作の一覧は、5.4.4 の「変更・削除・ポリシーの付け外し」を、各サービスの操作の名前に展開したものである。操作の名前は、サービス認可リファレンスの名前として確かめた(Checkov 3.4.14 に同梱された policy_sentry 0.13.2 の `iam-definition.json`。2026-12-10)。展開の漏れは、フェーズ0の否定テスト 0-11(IAM のポリシーシミュレーター)で確かめる。
 - **範囲を広げたものと、その理由**(5.4.4 の文言にない操作):
   - IAM のタグの付け外し(ロール・ポリシー・OIDC プロバイダ):タグを条件にした権限があると、タグの変更が権限の変更になり得るため。
   - 管理外の変更の通知用のトピックの購読の追加・解除・購読の属性の変更:購読を足すと通知の中身が外へ流れ、解除や属性の変更(配信の絞り込み等)をすると通知が届かなくなるため。
   - バケットの `s3:PutBucket*` に当たらない設定の操作(インベントリ・分析・メトリクス・転送の高速化・Intelligent-Tiering):バケットの中身の一覧を別の場所へ出す設定や、費用のかかる設定を、`bootstrap/` の外から変えられないようにするため。
   - 環境ロックのテーブルの Contributor Insights・レプリカの自動スケーリング・Kinesis のストリーミングの送信先:テーブルの設定の変更であり、ストリーミングの送信先は項目の中身を外へ流す経路になるため。
+  - 証跡の保存用バケットのオブジェクトの削除:上の「証跡のログの削除の拒否」(運用者の決定。2026-12-11)。
 - **広げなかったもの**:
   - 管理外の変更の通知用のトピックへの通知の発行(`sns:Publish`):管理外の変更を知らせる仕組みが発行するため。
   - 環境ロックのテーブルの項目の読み書き:apply 用 Role・app-deploy 用 Role が環境ロックに使うため(5.4.4)。
-  - バケットのオブジェクトの読み書き:CI が state・plan のファイル・退避のデータを読み書きするため。
+  - バケットのオブジェクトの読み書き(証跡の保存用バケットのオブジェクトの削除を除く):CI が state・plan のファイル・退避のデータを読み書きするため。
   - ロールの作成(`iam:CreateRole`)などの作成の操作(5.4.4 が挙げるプレフィックスリストの作成を除く):5.4.4 の一覧にない。作った後の変更と削除を拒否するため、既にあるものは守られる。
-  - 証跡の保存用バケットのログ(オブジェクト)の削除:運用者の判断に回した(10章)。
 - 管理外の変更の通知用のトピックの購読の解除(`sns:Unsubscribe`)と購読の属性の変更(`sns:SetSubscriptionAttributes`)は、上のサービス認可リファレンスの写しでは、リソースの種類が書かれていない(リソースで絞れない操作の可能性がある)。その場合、購読の ARN を `Resource` にした拒否は当たらない(9章)。
 - **限界(購読の解除)**:SCP の拒否(`sns:Unsubscribe` 等)は残し、効くかを否定テスト 0-11 で確かめる。ただし、メールの購読は、通知のメールにある「配信停止」のリンクからも解除できる。このリンクからの解除は AWS の認証を経ないため、SCP では止められない。メールを読める者(運用者のメールボックス)は解除できることになる。
 
@@ -134,13 +142,19 @@
 
 | 予算 | 作り方 | 金額 | アラート | 絞り込み |
 |---|---|---|---|---|
-| `project-01-shared-budget-monthly-total` | Terraform | `budget_monthly_total_usd`(35 USD)。`budget_monthly_total_final_check_enabled = true` の間は `budget_monthly_total_final_check_usd`(55 USD) | 実績 50%・80%・100%、予測 100% | `LINKED_ACCOUNT` がメンバーアカウント、かつ `SERVICE` が `budget_monthly_total_excluded_services`(既定 `["Amazon Registrar"]`。ADR-0050)でない |
-| `project-01-shared-budget-daily-total` | Terraform | `budget_daily_total_usd`(4 USD/日) | 実績 100% | `LINKED_ACCOUNT` がメンバーアカウント |
-| `project-01-shared-budget-monthly-bedrock` | 運用者が AWS CLI で作る(`org/README.md` 4章) | 15 USD | 実績 80%・100% | プロダクト属性 `provider` が `Anthropic`(基本設計書 4.2.1) |
+| `project-01-shared-budget-monthly-total` | Terraform | `budget_monthly_total_usd`(35 USD)。`budget_monthly_total_final_check_enabled = true` の間は `budget_monthly_total_final_check_usd`(55 USD) | 実績 50%・80%・100%、予測 100% | `LINKED_ACCOUNT` がメンバーアカウント、かつ `RECORD_TYPE` が `Credit`・`Refund` でない、かつ `SERVICE` が `budget_monthly_total_excluded_services`(既定 `["Amazon Registrar"]`。ADR-0050)でない |
+| `project-01-shared-budget-daily-total` | Terraform | `budget_daily_total_usd`(4 USD/日) | 実績 100% | `LINKED_ACCOUNT` がメンバーアカウント、かつ `RECORD_TYPE` が `Credit`・`Refund` でない |
+| `project-01-shared-budget-monthly-bedrock` | 運用者が AWS CLI で作る(`org/README.md` 4章) | 15 USD | 実績 80%・100% | プロダクト属性 `provider` が `Anthropic`(基本設計書 4.2.1)、かつ `RECORD_TYPE` が `Credit`・`Refund` でない |
 
+- 要件定義書・基本設計書の Route 53 Domains の費用は、Budgets のサービス名では `Amazon Registrar` として計上される(ADR-0050)。
 - 予算の種類は `COST`、比較は `GREATER_THAN`、しきい値の種類は `PERCENTAGE` とする。通知先は予算の通知用のトピックだけとし、メールアドレスを予算に直接書かない。
-- 絞り込みは `filter_expression` で書く。このプロバイダーでは、`filter_expression` を使う予算に `metrics` の指定が要るため、絞り込みのない予算の既定(非ブレンドのコスト)に合わせて `UnblendedCost` とする。CLI で作る Bedrock の予算も同じにする。
-- 除外するサービスの一覧が空のときは、メンバーアカウントだけで絞る(`and` を使わない)。
+- 絞り込みは `filter_expression` で書く。このプロバイダーでは、`filter_expression` を使う予算に `metrics` の指定が要るため、絞り込みのない予算の既定(非ブレンドのコスト)に合わせて `UnblendedCost` とする。CLI で作る Bedrock の予算も同じにする。費用の種類の指定(`cost_types`)は使わない(次の項)。
+- **クレジットと返金の除外**(運用者の決定。2026-12-11):3つの予算すべてで、料金の種類(次元 `RECORD_TYPE`)の `Credit`・`Refund` を、`filter_expression` の `not` で除く。クレジットで費用が相殺されて実績が小さく出ると、通知と Budget Action が届かないためである。
+  - **基本設計書 4.1.2 との違い**:4.1.2 の表の絞り込みの列は、`RECORD_TYPE` の `Credit`・`Refund` の除外を挙げていない。正本の直しは、Issue #10 の No.22 に記録した。
+  - `cost_types` を使わない理由:プロバイダー 6.74.0 では `cost_types` と `metrics` を同時に指定できない(validate のエラー "conflicts with")。また、AWS CLI の `create-budget` のリファレンスは、`FilterExpression` と `Metrics`、または `CostFilters` と `CostTypes` のどちらか一方の組だけを使い、新しい `FilterExpression` と `Metrics` を推奨している(運用者が確認)。値の名前 `Credit`・`Refund` は、運用者が AWS の文書「Budget filters」の Charge type で確かめた。
+  - 除く値は `org/budgets.tf` の `locals` の `budget_excluded_record_types` に1か所で書く(付録Aの数値ではないため、変数にしない)。CLI で作る Bedrock の予算の JSON(`org/README.md` 4章)も同じ値にする。
+- Terraform で作る2つの予算の絞り込みは、常に `and` でつなぐ。月額予算(全体)は、メンバーアカウント・`RECORD_TYPE` の除外・(除外するサービスの一覧が空でなければ)`SERVICE` の除外の順に並べ、日額予算(全体)は、メンバーアカウント・`RECORD_TYPE` の除外を並べる。CLI で作る Bedrock の予算は、`FilterExpression` の `And` に、`ProductAttributes` と、`Not` の `Dimensions`(`RECORD_TYPE`)を並べる。
+- 運用者の確認:apply の後(Bedrock の予算は CLI で作った後)に、運用者が管理アカウントの予算の画面で、3つの予算の絞り込みの除外に `Credit` と `Refund` が出ていることを確かめる(`org/README.md` 3章の6、4章の4)。この確認は、フェーズ0のテスト項目書(作成予定)の運用者の確認の項目に載せる。モックのテストでは、AWS が受け付けて除外が効くことまでは確かめられない(8章)。
 - 金額としきい値は `org/terraform.tfvars` に1行ずつ書き、`config/operator-values.yaml` で付録Aと照合する(cicd.md 12章)。`terraform test` も、このファイルの値で実行される。
 - Bedrock の予算:今の版の `aws_budgets_budget` の `filter_expression` は、次元・タグ・コストカテゴリだけを持ち、プロダクト属性を持たない(プロバイダー 6.74.0 のスキーマで確認。2026-12-10)。基本設計書 0.3 の U-03 の「対応していない場合」に当たるため、基本設計書 4.2.1 の1のとおり AWS CLI で作り、手順を `org/README.md` に書く。CLI の入力の形(`FilterExpression` の `ProductAttributes`、`Key` に `provider`、`MatchOptions` に `EQUALS`)は、AWS CLI v2.43.1 に同梱された Budgets のサービスモデルの記述で確かめた(2026-12-10)。この予算は Terraform の外で作るため、タグ `ManagedBy` は `manual` とする。
 - 最終確認の月の切り替え:運用者が `org.local.tfvars` で `budget_monthly_total_final_check_enabled = true` にして apply し、月末までに戻す(要件定義書4.2の6-3)。
@@ -164,7 +178,7 @@
 | 実行ロール | `project-01-shared-role-budget-action` |
 
 - Bedrock の予算は CLI で後から作るため、予算がないときにデータソースで plan が失敗しないよう、Budget Action とデータソースは変数 `create_bedrock_budget_action`(既定 `false`)が `true` のときだけ作る(運用者の決定)。
-- データソースの事後条件で、CLI で作った予算が、月額のコストの予算で、金額が `budget_monthly_bedrock_usd`、アラートが `budget_monthly_bedrock_actual_thresholds` の実績のしきい値だけで、通知先が予算の通知用のトピックであることを確かめる。違えば plan が止まり、Budget Action は作られない。絞り込みの条件(プロダクト属性)はデータソースで読めないため、運用者が管理アカウントで確かめる(AC-FR-INFRA-001-01、D8)。
+- データソースの事後条件で、CLI で作った予算が、月額のコストの予算で、金額が `budget_monthly_bedrock_usd`、アラートが `budget_monthly_bedrock_actual_thresholds` の実績のしきい値だけで、通知先が予算の通知用のトピックであることを確かめる。違えば plan が止まり、Budget Action は作られない。絞り込みの条件(プロダクト属性と、`RECORD_TYPE` の `Credit`・`Refund` の除外)はデータソースで読めないため、運用者が管理アカウントで確かめる(AC-FR-INFRA-001-01、D8)。
 - 実行ロール:信頼するのは `budgets.amazonaws.com` だけで、条件 `aws:SourceAccount` を管理アカウントに、`aws:SourceArn` を `arn:aws:budgets::<管理アカウントID>:budget/project-01-shared-budget-monthly-bedrock/action/*`(Bedrock の予算の Budget Action。値は変数から組み立てる)にする。Budgets がこれらの値を渡すかは未確認である(9章)。権限は `organizations:AttachPolicy`・`organizations:DetachPolicy` だけで、対象を deny-bedrock の SCP の ARN とメンバーアカウントの ARN(`arn:aws:organizations::<管理アカウントID>:account/<組織ID>/<メンバーアカウントID>`)に限る。実行ロールはデータソースに依存しないため、Budget Action の有無にかかわらず作る。
 
 ## 6. 組織の証跡(FR-INFRA-001)
@@ -204,8 +218,8 @@
 | TC-NFR-SEC-011-04 | `tc_nfr_sec_011_04_scp_protect_trail` | (ii) の4つの操作 |
 | TC-NFR-SEC-011-05 | `tc_nfr_sec_011_05_scp_deny_leave_org` | (iii) |
 | TC-NFR-SEC-011-06 | `tc_nfr_sec_011_06_scp_protect_bootstrap` | (iv) の5つの文の対象(通知用のトピックの購読を含む)、運用者の許可セットの例外、テーブルとトピックの拒否する操作、通知の発行と項目の書き込みを拒否しないこと |
-| TC-NFR-SEC-011-07 | `tc_nfr_sec_011_07_scp_protect_bootstrap_buckets_and_prefix_list` | 変数を渡すとバケット(設定の操作を含む)とプレフィックスリストの文が加わる |
-| TC-NFR-SEC-011-08 | `tc_nfr_sec_011_08_scp_count_size_and_target` | 最大の形で、付け先がメンバーアカウントの4つ、数が10以内、文字数が10,240以内 |
+| TC-NFR-SEC-011-07 | `tc_nfr_sec_011_07_scp_protect_bootstrap_buckets_and_prefix_list` | 変数を渡すとバケット(設定の操作を含む)とプレフィックスリストの文が加わり、2つの文も運用者の許可セットのロールだけを例外にする(`ArnNotLike` の `aws:PrincipalArn`) |
+| TC-NFR-SEC-011-08 | `tc_nfr_sec_011_08_scp_count_size_and_target` | 最大の形(証跡のログの削除の拒否を含む (iv) の8つの文)で、付け先がメンバーアカウントの4つ、数が10以内、文字数が10,240以内 |
 | TC-NFR-SEC-011-09 | `tc_nfr_sec_011_09_scp_permission_set_name_validation` | 許可セット名に `*` を入れると止まる |
 | TC-NFR-SEC-011-10 | `tc_nfr_sec_011_10_scp_permission_set_name_rejects_underscore` | 許可セット名に `_` を入れると止まる |
 | TC-NFR-SEC-011-11 | `tc_nfr_sec_011_11_scp_restrict_models_requires_foundation_ids` | `true` で基盤モデルの ID だけが空でも止まる |
@@ -216,14 +230,17 @@
 | TC-NFR-SEC-011-16 | `tc_nfr_sec_011_16_scp_prefix_list_id_format` | プレフィックスリストの ID の形が違うと止まる |
 | TC-NFR-SEC-011-17 | `tc_nfr_sec_011_17_scp_count_limit_precondition` | 直接付く数が10を超えると、事前条件で止まる |
 | TC-NFR-SEC-011-18 | `tc_nfr_sec_011_18_scp_size_limit_precondition` | SCP が10,240文字を超えると、事前条件で止まる |
-| TC-NFR-COST-001-01 | `tc_nfr_cost_001_01_monthly_total_budget` | 35 USD、4つのアラート、通知先、メンバーアカウントと Amazon Registrar の除外 |
+| TC-NFR-SEC-011-19 | `tc_nfr_sec_011_19_scp_deny_trail_log_deletion` | 証跡の保存用バケットの名前を渡すと、(iv) に `DenyTrailLogDeletion` が加わり、`Resource` がそのバケットのオブジェクト全体、`Action` が `s3:DeleteObject`・`s3:DeleteObjectVersion` で、`Condition` がない |
+| TC-NFR-SEC-011-20 | `tc_nfr_sec_011_20_scp_no_trail_log_statement_without_bucket` | 証跡の保存用バケットの名前が空なら、`DenyTrailLogDeletion` を作らない |
+| TC-NFR-COST-001-01 | `tc_nfr_cost_001_01_monthly_total_budget` | 35 USD、4つのアラート、通知先、メンバーアカウントと Amazon Registrar の除外(`and` の3つ目) |
 | TC-NFR-COST-001-02 | `tc_nfr_cost_001_02_monthly_total_final_check_month` | 切り替えで55 USD |
-| TC-NFR-COST-001-03 | `tc_nfr_cost_001_03_monthly_total_without_exclusion` | 除外が空でもメンバーアカウントで絞る |
-| TC-NFR-COST-001-04 | `tc_nfr_cost_001_04_daily_total_budget` | 4 USD/日、実績100%、メンバーアカウント |
+| TC-NFR-COST-001-03 | `tc_nfr_cost_001_03_monthly_total_without_exclusion` | 除外するサービスが空でも、メンバーアカウントで絞り、`RECORD_TYPE` を除き、`SERVICE` の除外がない |
+| TC-NFR-COST-001-04 | `tc_nfr_cost_001_04_daily_total_budget` | 4 USD/日、実績100%、メンバーアカウントと `RECORD_TYPE` の除外 |
 | TC-NFR-COST-001-05 | `tc_nfr_cost_001_05_budget_alert_topic` | トピックの名前、メールの購読、トピックのポリシー(`aws:SourceAccount`・`aws:SourceArn`・`Resource`・TLS 以外の拒否) |
 | TC-NFR-COST-001-06 | `tc_nfr_cost_001_06_budget_amounts_positive` | 予算の金額と Budget Action のしきい値が0以下なら止まる |
 | TC-NFR-COST-001-07 | `tc_nfr_cost_001_07_budget_thresholds_not_empty` | しきい値の一覧が空なら止まる |
 | TC-NFR-COST-001-08 | `tc_nfr_cost_001_08_budget_thresholds_positive` | しきい値に0以下の値があれば止まる |
+| TC-NFR-COST-001-09 | `tc_nfr_cost_001_09_budgets_exclude_credits_and_refunds` | 月額予算(全体)と日額予算(全体)が、`RECORD_TYPE` の `Credit`・`Refund` を `not` で除き、絞り込みを `and` だけでつなぎ、集計の方法が `UnblendedCost` |
 | TC-NFR-COST-002-01 | `tc_nfr_cost_002_01_deny_bedrock_scp` | deny-bedrock の操作(`bedrock:InvokeModel*`・`bedrock:ApplyGuardrail`)と、Terraform で付けないこと |
 | TC-NFR-COST-002-02 | `tc_nfr_cost_002_02_budget_action_role_scope` | 実行ロールの信頼(`aws:SourceAccount`・`aws:SourceArn`)と、権限が SCP の付け外しで対象が2つだけ |
 | TC-NFR-COST-002-03 | `tc_nfr_cost_002_03_budget_action_disabled_by_default` | 既定で Budget Action とデータソースを作らない |
@@ -241,7 +258,7 @@
 
 - `tests/budget_action.tftest.hcl` の run は state を引き継ぐ。02・04 の apply で予算の通知用のトピックが state にでき、06 はそれを使うため 04 より後に置く。この依存はファイルの先頭のコメントにも書き、番号と並びをそろえる。
 
-- 限界:モックのプロバイダーでは、`default_tags` が各リソースの `tags_all` に入ることや、AWS の API が設定を受け付けるか(SCP の `NotResource`、Budgets の `filter_expression` 等)は確かめられない。これらは運用者の PC の plan と apply、否定テスト(0-11・0-12)、運用者の管理アカウントでの確認(D8)で確かめる。
+- 限界:モックのプロバイダーでは、`default_tags` が各リソースの `tags_all` に入ることや、AWS の API が設定を受け付けるか(SCP の `NotResource`、Budgets の `filter_expression` 等)は確かめられない。予算の `RECORD_TYPE` の除外が受け付けられ、クレジットと返金が実績から除かれるかも確かめられない。これらは運用者の PC の plan と apply、否定テスト(0-11・0-12)、運用者の管理アカウントでの確認(D8。3つの予算の画面で、除外に `Credit` と `Refund` が出ていること)で確かめる。
 - Checkov の対象外(`checkov:skip`):
 
 | ルールID | リソース | 理由 |
@@ -263,6 +280,9 @@
 | 運用者の許可セットのロールの ARN が、基本設計書 5.5.3 のパターン(`sso.amazonaws.com/` の後にリージョン等の階層が1つある形)に一致するか | 最初の apply の前(`org/README.md` 2.3 の4) |
 | SCP で `NotResource` を使えるか(第3の文) | 手順8b の apply と否定テスト 0-11 |
 | `sns:Unsubscribe`・`sns:SetSubscriptionAttributes` を、購読の ARN の `Resource` で拒否できるか(サービス認可リファレンスの写しにリソースの種類がない) | 否定テスト 0-11(IAM のポリシーシミュレーター) |
+| Terraform で作る2つの予算で、`filter_expression` の `and` の中の `not` と `RECORD_TYPE` の次元(`Credit`・`Refund`)を Budgets の API が受け付け、予算の画面の除外に `Credit` と `Refund` が出るか。クレジットと返金が実績から除かれるか | 最初の apply(予算の作成。運用者が予算の画面で確かめる。`org/README.md` 3章の6)と、クレジットか返金が出た最初の月 |
+| CLI で、`FilterExpression` の `And` の中に `ProductAttributes` と `Not` の `Dimensions`(`RECORD_TYPE`)を並べて Bedrock の予算を作れるか。予算の画面の除外に `Credit` と `Refund` が出るか | `org/README.md` 4章(運用者が4の期待する値と予算の画面で確かめる) |
+| 証跡のログの削除の拒否(`DenyTrailLogDeletion`)で、メンバーアカウントから(運用者の許可セットを含めて)証跡の保存用バケットのオブジェクトを消せないか。CloudTrail の書き込みとライフサイクルによる削除が止まらないか | 否定テスト 0-11(消せないこと)、組織の証跡を作る再 apply の後のログの到着(`org/README.md` 5.2 の4)、作成から365日の後のライフサイクルの削除 |
 
 ## 10. 運用者の判断の結果
 点検で挙がり、運用者の判断に回したものと、その結果(2026-12-11)。
@@ -277,12 +297,13 @@
 | CLI で作る Bedrock の予算のタグ `ManagedBy=manual`(基本設計書 5.10.3 の表にない) | 承認 | 4.1 |
 | Dependabot の terraform のメジャーバージョン | 承認(ADR-0046 の直しは別に行う) | — |
 | ADR-0050(ドメインの登録料の除外) | 採用 | 4.1 |
-| 証跡の保存用バケットのログ(オブジェクト)の削除を、SCP (iv) で拒否するか | 未決 | 拒否しない(バケットの設定と削除だけ) |
-| 予算の費用の種類(クレジットと返金を含めない) | 運用者は、3つの予算すべてで含めないと決めた(理由:クレジットで費用が相殺されて実績が小さく出ると、通知と Budget Action が届かないため) | **未実装**。AWS プロバイダー 6.74.0 では、`cost_types` と `metrics` を同時に指定できず(validate のエラー "conflicts with")、`filter_expression` を使う予算には `metrics` が要る。月額予算(全体)はサービスの除外(ADR-0050)のために `filter_expression` が要る。実現の方法を運用者に確かめている |
+| 証跡の保存用バケットのログ(オブジェクト)の削除を、SCP (iv) で拒否するか | 拒否する。証跡の保存用バケットは専用のバケットのため、オブジェクト全体を対象にし、運用者の許可セットも例外にしない(案A) | (iv) に `DenyTrailLogDeletion`(`s3:DeleteObject`・`s3:DeleteObjectVersion`)を加えた。バケット名が空の間は文を作らない(3.4)。基本設計書 5.5.3 (iv)・5.4.4 との違いは、Issue #10 の No.21 に記録した |
+| 予算の費用の種類(クレジットと返金を含めない) | 運用者は、3つの予算すべてで含めないと決めた(理由:クレジットで費用が相殺されて実績が小さく出ると、通知と Budget Action が届かないため) | `filter_expression` の `not` で、`RECORD_TYPE` の `Credit`・`Refund` を除いた(Bedrock の予算は CLI の `FilterExpression` の `And`)。`cost_types` は使わない。プロバイダー 6.74.0 では `metrics` と同時に指定できず、API リファレンスも `FilterExpression` と `Metrics` の組を推奨するため(4.1)。基本設計書 4.1.2 との違いは、Issue #10 の No.22 に記録した |
 
 ## 変更履歴
 
 | フェーズ | 日付 | 変更内容 | 対応 PR |
 |---|---|---|---|
 | 0 | 2026-12-10 | 初版。`org/`(SCP の分け方と付け先、予算と通知、Budget Action と実行ロール、組織の証跡、変数、テスト)を書いた。点検の指摘を受けて、正本との違い(1.1)、(iv) の操作の追加と範囲の理由(3.4)、変数の検査、トピックの TLS 以外の拒否、実行ロールの `aws:SourceArn`、未確認の事項(9章)と運用者の判断待ち(10章)を加えた | #21 |
-| 0 | 2026-12-11 | 運用者の判断(2026-12-11)を反映した。deny-bedrock を `bedrock:InvokeModel*` にした(3.5。基本設計書 4.1.3 との違い)。`prevent_destroy` を加えた(2.1)。アカウントID の変数を `sensitive` にした(7章)。購読の解除の限界を書いた(3.4)。10章を判断の結果に置き換えた。予算の費用の種類は、provider の制約で未実装とした(10章) | #21 |
+| 0 | 2026-12-11 | 運用者の判断(2026-12-11)を反映した。deny-bedrock を `bedrock:InvokeModel*` にした(3.5。基本設計書 4.1.3 との違い)。`prevent_destroy` を加えた(2.1)。アカウントID の変数を `sensitive` にした(7章)。購読の解除の限界を書いた(3.4)。10章を判断の結果に置き換えた | #21 |
+| 0 | 2026-12-11 | 運用者の決定(2026-12-11)を反映した。3つの予算で、`RECORD_TYPE` の `Credit`・`Refund` を `filter_expression` の `not` で除いた(4.1。`cost_types` は使わない)。(iv) に、証跡のログの削除を例外なしで拒否する `DenyTrailLogDeletion` を加えた(3.4)。テスト(8章)、未確認の事項(9章)、運用者の判断の結果(10章)を直した。文書のレビューを受けて、正本との違いの記録先(3.4・4.1・10章)、`prevent_destroy` のない対象の扱いの参照先(2.1)、`DenyTrailLogDeletion` が加わる時点(3.4)を直した | #21 |

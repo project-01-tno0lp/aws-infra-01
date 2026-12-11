@@ -78,7 +78,7 @@ locals {
   ]
 
   # ---- (iv) bootstrap/ の保護(基本設計書 5.4.4 の一覧) ----
-  # 例外は運用者の許可セットのロールだけ。パスの書き方は基本設計書 5.5.3 のとおり。
+  # 例外は運用者の許可セットのロールだけ(証跡のログの削除の拒否は、例外なし)。パスの書き方は基本設計書 5.5.3 のとおり。
   operator_role_arn_pattern = "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_${var.operator_permission_set_name}_*"
   scp_operator_exception = {
     ArnNotLike = { "aws:PrincipalArn" = [local.operator_role_arn_pattern] }
@@ -189,10 +189,23 @@ locals {
     },
   ]
 
+  # 証跡のログの削除の拒否(運用者の決定。2026-12-11)。保存用バケットは証跡だけの専用のバケットのため、オブジェクト全体を対象にする。
+  # CloudTrail の書き込みはサービス自身が行い、365日のライフサイクルによる削除は S3 自身が行うため、どちらも SCP では止まらない。
+  # 運用者も消せないよう、例外(運用者の許可セット)は付けない。消す必要があるときは、この文を外す PR を出す。
+  scp_protect_bootstrap_trail_log_statements = var.organization_trail_bucket_name == "" ? [] : [
+    {
+      Sid      = "DenyTrailLogDeletion"
+      Effect   = "Deny"
+      Action   = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
+      Resource = ["arn:aws:s3:::${var.organization_trail_bucket_name}/*"]
+    },
+  ]
+
   scp_protect_bootstrap_statements = concat(
     local.scp_protect_bootstrap_fixed_statements,
     local.scp_protect_bootstrap_bucket_statements,
     local.scp_protect_bootstrap_prefix_list_statements,
+    local.scp_protect_bootstrap_trail_log_statements,
   )
 
   # メンバーアカウントに付けるガードレールの SCP(キーは名前の <説明> の部分)

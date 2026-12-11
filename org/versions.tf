@@ -6,7 +6,7 @@ terraform {
     aws = {
       source = "hashicorp/aws"
       # NFR-SEC-013(6):版を固定する。上げるときは Dependabot の PR で lock ファイルとあわせて変える。
-      version = "6.74.0"
+      version = "6.75.0"
     }
   }
 

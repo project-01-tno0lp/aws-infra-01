@@ -223,7 +223,7 @@ locals {
       content     = jsonencode({ Version = "2012-10-17", Statement = local.scp_deny_leave_org_statements })
     }
     "protect-bootstrap" = {
-      description = "NFR-SEC-011 (iv): protect bootstrap resources except for the operator permission set"
+      description = "NFR-SEC-011 (iv): protect bootstrap resources except for the operator permission set, and deny deleting trail logs with no exception"
       content     = jsonencode({ Version = "2012-10-17", Statement = local.scp_protect_bootstrap_statements })
     }
   }

@@ -85,10 +85,51 @@ class DependabotTest(unittest.TestCase):
                 self.assertGreaterEqual(int(update["cooldown"]["default-days"]), 7)
                 self.assertTrue(update["groups"])
 
+    def test_four_ecosystems(self):
+        # AC-NFR-SEC-013-03 の4種類(ADR-0046)
+        config = read_yaml(GITHUB / "dependabot.yml")
+        ecosystems = [update["package-ecosystem"] for update in config["updates"]]
+        self.assertEqual(sorted(ecosystems), ["docker", "github-actions", "pip", "terraform"])
+
+    def test_terraform_directories_are_root_modules(self):
+        # 対象のない場所を載せると Dependabot が失敗を報告するため、.tf とロックファイルのある場所だけを載せる(cicd.md 9.6)。
+        config = read_yaml(GITHUB / "dependabot.yml")
+        terraform = next(update for update in config["updates"] if update["package-ecosystem"] == "terraform")
+        directories = terraform.get("directories") or []
+        self.assertTrue(directories)
+        self.assertLessEqual(set(directories), {"/org", "/bootstrap", "/environments"})
+        for directory in directories:
+            with self.subTest(directory=directory):
+                root = REPO_ROOT / directory.lstrip("/")
+                self.assertTrue(any(root.glob("*.tf")), f"{directory} に .tf がない")
+                self.assertTrue((root / ".terraform.lock.hcl").is_file(), f"{directory} に .terraform.lock.hcl がない")
+
+
+class TerraformCheckScriptTest(unittest.TestCase):
+    """terraform_check.sh が、init の後・validate の前にロックファイルのハッシュの数を確かめる(AC-NFR-SEC-013-03。cicd.md 11.1 の順3〜5)。"""
+
+    def test_lock_hash_check_between_init_and_validate(self):
+        lines = [
+            line.strip()
+            for line in (REPO_ROOT / "scripts" / "ci" / "terraform_check.sh").read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+
+        def index_of(prefix):
+            found = [number for number, line in enumerate(lines) if line.startswith(prefix)]
+            self.assertEqual(len(found), 1, prefix)
+            return found[0]
+
+        init = index_of('terraform -chdir="$root" init ')
+        check = index_of('python3 scripts/ci/check_lock_hashes.py "$root"')
+        validate = index_of('terraform -chdir="$root" validate ')
+        self.assertEqual((init + 1, check + 1), (check, validate))
+        self.assertTrue((REPO_ROOT / "scripts" / "ci" / "check_lock_hashes.py").is_file())
+
     def test_major_versions_left_to_operator(self):
         config = read_yaml(GITHUB / "dependabot.yml")
         ecosystems = {update["package-ecosystem"]: update for update in config["updates"]}
-        for ecosystem in ("docker", "pip"):
+        for ecosystem in ("docker", "pip", "terraform"):
             with self.subTest(ecosystem=ecosystem):
                 self.assertIn(
                     {"dependency-name": "*", "update-types": ["version-update:semver-major"]},

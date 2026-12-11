@@ -1,6 +1,6 @@
 # Dependabot の設定(NFR-SEC-013(4))。週1回、エコシステムごとに1つの PR にまとめ、公開から7日たった版だけを使う。
-# Terraform のプロバイダーは、対象のファイルを入れる PR で加える(docs/detailed-design/cicd.md 9.6)。
-# ベースイメージと Python の検査ツールのメジャーバージョンは運用者が決めて上げるため、docker と pip では提案させない(ADR-0046)。
+# Terraform のプロバイダーは、.tf と .terraform.lock.hcl のあるルートモジュールだけを directories に載せる(対象のない場所は Dependabot が失敗を報告する。docs/detailed-design/cicd.md 9.6)。
+# ベースイメージ・Python の検査ツール・Terraform のプロバイダーのメジャーバージョンは運用者が決めて上げるため、docker・pip・terraform では提案させない(ADR-0046)。
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -53,6 +53,27 @@ updates:
         update-types: ["version-update:semver-major"]
     groups:
       python-tools:
+        patterns: ["*"]
+    labels: [dependencies]
+    commit-message:
+      prefix: chore
+    open-pull-requests-limit: 5
+  - package-ecosystem: terraform
+    # bootstrap/・environments/ は、それぞれのコードを入れる PR で加える。
+    directories:
+      - /org
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      terraform-providers:
         patterns: ["*"]
     labels: [dependencies]
     commit-message:

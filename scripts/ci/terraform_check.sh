@@ -31,6 +31,8 @@ for root in "${roots[@]}"; do
   echo "::group::$root"
   # 依存のロックファイル(.terraform.lock.hcl)を必須にし、ハッシュの合わないプロバイダーを入れない。
   terraform -chdir="$root" init -backend=false -input=false -lockfile=readonly -no-color
+  # init は今のプラットフォームのハッシュしか照らさないため、ほかのプラットフォームのハッシュの数を別に確かめる(AC-NFR-SEC-013-03)。
+  python3 scripts/ci/check_lock_hashes.py "$root"
   terraform -chdir="$root" validate -no-color
   tflint --chdir="$root" --config="$config" --no-color
   if compgen -G "$root/tests/*.tftest.hcl" >/dev/null; then

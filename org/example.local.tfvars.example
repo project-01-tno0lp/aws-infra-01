@@ -1,0 +1,31 @@
+# org/ の変数の雛形(コミットしてよい。値はすべて置き換え用)。
+# 使い方:このファイルを org.local.tfvars に写し(*.local.tfvars は .gitignore 済み)、<...> を実際の値に置き換える。
+# 実際の値を入れたファイルはコミットしない。
+# 予算の金額・しきい値(要件定義書付録Aの値)は terraform.tfvars にある。ここに書かない(書くと付録Aの値を上書きし、CI の照合で見つけられない)。
+
+management_account_id        = "<管理アカウントID>"
+member_account_id            = "<メンバーアカウントID>"
+operator_permission_set_name = "<運用者の許可セット名>"
+budget_alert_email           = "<予算の通知を受け取るメールアドレス>"
+
+# ---- 手順8b(モデルIDを一次情報で確かめ、ADR-0036 に記録した後)----
+# scp_restrict_models               = true
+# scp_allowed_inference_profile_ids = ["<推論プロファイルID>", "<推論プロファイルID>"]
+# scp_allowed_foundation_model_ids  = ["<基盤モデルID>", "<基盤モデルID>"]
+
+# ---- bootstrap/ の apply の後の再 apply ----
+# create_organization_trail      = true
+# organization_trail_bucket_name = "<証跡の保存用バケット名>"
+# bootstrap_bucket_names = [
+#   "<state 用バケット名>",
+#   "<planファイル用バケット名>",
+#   "<データ退避用バケット名>",
+#   "<証跡の保存用バケット名>",
+# ]
+# operator_prefix_list_id = "<プレフィックスリストID>"
+
+# ---- Bedrock の予算を AWS CLI で作った後の再 apply ----
+# create_bedrock_budget_action = true
+
+# ---- フェーズ6の最終確認の月だけ(月末までに false に戻す)----
+# budget_monthly_total_final_check_enabled = true

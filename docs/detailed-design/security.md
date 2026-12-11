@@ -164,7 +164,10 @@
 ### 4.2 予算の通知用のトピック
 - `project-01-shared-sns-budget-alerts`(東京リージョン)。メールの購読は、変数 `budget_alert_email`(`sensitive`)から Terraform で作る(基本設計書 5.10.3)。購読の承認は運用者がメールで行う。
 - トピックのポリシーは、`budgets.amazonaws.com` の `sns:Publish` を、`aws:SourceAccount` が管理アカウントで、`aws:SourceArn` がその管理アカウントの予算(`arn:aws:budgets::<管理アカウントID>:*`)の場合だけ許す。管理アカウントの ID は変数から作り、provider の `allowed_account_ids` で、実際の接続先と一致することを保証する。
-- あわせて、`aws:SecureTransport` が `false`(TLS を使わない要求)のすべての操作を拒否する。
+- あわせて、Principal を `*` とする拒否の文で、`aws:SecureTransport` が `false`(TLS を使わない要求)の次の8つの操作を拒否する:`sns:Publish`・`sns:Subscribe`・`sns:GetTopicAttributes`・`sns:SetTopicAttributes`・`sns:AddPermission`・`sns:RemovePermission`・`sns:DeleteTopic`・`sns:ListSubscriptionsByTopic`。
+  - `sns:*` は使わない。運用者の最初の apply(2026-12-11)で、`sns:*` を書いたトピックのポリシーの作成が `InvalidParameter`(Policy statement action out of service scope)で失敗した。原因は、`sns:*` に `CreateTopic`・`ListTopics` 等のトピックに対しない操作が含まれるためと考えられる。
+  - AWS の文書(Amazon SNS API permissions: Actions and resources reference。運用者が確認、2026-12-11)では、トピックのポリシーに書ける操作は11個である。そのうち、AWS がトピックを作るときに付ける既定のポリシーにある8つを選んだ。この8つは、このトピックで使う操作(Budgets の発行、メールの購読、Terraform によるトピックの属性の読み書きと削除)を含む。
+  - 残る `sns:GetDataProtectionPolicy`・`sns:PutDataProtectionPolicy`・`sns:ListTagsForResource` は入れない。文書には載っているが、apply で受け付けられるかは確かめておらず、apply をもう一度失敗させないためである。この3つは TLS 以外でも拒否されない。影響は小さい。要求は SigV4 で署名され、このポリシーはほかのアカウントに許可を与えておらず、データ保護ポリシーとタグに秘密は入らないためである。
 - このトピックはメンバーアカウントの Role から届かないため、`deny-data-read` の対象外である(基本設計書 5.4.2)。
 
 ## 5. Budget Action(NFR-COST-002、基本設計書 4.1.3)
@@ -238,7 +241,7 @@
 | TC-NFR-COST-001-02 | `tc_nfr_cost_001_02_monthly_total_final_check_month` | 切り替えで55 USD |
 | TC-NFR-COST-001-03 | `tc_nfr_cost_001_03_monthly_total_without_exclusion` | 除外するサービスが空でも、メンバーアカウントで絞り、`RECORD_TYPE` を除き、`SERVICE` の除外がない |
 | TC-NFR-COST-001-04 | `tc_nfr_cost_001_04_daily_total_budget` | 4 USD/日、実績100%、メンバーアカウントと `RECORD_TYPE` の除外 |
-| TC-NFR-COST-001-05 | `tc_nfr_cost_001_05_budget_alert_topic` | トピックの名前、メールの購読、トピックのポリシー(`aws:SourceAccount`・`aws:SourceArn`・`Resource`・TLS 以外の拒否) |
+| TC-NFR-COST-001-05 | `tc_nfr_cost_001_05_budget_alert_topic` | トピックの名前、メールの購読、トピックのポリシー(`aws:SourceAccount`・`aws:SourceArn`・`Resource`・TLS 以外の拒否と、その拒否の文の操作が4.2の8つと一致し `sns:*` を含まないこと・文が許可と拒否の2つだけであること) |
 | TC-NFR-COST-001-06 | `tc_nfr_cost_001_06_budget_amounts_positive` | 予算の金額と Budget Action のしきい値が0以下なら止まる |
 | TC-NFR-COST-001-07 | `tc_nfr_cost_001_07_budget_thresholds_not_empty` | しきい値の一覧が空なら止まる |
 | TC-NFR-COST-001-08 | `tc_nfr_cost_001_08_budget_thresholds_positive` | しきい値に0以下の値があれば止まる |
@@ -275,7 +278,9 @@
 
 | 事項 | 確かめる時 |
 |---|---|
-| 予算の通知を、東京リージョンの SNS トピックに送れるか。Budgets の発行に、トピックのポリシーの条件 `aws:SourceAccount`・`aws:SourceArn` が渡されるか(渡されないと通知が届かない) | 最初の apply(通知の作成)と、最初のアラート |
+| 予算の通知を、東京リージョンの SNS トピックに送れるか。Budgets の発行に、トピックのポリシーの条件 `aws:SourceAccount`・`aws:SourceArn` が渡されるか(渡されないと通知が届かない)。TLS 以外を拒否する文(4.2)が Budgets の発行を妨げないか | 最初の apply(通知の作成)と、最初のアラート |
+| TLS 以外を拒否する文の8つの操作(4.2)を書いたトピックのポリシーを、AWS が受け付けるか(モックのテストでは確かめられない) | 運用者の apply(トピックのポリシーの作成) |
+| 4.2 で外した、文書には載っているが apply で受け付けられるかは未確認の3つの操作(`sns:GetDataProtectionPolicy`・`sns:PutDataProtectionPolicy`・`sns:ListTagsForResource`)を、トピックのポリシーに書けるか | 未定(運用者が、拒否の文に加えて apply で試すと決めた時) |
 | Budgets の実行ロールの引き受けで、条件 `aws:SourceAccount` と `aws:SourceArn`(`arn:aws:budgets::<管理アカウントID>:budget/project-01-shared-budget-monthly-bedrock/action/*` の形)が渡されるか(渡されないと、Budget Action が SCP を付けられない)。SCP の付け外しに、`AttachPolicy`・`DetachPolicy` のほかの操作が要らないか | Budget Action の作成(`org/README.md` 5.2 の再 apply)と、フェーズ4の確認(要件定義書4.2の4-5) |
 | CLI の `FilterExpression` の `ProductAttributes` で予算を作れ、Budget Action を設定できるか(基本設計書 4.2.1 の1・2) | `org/README.md` 4章、`org/README.md` 5.2 |
 | 月額予算(全体)の除外に使うサービス名 `Amazon Registrar` が、Budgets の `SERVICE` の値として正しいか(ADR-0050 は Cost Explorer での確認)。`filter_expression` の `and` の中の `not` と `SERVICE` の次元を、Budgets の API が受け付けるか | 最初の apply(予算の作成)と、最初の請求の月(登録・更新料が実績に入っていないかを、運用者が確かめる。AC-NFR-COST-001-02) |
@@ -310,3 +315,4 @@
 | 0 | 2026-12-11 | 運用者の判断(2026-12-11)を反映した。deny-bedrock を `bedrock:InvokeModel*` にした(3.5。基本設計書 4.1.3 との違い)。`prevent_destroy` を加えた(2.1)。アカウントID の変数を `sensitive` にした(7章)。購読の解除の限界を書いた(3.4)。10章を判断の結果に置き換えた | #21 |
 | 0 | 2026-12-11 | 運用者の決定(2026-12-11)を反映した。3つの予算で、`RECORD_TYPE` の `Credit`・`Refund` を `filter_expression` の `not` で除いた(4.1。`cost_types` は使わない)。(iv) に、証跡のログの削除を例外なしで拒否する `DenyTrailLogDeletion` を加えた(3.4)。テスト(8章)、未確認の事項(9章)、運用者の判断の結果(10章)を直した。文書のレビューを受けて、正本との違いの記録先(3.4・4.1・10章)、`prevent_destroy` のない対象の扱いの参照先(2.1)、`DenyTrailLogDeletion` が加わる時点(3.4)を直した | #21 |
 | 0 | 2026-12-11 | プロバイダーの今の版を本書に書かず、`org/versions.tf` を正とする書き方にした(2章。Dependabot の #22 で版が上がったため)。その版で確かめた事実の記録(4.1・10章の 6.74.0 等)は、番号を残し、今使っている版では確かめ直していないことを書いた | #25 |
+| 0 | 2026-12-11 | 予算の通知用のトピックのポリシーで、TLS 以外を拒否する文の操作を `sns:*` から、トピックのポリシーに書ける8つの操作に直した(4.2。`sns:*` ではトピックのポリシーの作成が失敗したため)。テスト(8章)の TC-NFR-COST-001-05 に、拒否の文の操作の確認を加えた。未確認の事項(9章)に、8つの操作のポリシーを AWS が受け付けるか、外した3つの操作を書けるか、TLS 以外の拒否が Budgets の発行を妨げないかを加えた | #26 |

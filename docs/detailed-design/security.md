@@ -1,7 +1,7 @@
 # 詳細設計書:セキュリティ(aws-infra-01)
 
 - 対象:管理アカウントの構成 `org/`(SCP、予算と通知、Budget Action とその実行ロール、組織の証跡)。IAM(OIDC の Role、Claude 確認用 Role、`deny-data-read`、boundary)と `bootstrap/` は、それぞれを置く PR で書き足す。
-- 入力:基本設計書 v1.2 の 1.1.2(リージョン)、1.1.3〜1.1.5(アカウントと層、ディレクトリ構成)、4.1.2(予算)、4.1.3(Budget Actions)、4.2(Bedrock の予算の絞り込み)、5.4.2(予算の通知用のトピック)、5.4.4(`bootstrap/` の保護の一覧)、5.5.1(手順と state の移行)、5.5.3(SCP の内容)、5.10(命名とタグ)、7.4(安全ルール)。ADR-0036(SCP の内容)、ADR-0050(ドメインの登録料の除外)。運用者の決定(2026-12-08〜11)
+- 入力:基本設計書 v1.2 の 1.1.2(リージョン)、1.1.3〜1.1.5(アカウントと層、ディレクトリ構成)、4.1.2(予算)、4.1.3(Budget Actions)、4.2(Bedrock の予算の絞り込み)、5.4.2(予算の通知用のトピック)、5.4.4(`bootstrap/` の保護の一覧)、5.5.1(手順と state の移行)、5.5.3(SCP の内容)、5.10(命名とタグ)、7.4(安全ルール)。ADR-0036(SCP の内容)、ADR-0046(Dependabot の対象と、メジャーバージョンの扱い)、ADR-0050(ドメインの登録料の除外)。運用者の決定(2026-12-08〜11)
 - 実現する要件:FR-INFRA-001、NFR-SEC-011、NFR-COST-001、NFR-COST-002、NFR-OPS-003、NFR-SEC-013、CON-007、CON-021、CON-022
 
 ## 1. `org/` の方針
@@ -21,7 +21,7 @@
 
 | ファイル | 内容 |
 |---|---|
-| `versions.tf` | `required_version = ">= 1.11"`、AWS プロバイダー `6.74.0` の固定、backend `s3`(キー `bootstrap/org/terraform.tfstate`、`use_lockfile = true`、`encrypt = true`。バケット名とプロファイルは `backend.hcl`) |
+| `versions.tf` | `required_version = ">= 1.11"`、AWS プロバイダーの版の固定(版は `org/versions.tf` を正とする)、backend `s3`(キー `bootstrap/org/terraform.tfstate`、`use_lockfile = true`、`encrypt = true`。バケット名とプロファイルは `backend.hcl`) |
 | `providers.tf` | リージョン `ap-northeast-1`、`allowed_account_ids`(管理アカウントの ID)、`default_tags`(必須タグ4つ) |
 | `main.tf` | 組織のデータソース、名前の接頭辞、必須タグ、メンバーアカウントの ARN |
 | `scp.tf` | SCP 5つと、メンバーアカウントへの付け先4つ(3章) |
@@ -34,7 +34,9 @@
 | `tests/*.tftest.hcl`、`tests/mocks/aws.tfmock.hcl` | 8章 |
 | `.terraform.lock.hcl` | linux_amd64・linux_arm64・darwin_arm64・windows_amd64 の `h1:` ハッシュ(`terraform providers lock -platform=...`。AC-NFR-SEC-013-03) |
 
-- プロバイダーの版:`6.74.0`(2026-11-23 公開)。作成の時点(2026-12-10)で公開から7日を過ぎた最新の版とした(NFR-SEC-013(4) の `cooldown` の考え方に合わせた)。公開日時は、Terraform Registry の API(`https://registry.terraform.io/v2/providers/hashicorp/aws?include=provider-versions` の `published-at`)で確かめた(2026-12-10)。次の版の `6.75.0` は 2026-12-03 の公開で、7日を過ぎていなかった。上げるときは、Dependabot の PR で lock ファイルとあわせて変える。
+- プロバイダーの版:今使っている版は `org/versions.tf` を正とし、本書には書かない(Dependabot が版を上げるたびに本書が古くならないようにするため)。マイナー・パッチの版は、Dependabot の PR で lock ファイルとあわせて上げる。メジャーバージョンは Dependabot に提案させず、運用者が時期を決めて上げる(ADR-0046)。
+  - 最初の版の選び方(記録):作成の時点(2026-12-10)で公開から7日以上たった最新の版 `6.74.0`(2026-11-23 公開)とした(NFR-SEC-013(4) の `cooldown` の考え方に合わせた)。公開日時は、Terraform Registry の API(`https://registry.terraform.io/v2/providers/hashicorp/aws?include=provider-versions` の `published-at`)で確かめた(2026-12-10)。より新しい版もあったが、公開から7日に満たなかったため採らなかった。
+  - 本書・`org/README.md`・`org/budgets.tf` に出てくる `6.74.0` は、その版で確かめた事実の記録である。今使っている版で同じかは、確かめ直していない。
 - state(CON-022):最初の apply は state をローカルに置く。`versions.tf` の backend は S3 のため、コミットしない上書きのファイル `backend_override.tf`(`*_override.tf` は `.gitignore` 済み)で `backend "local" {}` に置き換える。`bootstrap/` の apply の後、上書きのファイルを消し、`terraform init -migrate-state -backend-config=backend.hcl` で移す(基本設計書 5.5.1)。コミットするコードは最初から最終の形(S3 と `use_lockfile`)にしておき、移行のための PR を要らなくするためである。
 - backend の読み書きは、メンバーアカウントの運用者のプロファイル(`backend.hcl` の `profile`)で行い、provider は管理アカウントのプロファイル(`AWS_PROFILE`)で動かす(基本設計書 5.5.1)。
 
@@ -148,7 +150,7 @@
 
 - 要件定義書・基本設計書の Route 53 Domains の費用は、Budgets のサービス名では `Amazon Registrar` として計上される(ADR-0050)。
 - 予算の種類は `COST`、比較は `GREATER_THAN`、しきい値の種類は `PERCENTAGE` とする。通知先は予算の通知用のトピックだけとし、メールアドレスを予算に直接書かない。
-- 絞り込みは `filter_expression` で書く。このプロバイダーでは、`filter_expression` を使う予算に `metrics` の指定が要るため、絞り込みのない予算の既定(非ブレンドのコスト)に合わせて `UnblendedCost` とする。CLI で作る Bedrock の予算も同じにする。費用の種類の指定(`cost_types`)は使わない(次の項)。
+- 絞り込みは `filter_expression` で書く。プロバイダー 6.74.0 では、`filter_expression` を使う予算に `metrics` の指定が要った(今使っている版では確かめ直していない)ため、絞り込みのない予算の既定(非ブレンドのコスト)に合わせて `UnblendedCost` とする。CLI で作る Bedrock の予算も同じにする。費用の種類の指定(`cost_types`)は使わない(次の項)。
 - **クレジットと返金の除外**(運用者の決定。2026-12-11):3つの予算すべてで、料金の種類(次元 `RECORD_TYPE`)の `Credit`・`Refund` を、`filter_expression` の `not` で除く。クレジットで費用が相殺されて実績が小さく出ると、通知と Budget Action が届かないためである。
   - **基本設計書 4.1.2 との違い**:4.1.2 の表の絞り込みの列は、`RECORD_TYPE` の `Credit`・`Refund` の除外を挙げていない。正本の直しは、Issue #10 の No.22 に記録した。
   - `cost_types` を使わない理由:プロバイダー 6.74.0 では `cost_types` と `metrics` を同時に指定できない(validate のエラー "conflicts with")。また、AWS CLI の `create-budget` のリファレンスは、`FilterExpression` と `Metrics`、または `CostFilters` と `CostTypes` のどちらか一方の組だけを使い、新しい `FilterExpression` と `Metrics` を推奨している(運用者が確認)。値の名前 `Credit`・`Refund` は、運用者が AWS の文書「Budget filters」の Charge type で確かめた。
@@ -156,7 +158,7 @@
 - Terraform で作る2つの予算の絞り込みは、常に `and` でつなぐ。月額予算(全体)は、メンバーアカウント・`RECORD_TYPE` の除外・(除外するサービスの一覧が空でなければ)`SERVICE` の除外の順に並べ、日額予算(全体)は、メンバーアカウント・`RECORD_TYPE` の除外を並べる。CLI で作る Bedrock の予算は、`FilterExpression` の `And` に、`ProductAttributes` と、`Not` の `Dimensions`(`RECORD_TYPE`)を並べる。
 - 運用者の確認:apply の後(Bedrock の予算は CLI で作った後)に、運用者が管理アカウントの予算の画面で、3つの予算の絞り込みの除外に `Credit` と `Refund` が出ていることを確かめる(`org/README.md` 3章の6、4章の4)。この確認は、フェーズ0のテスト項目書(作成予定)の運用者の確認の項目に載せる。モックのテストでは、AWS が受け付けて除外が効くことまでは確かめられない(8章)。
 - 金額としきい値は `org/terraform.tfvars` に1行ずつ書き、`config/operator-values.yaml` で付録Aと照合する(cicd.md 12章)。`terraform test` も、このファイルの値で実行される。
-- Bedrock の予算:今の版の `aws_budgets_budget` の `filter_expression` は、次元・タグ・コストカテゴリだけを持ち、プロダクト属性を持たない(プロバイダー 6.74.0 のスキーマで確認。2026-12-10)。基本設計書 0.3 の U-03 の「対応していない場合」に当たるため、基本設計書 4.2.1 の1のとおり AWS CLI で作り、手順を `org/README.md` に書く。CLI の入力の形(`FilterExpression` の `ProductAttributes`、`Key` に `provider`、`MatchOptions` に `EQUALS`)は、AWS CLI v2.43.1 に同梱された Budgets のサービスモデルの記述で確かめた(2026-12-10)。この予算は Terraform の外で作るため、タグ `ManagedBy` は `manual` とする。
+- Bedrock の予算:`aws_budgets_budget` の `filter_expression` は、次元・タグ・コストカテゴリだけを持ち、プロダクト属性を持たない(プロバイダー 6.74.0 のスキーマで確認。2026-12-10)。基本設計書 0.3 の U-03 の「対応していない場合」に当たるため、基本設計書 4.2.1 の1のとおり AWS CLI で作り、手順を `org/README.md` に書く。CLI の入力の形(`FilterExpression` の `ProductAttributes`、`Key` に `provider`、`MatchOptions` に `EQUALS`)は、AWS CLI v2.43.1 に同梱された Budgets のサービスモデルの記述で確かめた(2026-12-10)。この予算は Terraform の外で作るため、タグ `ManagedBy` は `manual` とする。
 - 最終確認の月の切り替え:運用者が `org.local.tfvars` で `budget_monthly_total_final_check_enabled = true` にして apply し、月末までに戻す(要件定義書4.2の6-3)。
 
 ### 4.2 予算の通知用のトピック
@@ -307,3 +309,4 @@
 | 0 | 2026-12-10 | 初版。`org/`(SCP の分け方と付け先、予算と通知、Budget Action と実行ロール、組織の証跡、変数、テスト)を書いた。点検の指摘を受けて、正本との違い(1.1)、(iv) の操作の追加と範囲の理由(3.4)、変数の検査、トピックの TLS 以外の拒否、実行ロールの `aws:SourceArn`、未確認の事項(9章)と運用者の判断待ち(10章)を加えた | #21 |
 | 0 | 2026-12-11 | 運用者の判断(2026-12-11)を反映した。deny-bedrock を `bedrock:InvokeModel*` にした(3.5。基本設計書 4.1.3 との違い)。`prevent_destroy` を加えた(2.1)。アカウントID の変数を `sensitive` にした(7章)。購読の解除の限界を書いた(3.4)。10章を判断の結果に置き換えた | #21 |
 | 0 | 2026-12-11 | 運用者の決定(2026-12-11)を反映した。3つの予算で、`RECORD_TYPE` の `Credit`・`Refund` を `filter_expression` の `not` で除いた(4.1。`cost_types` は使わない)。(iv) に、証跡のログの削除を例外なしで拒否する `DenyTrailLogDeletion` を加えた(3.4)。テスト(8章)、未確認の事項(9章)、運用者の判断の結果(10章)を直した。文書のレビューを受けて、正本との違いの記録先(3.4・4.1・10章)、`prevent_destroy` のない対象の扱いの参照先(2.1)、`DenyTrailLogDeletion` が加わる時点(3.4)を直した | #21 |
+| 0 | 2026-12-11 | プロバイダーの今の版を本書に書かず、`org/versions.tf` を正とする書き方にした(2章。Dependabot の #22 で版が上がったため)。その版で確かめた事実の記録(4.1・10章の 6.74.0 等)は、番号を残し、今使っている版では確かめ直していないことを書いた | (作成予定の PR) |

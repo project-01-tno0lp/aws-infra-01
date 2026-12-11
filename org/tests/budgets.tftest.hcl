@@ -181,4 +181,22 @@ run "tc_nfr_cost_001_05_budget_alert_topic" {
     )
     error_message = "トピックのポリシーは、TLS を使わない要求を拒否する。"
   }
+
+  assert {
+    condition = (
+      length(jsondecode(aws_sns_topic_policy.budget_alerts.policy).Statement[1].Action) == 8 &&
+      toset(jsondecode(aws_sns_topic_policy.budget_alerts.policy).Statement[1].Action) == toset([
+        "sns:Publish",
+        "sns:Subscribe",
+        "sns:GetTopicAttributes",
+        "sns:SetTopicAttributes",
+        "sns:AddPermission",
+        "sns:RemovePermission",
+        "sns:DeleteTopic",
+        "sns:ListSubscriptionsByTopic",
+      ]) &&
+      !contains(jsondecode(aws_sns_topic_policy.budget_alerts.policy).Statement[1].Action, "sns:*")
+    )
+    error_message = "TLS 以外を拒否する文の操作は、トピックのポリシーに書ける8つの操作(AWS の既定のポリシーと同じ)とし、sns:* を使わない。"
+  }
 }

@@ -5,6 +5,22 @@ resource "aws_sns_topic" "budget_alerts" {
   name = "${local.name_prefix}-sns-budget-alerts"
 }
 
+locals {
+  # "sns:*" ではトピックのポリシーの作成が失敗した。AWS の文書でトピックのポリシーに書ける11個のうち、AWS の既定のポリシーにある8つを選んだ(このトピックで使う操作を含む)。
+  # 残る GetDataProtectionPolicy・PutDataProtectionPolicy・ListTagsForResource は、文書には載っているが apply で受け付けられるかは確かめておらず、
+  # apply をもう一度失敗させないために入れない。この3つは TLS 以外でも拒否されない。
+  budget_alerts_deny_insecure_actions = [
+    "sns:Publish",
+    "sns:Subscribe",
+    "sns:GetTopicAttributes",
+    "sns:SetTopicAttributes",
+    "sns:AddPermission",
+    "sns:RemovePermission",
+    "sns:DeleteTopic",
+    "sns:ListSubscriptionsByTopic",
+  ]
+}
+
 resource "aws_sns_topic_policy" "budget_alerts" {
   arn = aws_sns_topic.budget_alerts.arn
   policy = jsonencode({
@@ -27,7 +43,7 @@ resource "aws_sns_topic_policy" "budget_alerts" {
         Sid       = "DenyInsecureTransport"
         Effect    = "Deny"
         Principal = "*"
-        Action    = "sns:*"
+        Action    = local.budget_alerts_deny_insecure_actions
         Resource  = aws_sns_topic.budget_alerts.arn
         Condition = {
           Bool = { "aws:SecureTransport" = "false" }

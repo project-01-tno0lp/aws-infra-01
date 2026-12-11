@@ -92,7 +92,7 @@ state 用バケットはまだないため、最初は state をローカルに�
 
 ## 4. Bedrock の予算を AWS CLI で作る
 
-Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(基本設計書 4.2.1)。この絞り込みを Terraform の AWS プロバイダーでは設定できない(0.3 の U-03。今の版の `aws_budgets_budget` の `filter_expression` に、プロダクト属性がない)ため、運用者が AWS CLI で作る。3章の apply の後に行う(通知先のトピックが要るため)。
+Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(基本設計書 4.2.1)。この絞り込みを Terraform の AWS プロバイダーでは設定できない(0.3 の U-03。確かめた版と根拠は `docs/detailed-design/security.md` 4.1)ため、運用者が AWS CLI で作る。3章の apply の後に行う(通知先のトピックが要るため)。
 
 1. 予算の通知用のトピックの ARN を、自分の画面で確かめる(PR・Issue に貼らない)。
    ```

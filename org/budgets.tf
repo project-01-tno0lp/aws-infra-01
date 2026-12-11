@@ -10,7 +10,7 @@ locals {
   budget_metrics = ["UnblendedCost"]
 
   # クレジットと返金で費用が相殺されると実績が小さく出て、通知と Budget Action が届かない(運用者の決定。2026-12-11)。
-  # cost_types は metrics と同時に書けない(provider 6.74.0)うえ、API リファレンスも FilterExpression と Metrics の組を推奨するため、
+  # cost_types は metrics と同時に書けない(provider 6.74.0 で確認。今使っている版では確かめ直していない)うえ、API リファレンスも FilterExpression と Metrics の組を推奨するため、
   # 料金の種類(次元 RECORD_TYPE)を filter_expression の not で除く。CLI で作る Bedrock の予算も同じ値にする(org/README.md 4章)。
   budget_excluded_record_types = ["Credit", "Refund"]
 }

@@ -62,7 +62,7 @@ AI の実装から、自動の検査、人間の承認を経て AWS に反映す
 | 文書 | 内容 |
 |---|---|
 | [要件定義書(標準版)](docs/operator/requirements-standard.md) | 要件定義書 v1.2 を、一般的な企業の粒度に合わせて書き直したもの |
-| [基本設計書(標準版)](docs/operator/basic-design-standard.md) | 基本設計書 v1.2 を、図とたとえで要約したもの |
+| [基本設計書(標準版)](docs/operator/basic-design-standard.md) | 基本設計書 v1.2 を、一般的な企業の粒度に合わせて書き直したもの |
 
 ## 作業の進め方
 - 実装は Claude Code、コード一次レビューは Codex、最終レビューと承認・マージ・apply は運用者が行う。

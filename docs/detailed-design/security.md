@@ -159,6 +159,9 @@
 - 運用者の確認:apply の後(Bedrock の予算は CLI で作った後)に、運用者が管理アカウントの予算の画面で、3つの予算の絞り込みの除外に `Credit` と `Refund` が出ていることを確かめる(`org/README.md` 3章の6、4章の4)。この確認は、フェーズ0のテスト項目書(作成予定)の運用者の確認の項目に載せる。モックのテストでは、AWS が受け付けて除外が効くことまでは確かめられない(8章)。
 - 金額としきい値は `org/terraform.tfvars` に1行ずつ書き、`config/operator-values.yaml` で付録Aと照合する(cicd.md 12章)。`terraform test` も、このファイルの値で実行される。
 - Bedrock の予算:`aws_budgets_budget` の `filter_expression` は、次元・タグ・コストカテゴリだけを持ち、プロダクト属性を持たない(プロバイダー 6.74.0 のスキーマで確認。2026-12-10)。基本設計書 0.3 の U-03 の「対応していない場合」に当たるため、基本設計書 4.2.1 の1のとおり AWS CLI で作り、手順を `org/README.md` に書く。CLI の入力の形(`FilterExpression` の `ProductAttributes`、`Key` に `provider`、`MatchOptions` に `EQUALS`)は、AWS CLI v2.43.1 に同梱された Budgets のサービスモデルの記述で確かめた(2026-12-10)。この予算は Terraform の外で作るため、タグ `ManagedBy` は `manual` とする。
+  - 運用者が `org/README.md` 4章の手順で、この予算を作った(2026-12-15。運用者の報告による)。AWS は、`FilterExpression` の `And` の中に `ProductAttributes`(`provider` が `Anthropic`)と、`Not` の `Dimensions`(`RECORD_TYPE` の `Credit`・`Refund`)を並べた形を受け付けた。describe の結果と、管理アカウントの予算の画面(含有フィルターに Model provider の Anthropic、除外フィルターに請求タイプの `Credit`・`Refund`、アラートに80%・100%)が、4章の4の期待する値と一致した。
+  - AWS CLI 2.35.6 では、`ProductAttributes` が CLI の手元の検査(ParamValidation)で拒否された。2.44.0 に上げると通った(運用者の報告による)。そのため、`org/README.md` 4章に CLI の版の注記を置いた。
+  - 割合のしきい値の通知は、`describe-notifications-for-budget` の返事に `ThresholdType` が含まれなかった(Terraform で作った月額予算(全体)も同じ。運用者の報告による)。割合であることは、`describe-subscribers-for-notification` に `ThresholdType=PERCENTAGE` を指定して見つかることと、予算の画面のアラートの表示で確かめる(`org/README.md` 4章の4)。
 - 最終確認の月の切り替え:運用者が `org.local.tfvars` で `budget_monthly_total_final_check_enabled = true` にして apply し、月末までに戻す(要件定義書4.2の6-3)。
 
 ### 4.2 予算の通知用のトピック
@@ -274,20 +277,20 @@
 | CKV2_AWS_10 | `aws_cloudtrail.organization` | CloudWatch Logs への送信は設計にない。CloudWatch Logs は取り込みが従量課金のため。証跡は S3 に365日保存する(基本設計書 3.2.1) |
 
 ## 9. 未確認の事項
-次は一次情報で確かめていない。フェーズ0の運用者の apply・否定テスト・確認で確かめ、違えば本書と `org/` を直す。確かめた事項は表から外し、確かめた事実を該当の節に書く。例えば、TLS 以外を拒否する文の8つの操作を書いたトピックのポリシーを AWS が受け付けることは、4.2 に書いた。
+次は一次情報で確かめていない。フェーズ0の運用者の apply・否定テスト・確認で確かめ、違えば本書と `org/` を直す。確かめた事項は表から外し、確かめた事実を該当の節に書く。例えば、TLS 以外を拒否する文の8つの操作を書いたトピックのポリシーを AWS が受け付けることは 4.2 に、CLI の `FilterExpression` で Bedrock の予算を作れたことは 4.1 に書いた。
 
 | 事項 | 確かめる時 |
 |---|---|
 | 予算の通知を、東京リージョンの SNS トピックに送れるか。Budgets の発行に、トピックのポリシーの条件 `aws:SourceAccount`・`aws:SourceArn` が渡されるか(渡されないと通知が届かない)。TLS 以外を拒否する文(4.2)が Budgets の発行を妨げないか | 最初の apply(通知の作成)と、最初のアラート |
 | 4.2 で外した、文書には載っているが apply で受け付けられるかは未確認の3つの操作(`sns:GetDataProtectionPolicy`・`sns:PutDataProtectionPolicy`・`sns:ListTagsForResource`)を、トピックのポリシーに書けるか | 未定(運用者が、拒否の文に加えて apply で試すと決めた時) |
 | Budgets の実行ロールの引き受けで、条件 `aws:SourceAccount` と `aws:SourceArn`(`arn:aws:budgets::<管理アカウントID>:budget/project-01-shared-budget-monthly-bedrock/action/*` の形)が渡されるか(渡されないと、Budget Action が SCP を付けられない)。SCP の付け外しに、`AttachPolicy`・`DetachPolicy` のほかの操作が要らないか | Budget Action の作成(`org/README.md` 5.2 の再 apply)と、フェーズ4の確認(要件定義書4.2の4-5) |
-| CLI の `FilterExpression` の `ProductAttributes` で予算を作れ、Budget Action を設定できるか(基本設計書 4.2.1 の1・2) | `org/README.md` 4章、`org/README.md` 5.2 |
+| CLI の `FilterExpression` の `ProductAttributes` で作った予算に、Budget Action を設定できるか(基本設計書 4.2.1 の2) | `org/README.md` 5.2 |
+| 返事に `ThresholdType` がない通知を、データソース `aws_budgets_budget` が `threshold_type` を `PERCENTAGE` と読むか(読まないと、予算が正しくても Budget Action の事後条件のアラートの一致で plan が失敗する) | `org/README.md` 5.2 の再 apply の plan |
 | 月額予算(全体)の除外に使うサービス名 `Amazon Registrar` が、Budgets の `SERVICE` の値として正しいか(ADR-0050 は Cost Explorer での確認)。`filter_expression` の `and` の中の `not` と `SERVICE` の次元を、Budgets の API が受け付けるか | 最初の apply(予算の作成)と、最初の請求の月(登録・更新料が実績に入っていないかを、運用者が確かめる。AC-NFR-COST-001-02) |
 | 運用者の許可セットのロールの ARN が、基本設計書 5.5.3 のパターン(`sso.amazonaws.com/` の後にリージョン等の階層が1つある形)に一致するか | 最初の apply の前(`org/README.md` 2.3 の4) |
 | SCP で `NotResource` を使えるか(第3の文) | 手順8b の apply と否定テスト 0-11 |
 | `sns:Unsubscribe`・`sns:SetSubscriptionAttributes` を、購読の ARN の `Resource` で拒否できるか(サービス認可リファレンスの写しにリソースの種類がない) | 否定テスト 0-11(IAM のポリシーシミュレーター) |
 | Terraform で作る2つの予算で、`filter_expression` の `and` の中の `not` と `RECORD_TYPE` の次元(`Credit`・`Refund`)を Budgets の API が受け付け、予算の画面の除外に `Credit` と `Refund` が出るか。クレジットと返金が実績から除かれるか | 最初の apply(予算の作成。運用者が予算の画面で確かめる。`org/README.md` 3章の6)と、クレジットか返金が出た最初の月 |
-| CLI で、`FilterExpression` の `And` の中に `ProductAttributes` と `Not` の `Dimensions`(`RECORD_TYPE`)を並べて Bedrock の予算を作れるか。予算の画面の除外に `Credit` と `Refund` が出るか | `org/README.md` 4章(運用者が4の期待する値と予算の画面で確かめる) |
 | 証跡のログの削除の拒否(`DenyTrailLogDeletion`)で、メンバーアカウントから(運用者の許可セットを含めて)証跡の保存用バケットのオブジェクトを消せないか。CloudTrail の書き込みとライフサイクルによる削除が止まらないか | 否定テスト 0-11(消せないこと)、組織の証跡を作る再 apply の後のログの到着(`org/README.md` 5.2 の4)、作成から365日の後のライフサイクルの削除 |
 
 ## 10. 運用者の判断の結果
@@ -316,3 +319,4 @@
 | 0 | 2026-12-11 | プロバイダーの今の版を本書に書かず、`org/versions.tf` を正とする書き方にした(2章。Dependabot の #22 で版が上がったため)。その版で確かめた事実の記録(4.1・10章の 6.74.0 等)は、番号を残し、今使っている版では確かめ直していないことを書いた | #25 |
 | 0 | 2026-12-11 | 予算の通知用のトピックのポリシーで、TLS 以外を拒否する文の操作を `sns:*` から、トピックのポリシーに書ける8つの操作に直した(4.2。`sns:*` ではトピックのポリシーの作成が失敗したため)。テスト(8章)の TC-NFR-COST-001-05 に、拒否の文の操作の確認を加えた。未確認の事項(9章)に、8つの操作のポリシーを AWS が受け付けるか、外した3つの操作を書けるか、TLS 以外の拒否が Budgets の発行を妨げないかを加えた | #26 |
 | 0 | 2026-12-15 | 予算の通知用のトピックのポリシーで、TLS 以外を拒否する文の8つの操作を書いたポリシーが運用者の2回目の apply(2026-12-11)で受け付けられたことを 4.2 に書き、未確認の事項(9章)から外した。外した3つの操作の行は未確認のまま残した | #30 |
+| 0 | 2026-12-15 | 運用者が CLI で Bedrock の予算を作れたこと(`FilterExpression` の `And` の中の `ProductAttributes` と `Not` の `Dimensions`(`RECORD_TYPE`)、予算の画面の除外)、CLI の版(2.35.6 で拒否、2.44.0 で通った)、割合の通知の describe の返事に `ThresholdType` が含まれないことを 4.1 に書いた(運用者の報告による)。未確認の事項(9章)から予算の作成の2つを外して Budget Action の設定の行を残し、返事に `ThresholdType` がない通知をデータソース `aws_budgets_budget` が `PERCENTAGE` と読むかを加えた | #31 |

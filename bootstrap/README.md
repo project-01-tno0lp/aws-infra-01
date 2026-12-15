@@ -195,6 +195,7 @@ state 用バケットはまだないため、最初は state をローカルに�
    ```
    terraform plan "-var-file=bootstrap.local.tfvars"
    ```
+   - 自宅の IP アドレスが表示されたときは、5(`apply -refresh-only`)・6に進まない。7のとおり「表示された」とだけ記録し、作業を止めて Claude Code の側に伝える(値は伝えない)。5・6は、4で表示されなかったときだけ行う。
 5. **state にエントリを取り込む。** plan は state を書き換えないため、state に入るかを確かめる前に、`-refresh-only` で AWS の今の値を state に取り込む。
    ```
    terraform apply -refresh-only "-var-file=bootstrap.local.tfvars"
@@ -205,7 +206,7 @@ state 用バケットはまだないため、最初は state をローカルに�
    ```
    terraform state show aws_ec2_managed_prefix_list.operator
    ```
-7. 4と6の結果は、運用者が自分で `reviews/phase0-negative-tests.md` に記録する(Claude Code はこのファイルを作成・編集しない。共通安全ルール S4)。記録するのは「表示された・表示されない」「含まれる・含まれない」だけとし、IP アドレスの値は、どこにも書かない(画面の写しも貼らない)。4で表示された、または6で含まれたときは、作業を止めて Claude Code の側に伝える(6で含まれるときの扱いは、基本設計書 5.5.2 のとおり、運用者が NFR-SEC-016(2) の例外として判断し、リスクの一覧に加える)。
+7. 4と6の結果は、運用者が自分で `reviews/phase0-negative-tests.md` に記録する(Claude Code はこのファイルを作成・編集しない。共通安全ルール S4)。記録するのは「表示された・表示されない」「含まれる・含まれない」だけとし、IP アドレスの値は、どこにも書かない(画面の写しも貼らない)。4で表示されたときは、5・6を行わずに、作業を止めて Claude Code の側に伝える(4の注記のとおり。値は伝えない)。4で表示されず、5・6を行って6で含まれたときも、作業を止めて Claude Code の側に伝える(6で含まれるときの扱いは、基本設計書 5.5.2 のとおり、運用者が NFR-SEC-016(2) の例外として判断し、リスクの一覧に加える)。
 
 - 自宅の IP アドレスが変わったときは、2・3と同じ方法で、`--remove-entries "Cidr=<古いIPアドレス>/32"` と `--add-entries` で入れ替える(履歴の扱いも3と同じ)。
 

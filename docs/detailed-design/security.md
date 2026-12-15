@@ -416,7 +416,7 @@
 - plan にエントリの値が出ないこと(AC-FR-INFRA-002-04)と、エントリが state に入るか(要件定義書 OPEN-022。基本設計書 5.5.2)は未確認である(11.10)。基本設計書 5.5.2 のとおり、state には入るものとして扱う。
 - 確かめる順(`bootstrap/README.md` 7章):
   1. 運用者がエントリを登録する(コマンドの引数の IP アドレスはシェルの履歴に残るため、登録の後に履歴から消すか、画面で登録する)。
-  2. plan(ファイルに保存しない)で、値が出ないことを確かめる。
+  2. plan(ファイルに保存しない)で、値が出ないことを確かめる。値が出たときは、3・4に進まず、作業を止めて Claude Code の側に伝える(OPEN-022 は未確認のまま残る)。
   3. 運用者が、内容を確かめてから `terraform apply -refresh-only` を行う。plan は state を書き換えないため、AWS の今の値を state に取り込んでから見る。`-refresh-only` の画面にも値が出るため、画面の写しを取らない・貼らない。
   4. `terraform state show` で、`entry` に値が入るかを見る。
 - 結果は、運用者が自分で、有無だけを `reviews/phase0-negative-tests.md` に記録し、値は書かない。Claude Code はこのファイルを作成・編集しない(共通安全ルール S4)。state に入るときの扱いは、基本設計書 5.5.2 のとおり、運用者が NFR-SEC-016(2) の例外として判断し、リスクの一覧に加える。
@@ -518,7 +518,7 @@
 | 管理アカウントの組織の証跡が、メンバーアカウントのバケット(11.2 のポリシー)に書き込めるか。`s3:x-amz-acl` の条件が、所有者の強制をしたバケットで CloudTrail の書き込みを妨げないか。組織の証跡以外の書き込みを拒否する文(`DenyPutObjectExceptOrganizationTrail`)が、組織の証跡の書き込みを止めないか(両方のアカウントのログについて) | `org/README.md` 5.2 の再 apply の後の、ログの到着の確認(5.2 の4。必ず確かめる) |
 | apply の後のバケットポリシーが、文の数・主体・条件ともコードのとおりか | 最初の apply の後(`bootstrap/README.md` 3章の5。運用者が PC で読む) |
 | plan にプレフィックスリストのエントリの値が出ないか(AC-FR-INFRA-002-04)。「Objects have changed outside of Terraform」の欄にも出ないか | エントリの登録の後(`bootstrap/README.md` 7章の4) |
-| プレフィックスリストのエントリが state に入るか(要件定義書 OPEN-022。基本設計書 5.5.2) | エントリの登録と plan の後、運用者が `terraform apply -refresh-only` で state に取り込んでから(`bootstrap/README.md` 7章の5・6)。結果は運用者が有無だけを `reviews/phase0-negative-tests.md` に記録する |
+| プレフィックスリストのエントリが state に入るか(要件定義書 OPEN-022。基本設計書 5.5.2) | エントリの登録と plan の後、plan で値が出なかったときだけ、運用者が `terraform apply -refresh-only` で state に取り込んでから(`bootstrap/README.md` 7章の4〜6)。結果は運用者が有無だけを `reviews/phase0-negative-tests.md` に記録する |
 | ライフサイクルの規則(バケット全体の `filter {}` と `newer_noncurrent_versions`、同じ `plans/` に対する2つの規則、`expired_object_delete_marker`、データ退避用バケットの過去のバージョンだけの規則)を S3 の API が受け付けるか | 最初の apply |
 | planファイル用バケットの `plans/` のオブジェクトの過去のバージョンと削除マーカーが、7日の後に実際に消えるか。消えるまでの遅れ | フェーズ1a 以降、CI が `plans/` に書き込んでから8〜9日の後(運用者が、バージョンの一覧で確かめる) |
 | 東京リージョンに、既に IAM Access Analyzer の分析器がないか(あると、作成が失敗するか、重なる) | 最初の apply の前(`bootstrap/README.md` 2.4 の1) |

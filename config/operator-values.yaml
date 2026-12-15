@@ -83,3 +83,12 @@ values:
     used_in:
       - path: org/terraform.tfvars
         variable: budget_action_threshold_percent
+  - key: tfplan_plans_expiration_days
+    value: 7
+    requirement: FR-OPS-002
+    appendix:
+      item: planファイルの保存期間
+      text: 7日
+    used_in:
+      - path: bootstrap/terraform.tfvars
+        variable: tfplan_plans_expiration_days

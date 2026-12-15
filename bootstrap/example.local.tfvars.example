@@ -1,0 +1,11 @@
+# bootstrap/ の変数の雛形(コミットしてよい。値はすべて置き換え用)。
+# 使い方:このファイルを bootstrap.local.tfvars に写し(*.local.tfvars は .gitignore 済み)、<...> を実際の値に置き換える。
+# 実際の値を入れたファイルはコミットしない。
+# planファイルの保存期間(要件定義書付録Aの値)は terraform.tfvars にある。ここに書かない(書くと付録Aの値を上書きし、CI の照合で見つけられない)。
+
+member_account_id     = "<メンバーアカウントID>"
+management_account_id = "<管理アカウントID>"
+organization_id       = "<組織ID>"
+
+# バケット名の末尾のランダムな8文字(英小文字と数字)。一度 apply したら変えない(変えるとバケットの置き換えになり、prevent_destroy で止まる)。
+bucket_name_suffix = "<ランダム8文字>"

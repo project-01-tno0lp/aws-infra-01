@@ -308,6 +308,7 @@ Claude Code の公式文書「Configure permissions」による(2026-12-08 に�
   - 自動モード(`auto`)は、この設定では止まらない(止めるのは別の設定 `disableAutoMode`)。自動モードでも `ask` と `deny` の規則は効く。
   - 効く時点と確かめ方:マージの後、Claude Code を起動し直してから効く。運用者は、`claude --dangerously-skip-permissions` で起動して、このモードが使えないことを確かめられる。この確かめは合否の証跡にしない(CON-015)。
 - **plan のファイルの名前と読み取りの拒否。** `.gitignore` がコミットの対象から外している plan のファイルの名前(`tfplan*`・`*.tfplan`・`*.tfplan.json`・`plan.json`)のうち、`.claude/settings.json` の読み取りの拒否に当たるのは `*.tfplan`(`Read(**/*.tfplan)`)だけである。拡張子のない `tfplan` や、`terraform show -json` で書き出した JSON は、読み取りの拒否に当たらない。plan のファイルには、sensitive の変数の値と state の写しが平文で入る。設定の強化は一区切りとした(本節の冒頭)ため、設定は変えず、手順書の側で避ける。`org/README.md` 3章の手順3の注記のとおり、plan のファイルは `org.tfplan` の名前で作り、JSON に書き出さず、拡張子のない名前などの plan のファイルを残さない。作ってから消すまでは Claude Code を動かさない(自動モードに限らない)。万一この間に plan のファイルを読む操作の確認が出たら、運用者は断る(運用者の決定。2026-12-15)。
+- **Terraform のクラッシュログと読み取りの拒否。** `.gitignore` がコミットの対象から外している Terraform のクラッシュログ(`crash.log`・`crash.*.log`)は、`.claude/settings.json` の読み取りの拒否に含まれない。クラッシュログには、変数や設定の値が入り得る。設定の強化は一区切りとした(本節の冒頭)ため、設定は変えず、手順書(`bootstrap/README.md`)の側で、Terraform がクラッシュしたらクラッシュログを消す扱いにする(運用者の決定。2026-12-15)。
 - **AGENTS.md の読み込みの設定。** Claude Code の利用者の設定で `AGENTS.md` も読み込むようにすると、Codex 向けの指示が混ざる。devcontainer では既定のまま(`CLAUDE.md` だけ)にする(`docs/detailed-design/devcontainer.md`)。
 
 ## 9. PR と Issue のテンプレート、ラベル、Dependabot
@@ -377,7 +378,7 @@ Claude Code の公式文書「Configure permissions」による(2026-12-08 に�
 | `github-actions` | 週1回(月曜 09:00、日本時間) | すべてを1つの PR | 7日 | #4 |
 | `docker`(devcontainer のベースイメージ。`.devcontainer`) | 同上 | 同上 | 同上 | #5 |
 | `pip`(Checkov・pre-commit のロック。`scripts/ci/requirements`) | 同上 | 同上 | 同上 | #12 |
-| `terraform`(プロバイダー。`directories` の `/org`) | 同上 | 同上 | 同上 | #21。`/bootstrap`・`/environments` は、それぞれのコードを入れる PR で `directories` に加える |
+| `terraform`(プロバイダー。`directories` の `/org`・`/bootstrap`) | 同上 | 同上 | 同上 | #21(`/org`)、#33(`/bootstrap`)。`/environments` は、そのコードを入れる PR で `directories` に加える |
 
 - 要件 NFR-SEC-013(4) の4種類のエコシステムは、このリポジトリの設定ファイルだけで満たす(運用者の決定。2026-12-10。ADR-0046)。`scripts/ci/tests/test_github_files.py` で、4種類があること、週1回・`cooldown` 7日以上・`groups` があること、`terraform` の `directories` が空でなく、各場所に `.tf` と `.terraform.lock.hcl` があることを確かめる。AC-NFR-SEC-013-03 のうち、`.terraform.lock.hcl` に複数のプラットフォームのハッシュがあることは、11.1 の順4で確かめる。
 - `terraform` の `directories` には、`.tf` と `.terraform.lock.hcl` のあるルートモジュールだけを載せる。Dependabot は、ルートモジュールの `required_providers` の版の制約と `.terraform.lock.hcl` を書き換える PR を作る。
@@ -419,7 +420,7 @@ ADR の置き場所・書き方・番号の一覧は `docs/adr/README.md` に、
 | 7 | `terraform test` | 同上(`tests/*.tftest.hcl` があるもの) | テストの失敗 |
 | 8 | Checkov(`--framework terraform --skip-download`) | 同上 | 指摘がある |
 
-- ルートモジュールは、基本設計書 1.1.5 の `org/`・`bootstrap/`・`environments/` とする。`.tf` がまだないものは飛ばす(このジョブを加えた #12 の時点では、すべて飛ばした)。`modules/` は、呼び出すルートモジュールの検査で調べる(tflint の `call_module_type = "local"`)。
+- ルートモジュールは、基本設計書 1.1.5 の `org/`・`bootstrap/`・`environments/` とする。`.tf` がまだないものは飛ばす。今は `org/`・`bootstrap/` を検査し、`environments/` だけを飛ばす。`modules/` は、呼び出すルートモジュールの検査で調べる(tflint の `call_module_type = "local"`)。
 - 順4(ロックファイルのハッシュ):順3の `init` は、CI のプラットフォーム(linux_amd64)のハッシュしか照らさない。運用者の PC・devcontainer でも同じロックファイルで init できるよう、要件定義書 NFR-SEC-013(6) の windows_amd64・linux_amd64・linux_arm64 に darwin_arm64 を加えた4つのプラットフォームのハッシュを求める(本書で決めた扱い)。ロックファイルは、`terraform providers lock -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_arm64 -platform=windows_amd64` で作る。
   - 数えるもの:Terraform の文書(Dependency Lock File)では、`h1:` は配布物を展開した中身のハッシュで、Terraform が確かめたプラットフォームごとに1つ記録される。`zh:` は、レジストリが公開するすべてのプラットフォームの zip のハッシュで、1つのプラットフォームで init しただけでもすべて入る。このため `h1:` だけを数える。
   - 限界:`h1:` はプラットフォームの名前を持たないため、どのプラットフォームの分かは確かめず、数だけを確かめる(例えば、darwin_arm64 の代わりに darwin_amd64 で作ったロックも通る)。2つのプラットフォームの配布物の中身が同じなら `h1:` は1つになり、数が足りないとして失敗する(その場合は、ロックファイルを作った手順を PR に書き、本書の扱いを見直す)。ハッシュの値がレジストリの配布物と合うかは、検査しない(オフラインで動かすため。CI のプラットフォームの分は順3で照らす)。ロックファイルは Terraform が書く形だけを読む。provider のブロックの外では `provider "<アドレス>" {` の行、ブロックの中では `version`・`constraints`(引用符で囲んだ値)、`hashes = [` から `]` までの並び(引用符で囲んだ値だけ)、閉じ括弧だけを許し(空行と `#` のコメントは飛ばす)、それ以外の行があると読めないとして失敗する。
@@ -473,7 +474,7 @@ values:
 - ログとジョブサマリーには、キーと不一致の種類だけを書き、値を書かない(7.7.5)。本書で決めた扱いとして、使う場所の不一致にはファイルのパスを加える(1つのキーを複数の場所で使う場合に、どこが違うかを示すため。パスは値ではない)。`key` が読めない行は「<N>件目」と書く。
 - 数値を変えるときは、基本設計書 7.7.5 のとおり、先に要件定義書を改版し(運用者が決める)、その版を入れた PR の中で、一覧と使う場所を同時に変える。
 - tfvars は、1行の `変数 = 数` と `変数 = [数, ...]` だけを読む。複数行の値や式は読めず、「変数・キーがない」として失敗する。その場合は、値を1行で書く。
-- 一覧には、このリポジトリで使う値だけを、使う場所のファイルを置く PR で加える(7.7.5)。#12 の時点では空であり、予算の数値は `org/` を置く PR で加えた。
+- 一覧には、このリポジトリで使う値だけを、使う場所のファイルを置く PR で加える(7.7.5)。今は、予算の数値(使う場所は `org/terraform.tfvars`)と、plan のファイルの保存期間(付録Aの「planファイルの保存期間」7日。FR-OPS-002。使う場所は `bootstrap/terraform.tfvars` の `tfplan_plans_expiration_days`)を載せている。予算の数値は `org/` を置く PR で、plan のファイルの保存期間は `bootstrap/` を置く PR(#33)で加えた。
 - 限界:一覧に載せ忘れた数値は見つけられない。付録Aのどの行をこのリポジトリで使うかは、運用者が最終レビューで確かめる。
 
 ## 変更履歴
@@ -500,3 +501,4 @@ values:
 | 0 | 2026-12-10 | 9.6 に Dependabot の `terraform`(`directories` の `/org`。メジャーバージョンを提案させない形にし、この扱いは運用者の判断待ち)を加え、4種類のエコシステムと `directories` の各場所の `.tf`・ロックファイルの確認のテストと、Dependabot が作り直すロックファイルの確認を書いた。表の加える PR の欄を GitHub の番号だけにした。11.1 に、順4として `.terraform.lock.hcl` の `h1:` のハッシュの数の検査(`scripts/ci/check_lock_hashes.py`。AC-NFR-SEC-013-03)と、その数え方・読む形・限界を加え、後の順の番号を1つずつずらした。`terraform_check.sh` で順4が init の後・validate の前にあることを、テストで確かめる | #21 |
 | 0 | 2026-12-11 | 9.6 の `terraform` のメジャーバージョンを提案させない扱いを、運用者の決定として書き直した(ADR-0046) | #21 |
 | 0 | 2026-12-15 | 8.3 に、`.gitignore` で外している plan のファイルの名前のうち読み取りの拒否に当たるのは `*.tfplan` だけである限界と、設定を変えずに手順書(`org/README.md` 3章の手順3)の側で避ける扱い(plan のファイルを作ってから消すまでは Claude Code を動かさないことを含む)を加えた(運用者の決定。2026-12-15) | #30 |
+| 0 | 2026-12-15 | 9.6 の Dependabot の `terraform` の `directories` に `/bootstrap` を加えた(`bootstrap/` の `.tf` と `.terraform.lock.hcl` を入れる PR で加える扱いによる)。11.1 のルートモジュールの記述を、今は `org/`・`bootstrap/` を検査し `environments/` だけを飛ばす形に直した。12章に、`config/operator-values.yaml` に plan のファイルの保存期間(`tfplan_plans_expiration_days`。付録A。FR-OPS-002。使う場所は `bootstrap/terraform.tfvars`)を加えたことを書いた(同じ PR で一覧も変えた)。8.3 に、Terraform のクラッシュログ(`crash.log`・`crash.*.log`)が読み取りの拒否に含まれない限界と、設定を変えずに手順書(`bootstrap/README.md`)でクラッシュしたらログを消す扱いを加えた(運用者の決定。2026-12-15) | #33 |

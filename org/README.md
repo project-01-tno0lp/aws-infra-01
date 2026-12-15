@@ -69,24 +69,33 @@ state 用バケットはまだないため、最初は state をローカルに�
 2. 初期化する。`.terraform.lock.hcl` のハッシュと合わないプロバイダーは入らない。
    ```
    cd org
-   terraform init -lockfile=readonly
+   terraform init "-lockfile=readonly"
    ```
-3. plan を作り、内容を確かめる。plan のファイル(`tfplan*`)は `.gitignore` 済みで、コミットしない。
+3. plan を作り、内容を確かめる。plan のファイル `org.tfplan` は `.gitignore`(`*.tfplan`)済みで、コミットしない。
    ```
-   terraform plan -var-file=org.local.tfvars -out=tfplan
+   terraform plan "-var-file=org.local.tfvars" "-out=org.tfplan"
    ```
+   注記:
+   - plan のファイルは、拡張子 `.tfplan` の名前(`org.tfplan`)にする。Claude Code の読み取りの拒否(`.claude/settings.json` の `Read(**/*.tfplan)`)は拡張子 `.tfplan` に当たり、拡張子のない名前には当たらない。
+   - plan のファイルには、sensitive の変数(`budget_alert_email`・`management_account_id`・`member_account_id`)の値と state の写しが平文で入る。画面の `(sensitive value)` は表示を隠すだけである。
+   - 拒否で止まるのは、Claude Code の Read 等の道具と、`terraform show` 等の読み出しである。Bash のほかのコマンドやスクリプトでの読み取りは止まらない(`docs/detailed-design/cicd.md` 8.3 の限界)。そのため、plan のファイルを作ってから消すまでは、Claude Code を動かさない(自動モードに限らない)。万一この間に Claude Code から plan のファイルを読む操作の確認が出たら、運用者は断る。
+   - plan のファイルは `org.tfplan` 以外の名前にしない。`terraform show -json` 等で JSON に書き出さない(書き出したファイルは読み取りの拒否に当たらない)。拡張子のない `tfplan` などの plan のファイルが `org/` に残っていれば消す(`.gitignore` 済みだが、残さない)。
+   - この手順書のコマンドの例は、`-xxx=…` の形の引数を引用符で囲んで書いている(例:`terraform plan "-var-file=org.local.tfvars" "-out=org.tfplan"`)。PowerShell では、囲まないと「Too many command line arguments」になるため、引用符を外さない。この書き方は bash でもそのまま動く。
+   - sensitive の変数を含む属性は、plan で `(sensitive value)` と表示される。予算の通知用のトピックのポリシー、Budget Action の実行ロールの信頼ポリシー(`org/budget_action.tf`)、予算の絞り込みの値(`org/budgets.tf`)、Budget Action の対象(`target_ids`)、SCP の付け先(`target_id`。`org/scp.tf`)が当たる。これらの中身は PR の差分(`org/` の `.tf`)で確かめる。`(sensitive value)` の項目に変更の印(`~`)が出たときは、PR の差分にその変更があることを確かめる。差分にないときは apply せず、`org.tfplan` を消してから、作業を止めて Claude Code の側に伝える。
+
    確かめること:
-   - 作られるもの:SCP 5つ(ガードレール4つと deny-bedrock)、メンバーアカウントへの付け先4つ、予算2つ、トピックとそのポリシーとメールの購読、実行ロールとそのポリシー。組織の証跡と Budget Action は作られない。
+   - 作られるもの:SCP 5つ(ガードレール4つと deny-bedrock)、メンバーアカウントへの付け先4つ、予算2つ、トピックとそのポリシーとメールの購読、実行ロールとそのポリシー。組織の証跡と Budget Action は作られない。付け先の ID は plan に表示されないため、PR の差分(`org/scp.tf`)で確かめる。
    - `region-limit` の文が2つ(第3の文 `DenyBedrockInvokeOtherModels` がない)。手順8bまで付けない(基本設計書 5.5.1)。
    - `protect-bootstrap` の文が、固定の5つ(`ProtectBootstrapRoles`・`ProtectBootstrapPolicies`・`ProtectGitHubOidcProvider`・`ProtectEnvLockTable`・`ProtectChangeNotifyTopic`)だけである。バケットとプレフィックスリストの文、証跡のログの削除を拒否する文 `DenyTrailLogDeletion` がない(5.2 で加える)。
-   - 予算の金額(35・4 USD)、しきい値、絞り込み(メンバーアカウントだけ。2つとも料金の種類 `RECORD_TYPE` の `Credit`・`Refund` を除外。月額予算(全体)は、あわせて `Amazon Registrar` を除外)。
+   - 予算の金額(35・4 USD)、しきい値、絞り込み(メンバーアカウントだけ。2つとも料金の種類 `RECORD_TYPE` の `Credit`・`Refund` を除外。月額予算(全体)は、あわせて `Amazon Registrar` を除外)。絞り込みのうちメンバーアカウントの ID を含む値は plan に表示されないため、PR の差分(`org/budgets.tf`)と、apply の後の予算の画面(6)で確かめる。
    - 消されるもの・置き換えられるものがない(`prevent_destroy` を付けていない対象の扱いは10章)。
 
-   この一覧と食い違うときは、apply せず、作業を止めて Claude Code の側に伝える。
-4. apply する。
+   この一覧と食い違うときは、apply せず、`org.tfplan` を消してから、作業を止めて Claude Code の側に伝える(作り直すときは、この3の plan からやり直す)。
+4. apply する。保存した plan の apply は確認を求めずに適用されるため、3の確認が済んでから行う。
    ```
-   terraform apply tfplan
+   terraform apply org.tfplan
    ```
+   apply の後、`org.tfplan` を消す。apply が失敗したときも消す(作り直すときは、3の plan からやり直す)。
 5. 届いたメールで、予算の通知用のトピックの購読を承認する。
 6. 管理アカウントの予算の画面(AWS Billing and Cost Management の「予算」)で、`project-01-shared-budget-monthly-total` と `project-01-shared-budget-daily-total` を開き、絞り込みの除外に、料金の種類の `Credit` と `Refund` が出ていることを確かめる(月額予算(全体)は、`Amazon Registrar` の除外も出ていること)。出ていないときは、作業を止めて Claude Code の側に伝える(クレジットで費用が相殺されると、実績が小さく出て通知が届かないため)。
 
@@ -177,11 +186,11 @@ Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(�
 2. `org/backend_override.tf` を消す。
 3. state を移す。確認を求められたら `yes` と答える。
    ```
-   terraform init -migrate-state -backend-config=backend.hcl -lockfile=readonly
+   terraform init -migrate-state "-backend-config=backend.hcl" "-lockfile=readonly"
    ```
 4. 次の plan で「変更なし」となることを確かめる。
    ```
-   terraform plan -var-file=org.local.tfvars
+   terraform plan "-var-file=org.local.tfvars"
    ```
 5. 移した後、`org/` に残ったローカルの `terraform.tfstate` と `terraform.tfstate.backup` を消す(`.gitignore` 済みだが、残さない)。
 
@@ -196,19 +205,21 @@ Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(�
    - Budget Action:`create_bedrock_budget_action = true`。
 2. plan を作り、内容を確かめる。
    ```
-   terraform plan -var-file=org.local.tfvars -out=tfplan
+   terraform plan "-var-file=org.local.tfvars" "-out=org.tfplan"
    ```
+   plan のファイルの名前と扱い、PowerShell での引数の書き方、sensitive の値の表示は、3章の3の注記のとおりである。
    - Bedrock の予算(4章)が金額・しきい値・通知先のとおりでないと、ここで失敗する(データソースの事後条件)。失敗したら、4章の予算を直す。
    - 組織の証跡は、すべてのリージョンの、組織の証跡として作られる。
-   - Budget Action は、種類が SCP の付与、承認が自動、しきい値が実績100%、対象がメンバーアカウントで、付ける SCP が `project-01-shared-scp-deny-bedrock` である。
+   - Budget Action は、種類が SCP の付与、承認が自動、しきい値が実績100%、対象がメンバーアカウントで、付ける SCP が `project-01-shared-scp-deny-bedrock` である。対象(`target_ids`)の値は plan に表示されないため、PR の差分(`org/budget_action.tf`)と、apply の後の予算の画面の Budget Action で確かめる。
    - `protect-bootstrap` の SCP に、バケットとプレフィックスリストの文と、証跡のログの削除を拒否する文 `DenyTrailLogDeletion` が加わる(更新だけで、置き換えではない)。`DenyTrailLogDeletion` は、`organization_trail_bucket_name` のバケットのオブジェクト全体(`arn:aws:s3:::<証跡の保存用バケット名>/*`)の `s3:DeleteObject`・`s3:DeleteObjectVersion` を、例外なしで拒否する。運用者の許可セットでも、証跡のログを消せなくなる(消す必要があるときは、この文を外す PR を出す)。CloudTrail の書き込みと、365日のライフサイクルによる削除は止まらない。
    - 消されるもの・置き換えられるものがない。特に、`prevent_destroy` を付けていない対象(Budget Action・組織の証跡等)の破棄や置き換えが plan に出たら、apply しない(10章)。
 
-   この一覧と食い違うときは、apply せず、作業を止めて Claude Code の側に伝える。
-3. apply する。
+   この一覧と食い違うときは、apply せず、`org.tfplan` を消してから、作業を止めて Claude Code の側に伝える(作り直すときは、この2の plan からやり直す)。
+3. apply する。保存した plan の apply は確認を求めずに適用されるため、2の確認が済んでから行う。
    ```
-   terraform apply tfplan
+   terraform apply org.tfplan
    ```
+   apply の後、`org.tfplan` を消す(3章の4と同じ)。apply が失敗したときも消す(作り直すときは、2の plan からやり直す)。
 4. 証跡の保存用バケットに、両方のアカウントのログが届くことを確かめる(AC-FR-INFRA-001-02)。
 
 - 組織の証跡の作成には、2.3 の3(信頼されたアクセス)と、`bootstrap/` の証跡の保存用バケットのポリシー(この証跡からの書き込みの許可)が要る。
@@ -217,7 +228,7 @@ Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(�
 Bedrock の利用開始の手続きと初回の呼び出し(手順8)の後に、モデルIDと推論プロファイルIDを一次情報で確かめ、ADR-0036 に記録してから行う(基本設計書 5.5.1・5.5.3)。
 
 1. `org.local.tfvars` で `scp_restrict_models = true` にし、`scp_allowed_inference_profile_ids` と `scp_allowed_foundation_model_ids` に、ADR-0036 に記録した ID を書く。どちらかが空なら、plan が変数の検査で止まる。
-2. plan で、`region-limit` に `DenyBedrockInvokeOtherModels` が加わり、`NotResource` が記録した ID の ARN と `application-inference-profile/*` になっていることを確かめて、apply する。
+2. plan で、`region-limit` に `DenyBedrockInvokeOtherModels` が加わり、`NotResource` が記録した ID の ARN と `application-inference-profile/*` になっていることを確かめて、apply する。plan のファイルを作るときは、3章の3の注記のとおりにする(`-out=org.tfplan`、終わったら消す)。
 3. 否定テスト 0-11 を行う。
 
 - 使うモデルを変えるときは、先にこの変数を変えて apply し、その後に aws-app-01 のモデルの変更をマージする(基本設計書 5.5.3)。
@@ -226,7 +237,7 @@ Bedrock の利用開始の手続きと初回の呼び出し(手順8)の後に、
 組織を作ったときに AWS が作った SCP `DenyLeaveAndCloseAccount` は、Terraform で管理せず、そのまま残す(ADR-0036)。`import` も削除もしない。`org/` の plan には現れない。組織からの離脱の禁止は、自前の SCP(`project-01-shared-scp-deny-leave-org`)にも書いてあり、重なっても害はない。アカウントの閉鎖の拒否は、この AWS が作った SCP に任せる。付け先と内容は、運用者が管理アカウントで確かめる(D8)。
 
 ## 8. フェーズ6の最終確認の月(月額予算(全体)55 USD)
-最終確認の月だけ、`org.local.tfvars` に `budget_monthly_total_final_check_enabled = true` を置いて apply し、月末までに `false`(または行を消す)に戻して apply する(要件定義書4.2の6-3、AC-NFR-COST-001-03)。金額の55 USD は `org/terraform.tfvars` にあり、変えない。
+最終確認の月だけ、`org.local.tfvars` に `budget_monthly_total_final_check_enabled = true` を置いて apply し、月末までに `false`(または行を消す)に戻して apply する(要件定義書4.2の6-3、AC-NFR-COST-001-03)。plan のファイルを作るときは、3章の3の注記のとおりにする(`-out=org.tfplan`、終わったら消す)。金額の55 USD は `org/terraform.tfvars` にあり、変えない。
 
 ## 9. 否定テスト 0-12(deny-bedrock の手動の付け外し)
 基本設計書 4.1.3 の確認では、deny-bedrock を運用者が手動でメンバーアカウントに付け、確かめた後に外す。ID は `terraform output -raw deny_bedrock_policy_id` で確かめる。
@@ -240,7 +251,7 @@ Terraform はこの付け先を管理しないため、付けている間に app
 ガードレールの SCP 4つ(`region-limit`・`protect-trail`・`deny-leave-org`・`protect-bootstrap`)、そのメンバーアカウントへの付け先4つ、Terraform で作る予算2つ(`monthly-total`・`daily-total`)には、`prevent_destroy = true` を付けている(運用者の決定。2026-12-11)。誤った destroy や置き換えで、ガードレールや予算の通知が気付かれないまま止まることを防ぐためである。
 
 - plan がこれらの破棄や置き換えを含むと、`Instance cannot be destroyed` のエラーで止まる。このエラーが出たら apply せず、作業を止めて Claude Code の側に伝える。
-- `prevent_destroy` を付けていない対象(deny-bedrock の SCP `project-01-shared-scp-deny-bedrock`、Budget Action `aws_budgets_budget_action`、組織の証跡 `aws_cloudtrail`、予算の通知用のトピック `project-01-shared-sns-budget-alerts`)は、破棄や置き換えが plan に出ても Terraform は止まらない。どの apply でも(3章・5.2・6章・8章を含む)、これらの破棄(destroy)や置き換えが plan に出たら apply せず、作業を止めて Claude Code の側に伝える(Budget Action の歯止め、証跡の記録、予算の通知が途切れるため)。意図して消すときは、下の外すときと同じく、PR の説明にそのことを書き、マージの後に plan を確かめてから apply する。
+- `prevent_destroy` を付けていない対象(deny-bedrock の SCP `project-01-shared-scp-deny-bedrock`、Budget Action `aws_budgets_budget_action`、組織の証跡 `aws_cloudtrail`、予算の通知用のトピック `project-01-shared-sns-budget-alerts`)は、破棄や置き換えが plan に出ても Terraform は止まらない。どの apply でも(3章・5.2・6章・8章を含む)、これらの破棄(destroy)や置き換えが plan に出たら apply せず、`org.tfplan` を消してから、作業を止めて Claude Code の側に伝える(Budget Action の歯止め、証跡の記録、予算の通知が途切れるため)。意図して消すときは、下の外すときと同じく、PR の説明にそのことを書き、マージの後に plan を確かめてから apply する。
 - 外すとき(名前の変更、SCP の組み替え、片付け)は、次の順に行う。コードを手元だけで書き換えて apply しない。
   1. Claude Code の側が、対象の `prevent_destroy = true` の行を消す(または対象を変える)PR を作る。PR の説明に、どのリソースの守りを外すか、なぜかを書く。
   2. 運用者が PR を確かめ、承認してマージする。

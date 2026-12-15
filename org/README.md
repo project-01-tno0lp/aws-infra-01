@@ -193,7 +193,7 @@ Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(�
    bucket  = "<state 用バケット名>"
    profile = "<メンバーアカウントのプロファイル>"
    ```
-   キー・リージョン・ロックの方式は `versions.tf` にある。
+   キー・リージョン・ロックの方式は `versions.tf` にある。state 用バケット名は、`bootstrap/` の出力 `bucket_names` の `tfstate` の値である(`bootstrap/README.md` 6章。自分の画面で確かめ、PR・Issue に貼らない)。
 2. `org/backend_override.tf` を消す。
 3. state を移す。確認を求められたら `yes` と答える。
    ```
@@ -214,6 +214,7 @@ Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(�
    - 組織の証跡:`create_organization_trail = true`、`organization_trail_bucket_name`(`bootstrap/` が作った証跡の保存用バケット)。
    - `bootstrap/` の保護(SCP (iv) の残り):`bootstrap_bucket_names`(4つのバケット)、`operator_prefix_list_id`。
    - Budget Action:`create_bedrock_budget_action = true`。
+   - バケット名とプレフィックスリストの ID は、`bootstrap/` の出力(`bucket_names`・`organization_trail_bucket_name`・`operator_prefix_list_id`)を自分の画面で見て写す(対応は `bootstrap/README.md` 6章。PR・Issue に貼らない)。
 2. plan を作り、内容を確かめる。
    ```
    terraform plan "-var-file=org.local.tfvars" "-out=org.tfplan"
@@ -232,6 +233,7 @@ Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(�
    ```
    apply の後、`org.tfplan` を消す(3章の4と同じ)。apply が失敗したときも消す(作り直すときは、2の plan からやり直す)。
 4. 証跡の保存用バケットに、両方のアカウントのログが届くことを確かめる(AC-FR-INFRA-001-02)。
+   - 証跡の保存用バケットのポリシーには、`aws:SourceArn` が組織の証跡の ARN と一致しない `s3:PutObject` を、すべての主体に拒否する文 `DenyPutObjectExceptOrganizationTrail` がある(`bootstrap/s3.tf`。`docs/detailed-design/security.md` 11.2)。この文の条件を誤ると、組織の証跡の書き込みも止まる。この文があっても両方のアカウントのログが届くことを、必ず確かめる。届かないときは、作業を止めて Claude Code の側に伝える(`bootstrap/README.md` 6章)。
 
 - 組織の証跡の作成には、2.3 の3(信頼されたアクセス)と、`bootstrap/` の証跡の保存用バケットのポリシー(この証跡からの書き込みの許可)が要る。
 

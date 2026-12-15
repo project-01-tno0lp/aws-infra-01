@@ -59,9 +59,10 @@ updates:
       prefix: chore
     open-pull-requests-limit: 5
   - package-ecosystem: terraform
-    # bootstrap/・environments/ は、それぞれのコードを入れる PR で加える。
+    # environments/ は、そのコードを入れる PR で加える。
     directories:
       - /org
+      - /bootstrap
     schedule:
       interval: weekly
       day: monday

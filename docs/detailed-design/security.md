@@ -1,8 +1,8 @@
 # 詳細設計書:セキュリティ(aws-infra-01)
 
-- 対象:管理アカウントの構成 `org/`(SCP、予算と通知、Budget Action とその実行ロール、組織の証跡)。IAM(OIDC の Role、Claude 確認用 Role、`deny-data-read`、boundary)と `bootstrap/` は、それぞれを置く PR で書き足す。
-- 入力:基本設計書 v1.2 の 1.1.2(リージョン)、1.1.3〜1.1.5(アカウントと層、ディレクトリ構成)、4.1.2(予算)、4.1.3(Budget Actions)、4.2(Bedrock の予算の絞り込み)、5.4.2(予算の通知用のトピック)、5.4.4(`bootstrap/` の保護の一覧)、5.5.1(手順と state の移行)、5.5.3(SCP の内容)、5.10(命名とタグ)、7.4(安全ルール)。ADR-0036(SCP の内容)、ADR-0046(Dependabot の対象と、メジャーバージョンの扱い)、ADR-0050(ドメインの登録料の除外)。運用者の決定(2026-12-08〜11)
-- 実現する要件:FR-INFRA-001、NFR-SEC-011、NFR-COST-001、NFR-COST-002、NFR-OPS-003、NFR-SEC-013、CON-007、CON-021、CON-022
+- 対象:管理アカウントの構成 `org/`(SCP、予算と通知、Budget Action とその実行ロール、組織の証跡。1〜10章)と、メンバーアカウントの残す層 `bootstrap/` のうち、S3 バケット4つ、アカウントの初期設定、IAM Access Analyzer、プレフィックスリスト、SSM の公開値(11章)。`bootstrap/` の IAM(OIDC の Role、Claude 確認用 Role、`deny-data-read`、boundary)・SNS・環境ロックのテーブル・環境状態フラグ・シークレットの入れ物・Route 53・ACM は、それぞれを置く PR で書き足す。
+- 入力:基本設計書 v1.2 の 1.1.2(リージョン)、1.1.3〜1.1.5(アカウントと層、ディレクトリ構成)、1.3.1・1.3.2(受け渡しの経路と SSM の公開値)、2.7.3(データ退避用バケットの世代の管理)、3.2.1(保持期間)、4.1.2(予算)、4.1.3(Budget Actions)、4.2(Bedrock の予算の絞り込み)、5.4.2(予算の通知用のトピック、state 用・planファイル用のバケットの SSE-S3)、5.4.4(`bootstrap/` の保護の一覧)、5.5.1(手順と state の移行)、5.5.2(`bootstrap/` で作るもの)、5.5.3(SCP の内容)、5.10(命名とタグ)、7.4(安全ルール)。ADR-0036(SCP の内容)、ADR-0046(Dependabot の対象と、メジャーバージョンの扱い)、ADR-0050(ドメインの登録料の除外)。要件定義書 NFR-SEC-016(2)・(4)(自宅IP を plan・state に持たせないこと、プレフィックスリストの最大エントリ数。11.5 で参照する)。Issue #10(要件定義書・基本設計書 v1.3 の改版の候補)。運用者の決定(2026-12-08〜15)
+- 実現する要件:FR-INFRA-001、FR-INFRA-002、FR-OPS-002(planファイル用バケットの `plans/` の7日のライフサイクル)、NFR-DATA-004(データ退避用バケットの過去のバージョンのライフサイクル)、NFR-SEC-011、NFR-SEC-012、NFR-COST-001、NFR-COST-002、NFR-OPS-003、NFR-SEC-013、CON-007、CON-021、CON-022
 
 ## 1. `org/` の方針
 - `org/` は、管理アカウントの SCP・予算・Budget Action・予算の通知用のトピック・組織の証跡だけを管理する(FR-INFRA-001)。運用者が PC から plan・apply し、CI は `terraform-check` の検査だけを行う(cicd.md 11.1。plan の要約を PR に出さない。OPEN-013 の暫定方針)。
@@ -194,7 +194,7 @@
 - すべてのリージョンにした理由:SCP は us-east-1 の操作を拒否しないため、東京だけの証跡では us-east-1 の操作が記録されない。管理イベントの最初の1コピーは無料である(基本設計書 4.3.1)。
 - メンバーアカウントでは、管理イベントを記録する証跡を別に作らない。組織の証跡が1コピー目になり、2コピー目からは課金されるためである。
 - 保存用バケットは `bootstrap/` がメンバーアカウントに作り、名前を変数 `organization_trail_bucket_name` で受け取る。変数 `create_organization_trail`(既定 `false`)で作るかを切り替え、手順6の最初の apply では作らず、`bootstrap/` の apply の後の再 apply で作る(運用者の決定)。`true` で名前が空なら、変数の検査で止める。
-- 前提:CloudTrail の信頼されたアクセスを、運用者が手で有効にする(`org/README.md` 2.3)。`bootstrap/` の保存用バケットのポリシーで、この証跡からの書き込みを許す(`bootstrap/` を置く PR で書く。証跡の ARN は出力 `organization_trail_arn`)。
+- 前提:CloudTrail の信頼されたアクセスを、運用者が手で有効にする(`org/README.md` 2.3)。`bootstrap/` の保存用バケットのポリシーで、この証跡からの書き込みを許し、それ以外からの書き込みを拒否する(11.2)。証跡は `bootstrap/` の apply の後に作るため、`bootstrap/` は証跡の ARN を `org/` の出力 `organization_trail_arn` から受け取らず、管理アカウントの ID と固定の名前・リージョンから組み立てる。
 
 ## 7. 変数
 
@@ -309,6 +309,243 @@
 | 証跡の保存用バケットのログ(オブジェクト)の削除を、SCP (iv) で拒否するか | 拒否する。証跡の保存用バケットは専用のバケットのため、オブジェクト全体を対象にし、運用者の許可セットも例外にしない(案A) | (iv) に `DenyTrailLogDeletion`(`s3:DeleteObject`・`s3:DeleteObjectVersion`)を加えた。バケット名が空の間は文を作らない(3.4)。基本設計書 5.5.3 (iv)・5.4.4 との違いは、Issue #10 の No.21 に記録した |
 | 予算の費用の種類(クレジットと返金を含めない) | 運用者は、3つの予算すべてで含めないと決めた(理由:クレジットで費用が相殺されて実績が小さく出ると、通知と Budget Action が届かないため) | `filter_expression` の `not` で、`RECORD_TYPE` の `Credit`・`Refund` を除いた(Bedrock の予算は CLI の `FilterExpression` の `And`)。`cost_types` は使わない。プロバイダー 6.74.0 では `metrics` と同時に指定できず、API リファレンスも `FilterExpression` と `Metrics` の組を推奨するため(4.1)。基本設計書 4.1.2 との違いは、Issue #10 の No.22 に記録した |
 
+## 11. `bootstrap/`(メンバーアカウントの残す層)
+`bootstrap/` は、メンバーアカウントの残す層を管理する(要件定義書 FR-INFRA-002、NFR-SEC-012(1)、基本設計書 5.5.1・5.5.2)。この章は、最初の PR で置いた範囲(S3 バケット4つ、アカウントの初期設定、IAM Access Analyzer、プレフィックスリスト、SSM の公開値3つ)を書く。IAM・SNS・環境ロックのテーブル・環境状態フラグ・シークレットの入れ物・Route 53・ACM は、後の PR で加え、この章に書き足す。
+
+### 11.1 方針と構成
+- 運用者が PC から plan・apply し、CI は `terraform-check` の検査だけを行う(`org/` と同じ。OPEN-013 の暫定方針)。手順は `bootstrap/README.md` に書く。
+- アカウント固有の値(メンバーアカウント・管理アカウントの ID、組織ID、バケット名のランダムな8文字)は、コミットしない `bootstrap.local.tfvars` で渡す。雛形は `bootstrap/example.local.tfvars.example`(値はすべて `<...>`)。要件定義書付録Aの値(planファイルの保存期間)はコミットする `bootstrap/terraform.tfvars` に置く(CON-021)。
+- ランダムな8文字は変数で受け取り、`random` プロバイダーは使わない(運用者の決定)。
+
+| ファイル | 内容 |
+|---|---|
+| `versions.tf` | `required_version = ">= 1.11"`、AWS プロバイダーの版の固定(`org/versions.tf` と同じ版)、backend `s3`(キー `bootstrap/aws-infra-01/terraform.tfstate`、`use_lockfile = true`、`encrypt = true`。バケット名とプロファイルは `backend.hcl`) |
+| `providers.tf` | リージョン `ap-northeast-1`、`allowed_account_ids`(メンバーアカウントの ID)、`default_tags`(必須タグ4つ) |
+| `main.tf` | 名前の接頭辞、必須タグ、用途ごとのバケット名 |
+| `s3.tf` | バケット4つとその設定、バケットポリシー、ライフサイクル(11.2・11.3) |
+| `account.tf` | アカウント単位の S3 のパブリックアクセスブロック、EBS の既定の暗号化、IAM Access Analyzer(11.4) |
+| `prefix_list.tf` | プレフィックスリスト(11.5) |
+| `ssm.tf` | SSM の公開値(11.6) |
+| `outputs.tf` | バケットの名前、証跡の保存用バケットの名前、プレフィックスリストの ID(11.6) |
+| `variables.tf`・`terraform.tfvars` | 11.7 |
+| `tests/*.tftest.hcl`、`tests/mocks/aws.tfmock.hcl` | 11.8 |
+| `.terraform.lock.hcl` | `org/` と同じ版・同じ4つのプラットフォーム(linux_amd64・linux_arm64・darwin_arm64・windows_amd64)の `h1:` ハッシュ(2章) |
+
+- state(CON-022):`org/` と同じく、最初の apply は state をローカルに置き(コミットしない `backend_override.tf`)、state 用バケットができたら `terraform init -migrate-state -backend-config=backend.hcl` で移す(基本設計書 5.5.1)。コミットするコードは最初から最終の形にする。
+- backend と provider は、どちらもメンバーアカウントの運用者のプロファイルで動かす。provider の `allowed_account_ids` で、管理アカウント等のプロファイルでの plan・apply を止める。
+
+**破棄の防止(`prevent_destroy`)**
+- 【決定】SSM の公開値と IAM Access Analyzer を除く、すべてのリソースに `lifecycle { prevent_destroy = true }` を付ける。対象は、4つのバケットと、その設定(バージョニング・暗号化・パブリックアクセスブロック・所有者の強制・バケットポリシー)・ライフサイクル(4つ)、アカウント単位の S3 のパブリックアクセスブロック、EBS の既定の暗号化、プレフィックスリストである。
+- 理由:`org/` の考え方(2.1。誤った destroy や置き換えで、守りや通知が気付かれないまま止まるものに付ける)にそろえた。`bootstrap/` は残す層であり、各リソースの破棄は次のどちらかになる。
+  - データを失う:バケット(state・証跡のログ・退避のデータ)。バケット名の接尾辞を変えると置き換えになり、SCP (iv) と組織の証跡が古い名前を指したままになる。
+  - 守りが外れる:バケットの設定の破棄で、バージョニングの停止、パブリックアクセスブロック・TLS 以外の拒否・所有者の強制の解除、組織の証跡の書き込みの許可の削除が起きる。ライフサイクルの破棄で、plan のファイル(sensitive の値を平文で含む)が7日を過ぎても残る。アカウント単位の設定の破棄で、守りが止まる。プレフィックスリストの置き換えで ID が変わり、SCP (iv) と SSM の公開値が古い ID を指す。
+- SSM の公開値には付けない。値は名前と ID だけで、作り直しても同じ値になり、なくなれば読む側(app の CI 等)が失敗して気付けるためである。破棄や置き換えが plan に出たときは、PR の説明になければ apply しない(`bootstrap/README.md` 9章)。
+- 【決定】IAM Access Analyzer には、名前が仮(11.4)の間は付けない(運用者の決定。2026-12-15)。消されても同じ設定で作り直せること、決まった名前への置き換えのときに守りを外す PR が要らないことによる。破棄や置き換えが plan に出たときは、SSM の公開値と同じく、PR の説明になければ apply しない(`bootstrap/README.md` 9章)。Terraform の外での削除は、`prevent_destroy` があっても止まらない(11.10 の残るリスク)。
+- 外すとき(名前の変更、片付け)は、`org/` と同じく、先に `prevent_destroy = true` の行を消す PR を出す(`bootstrap/README.md` 9章)。
+- `terraform test` の後片付けの破棄は、`prevent_destroy` があっても止まらない(2.1 の確認と同じ)。
+
+### 11.2 S3 バケット(FR-INFRA-002。AC-FR-INFRA-002-01)
+- 名前:`project-01-shared-s3-<用途>-<ランダム8文字>`。用途は `tfstate`(state 用)・`tfplan`(planファイル用)・`appdata`(データ退避用)・`trail`(証跡の保存用)とする(運用者の決定)。ランダムな8文字は変数 `bucket_name_suffix` で受け取り、英小文字と数字の8文字に限る(変数の検査)。用途が `tfstate`・`appdata` の名前が最長の37文字で、`tfplan`(36文字)・`trail`(35文字)は短い。どれも上限63文字に収まる(基本設計書 5.10.1)。
+- 4つに共通の設定(`for_each` でそろえる):
+
+| 設定 | 値 | 根拠 |
+|---|---|---|
+| バージョニング | 有効 | FR-INFRA-002 |
+| 暗号化 | SSE-S3(`AES256`) | 基本設計書 5.4.2(state 用・planファイル用。`kms:Decrypt` の拒否が読み取りを妨げないため)。データ退避用と証跡の保存用も、カスタマー管理キーの月額の費用を避けて同じにした |
+| バケットのパブリックアクセスブロック | 4つの設定をすべて `true` | FR-INFRA-002 |
+| 所有者の強制 | `BucketOwnerEnforced`(ACL を無効にする) | FR-INFRA-002 |
+| バケットポリシー | 文 `DenyInsecureTransport`:`aws:SecureTransport` が `false` の `s3:*` を、バケットとオブジェクト(`<バケットの ARN>`・`<バケットの ARN>/*`)について、すべての主体に拒否する | FR-INFRA-002 |
+| `force_destroy` | 付けない(既定の `false`) | 中身があるバケットを消せないようにする |
+
+- 証跡の保存用バケットのポリシーには、AWS の文書(CloudTrail の組織の証跡の Amazon S3 バケットポリシー)の形で、組織の証跡(`org/cloudtrail.tf`。管理アカウント、`ap-northeast-1`、名前 `project-01-shared-trail-org`)からの書き込みを許す3つの文と、それ以外の書き込みを拒否する1つの文を加える(TLS 以外の拒否と合わせて5つ)。
+
+| 文 | 効果と主体 | 操作 | 対象 | 条件 |
+|---|---|---|---|---|
+| `AWSCloudTrailAclCheck` | 許可。`cloudtrail.amazonaws.com` | `s3:GetBucketAcl` | バケット | `aws:SourceArn` が組織の証跡の ARN |
+| `AWSCloudTrailWrite` | 許可。`cloudtrail.amazonaws.com` | `s3:PutObject` | `AWSLogs/<管理アカウントID>/*` | `aws:SourceArn` が組織の証跡の ARN、`s3:x-amz-acl` が `bucket-owner-full-control` |
+| `AWSCloudTrailOrganizationWrite` | 許可。`cloudtrail.amazonaws.com` | `s3:PutObject` | `AWSLogs/<組織ID>/*` | 同上 |
+| `DenyPutObjectExceptOrganizationTrail` | 拒否。すべての主体(`*`) | `s3:PutObject` | オブジェクト全体(`<バケットの ARN>/*`) | `aws:SourceArn` が組織の証跡の ARN と一致しない(`StringNotEquals`) |
+
+  - 主体は `cloudtrail.amazonaws.com` とする。`aws:SourceArn` で、組織の証跡からの要求だけに限る(混乱した代理の防止)。
+  - 組織の証跡の ARN は `arn:aws:cloudtrail:ap-northeast-1:<管理アカウントID>:trail/project-01-shared-trail-org` の形で組み立てる。証跡は `bootstrap/` の apply の後に作るため(6章)、`org/` の出力からは受け取れない。
+  - 管理アカウントID と組織ID は、変数(`sensitive`)で受け取る。そのため、plan ではこのポリシーが `(sensitive value)` と表示され、中身は PR の差分で確かめる(`bootstrap/README.md` 3章)。
+  - `s3:x-amz-acl` の条件は、AWS の文書の形のとおりに残した。所有者の強制(ACL の無効化)をしたバケットでも、`bucket-owner-full-control` の ACL を付けた書き込みは受け付けられる。
+- **組織の証跡以外の書き込みの拒否(`DenyPutObjectExceptOrganizationTrail`)**:正本にない追加である(運用者の決定。2026-12-15。Issue #10 の No.43)。
+  - 理由:バージョニングがあるため、証跡のログと同じキーにオブジェクトを書き込む(上書きする)と、元のログは過去のバージョンになり、ライフサイクル(11.3。過去のバージョンを翌日に消す)で消える。SCP (iv) の `DenyTrailLogDeletion`(3.4)は削除の操作(`s3:DeleteObject`・`s3:DeleteObjectVersion`)だけを拒否するため、上書きで回り込めた。そこで、組織の証跡以外からの書き込みそのものを、バケットポリシーで拒否する。
+  - 条件の演算子は `StringNotEquals` とする。否定の演算子は、要求に `aws:SourceArn` のキーがないときも一致するため、キーを持たない要求(人間・ロールの直接の書き込み)も拒否される。
+  - 主体を限らないため、運用者の許可セットでも、このバケットに書き込めない。書き込む必要があるときは、この文を外す PR を出す。
+  - 条件の値を誤ると、組織の証跡の書き込みも止まる。許可の3つの文と拒否の文は、同じ `locals` の組織の証跡の ARN を使い、テスト(TC-FR-INFRA-002-15)で値が同じことを確かめる。実際に書き込めることは、`org/README.md` 5.2 の4(ログの到着の確認)で必ず確かめる(11.10)。
+- apply の後、運用者が PC で4つのバケットのポリシーを読み、文の数・主体・条件が期待どおりかを確かめる(`bootstrap/README.md` 3章の5)。plan では証跡の保存用バケットのポリシーが `(sensitive value)` と表示されるためである。
+- 証跡の保存用以外の3つのバケットのポリシーは、TLS 以外の拒否の文だけとし、許可の文を置かない(各 Role の権限は IAM のポリシーで与える。後の PR)。
+
+### 11.3 ライフサイクル(基本設計書 3.2.1・2.7.3)
+
+| バケット | 規則 | 値の出どころ |
+|---|---|---|
+| state 用 | バケット全体。過去のバージョンを、新しいものから30世代残し(`newer_noncurrent_versions = 30`)、それより古いものを、過去のバージョンになった翌日(`noncurrent_days = 1`)に消す。現行のバージョンは期限切れにしない | 基本設計書 3.2.1(コードの `locals`) |
+| planファイル用 | `plans/` だけ。現行のバージョンを7日で期限切れにし、過去のバージョンを翌日に消す。期限切れの削除マーカーを消す(2つ目の規則) | 要件定義書付録A(`terraform.tfvars` の `tfplan_plans_expiration_days`) |
+| データ退避用 | バケット全体。削除・上書きされた過去のバージョンを、過去のバージョンになってから30日後(`noncurrent_days = 30`)に消す。現行のバージョンの期限切れと、削除マーカーの規則は置かない | 基本設計書 2.7.3(付録B。コードの `locals`) |
+| 証跡の保存用 | バケット全体。現行のバージョンを365日で期限切れにし、過去のバージョンを翌日に消す。期限切れの削除マーカーを消す(2つ目の規則) | 基本設計書 3.2.1(コードの `locals`) |
+
+- planファイル用バケットの `drift/`・`costs/` のライフサイクルは、v1.3 で決めるため設定しない(運用者の決定。Issue #10 の No.42)。未決なのはこの2つだけである(No.42 はデータ退避用バケットも未決としていたが、基本設計書 2.7.3 に決定があるため、Issue #10 で訂正した)。
+- **データ退避用バケット**(基本設計書 2.7.3。NFR-DATA-004):
+  - 過去のバージョンの30日の削除だけを設定する。現行の退避ファイルを新しいものから10世代残すのは、退避のタスク(aws-app-01)が保存の後に件数で消す方式であり、ライフサイクルでは設定しない。
+  - 現行のバージョンを日数で期限切れにしないのは、2.7.3 の選定理由のとおり、dev を長く作らなかったときに唯一の退避ファイルまで消えるのを防ぐためである。
+  - 削除マーカーの規則も置かない。2.7.3 が決めているのは過去のバージョンの30日だけである。
+- **バージョニングがあるバケットで、期限切れで本当に消えるようにした理由**(planファイル用・証跡の保存用):
+  - バージョニングが有効なバケットでは、現行のバージョンの期限切れ(`expiration` の `days`)はオブジェクトを消さず、削除マーカーを置いて、元のデータを過去のバージョンとして残す。過去のバージョンの期限切れがなければ、データは消えないまま残り続ける。
+  - plan のファイルは sensitive の値と state の写しを平文で含むため、7日を過ぎたら過去のバージョンとしても残さない。そこで、過去のバージョンを、過去のバージョンになった翌日に消す(`noncurrent_days` は1が最小)。
+  - 過去のバージョンがすべて消えると、削除マーカーだけが残る(期限切れの削除マーカー)。これを消す規則(`expired_object_delete_marker = true`)を加える。この設定は `days` と同じ `expiration` に書けないため、規則を2つに分けた。
+  - 結果として、現行のバージョンは7日で読めなくなり(通常の取得では見つからない)、過去のバージョンはその翌日以降に消える。S3 のライフサイクルの処理は非同期で、日数の数え方は UTC の午前0時に丸められるため、過去のバージョンが実際に消えるのは、7日の後さらに1〜2日ほど遅れる。運用者はこの遅れを受け入れた(2026-12-15)。付録Aの7日は変えない。手順書(`bootstrap/README.md` 4章)にも書いた。
+  - 証跡の保存用バケットも同じ形にし、365日で実際に消えるようにした(過去のバージョンが残ると、保持期間を超えて保存の費用がかかり続けるため)。SCP (iv) の `DenyTrailLogDeletion`(3.4)は、S3 自身のライフサイクルによる削除を止めない。
+- **state 用バケットに、期限切れの削除マーカーの規則を置かない理由**:基本設計書 3.2.1 は、state 用バケットについて過去のバージョンの世代数(30世代)だけを決めている。現行の state は消さないため、削除マーカーが置かれるのは state のファイルを消したときに限られ、そのときも過去の30世代が残るため、削除マーカーは期限切れ(過去のバージョンがない状態)にならない。規則を置いても働く場面がない。
+- ライフサイクルは、バージョニングの設定の後に作る(`depends_on`)。
+- `expired_object_delete_marker` は、`days` と同じ `expiration` に置かない(S3 が受け付けない組み合わせのため)。テスト(TC-FR-INFRA-002-06・07)で、日数の規則の `expired_object_delete_marker` が `false` であることを確かめる。
+- 未完了のマルチパートアップロードの中止の期間(Checkov の CKV_AWS_300)は加えない(運用者の決定。2026-12-15)。基本設計書 3.2.1・2.7.3 にない設定のためである。理由は Checkov の対象外の理由(11.8)に書いた。
+
+### 11.4 アカウントの初期設定と IAM Access Analyzer(NFR-SEC-012(1)。AC-NFR-SEC-012-01)
+- アカウント単位の S3 のパブリックアクセスブロック(`aws_s3_account_public_access_block`):4つの設定をすべて `true`(基本設計書 5.5.1 の表)。
+- EBS の既定の暗号化(`aws_ebs_encryption_by_default`):基本設計書 5.5.1 のとおり、東京リージョン(provider のリージョン)だけで有効にする(運用者の決定。2026-12-15)。この設定はリージョンごとであり、SCP (i) が操作を許している us-east-1 には効かない。us-east-1 に設定するかは、Issue #10 の No.46 に記録した(11.10 の残るリスク)。
+- 代替連絡先は、個人情報を含むため Terraform で持たない(運用者が画面で設定する。基本設計書 5.5.1)。
+- IAM Access Analyzer(`aws_accessanalyzer_analyzer`):外部アクセスの分析で、種類はアカウント(`ACCOUNT`)、東京リージョンに1つ作る。検出結果は経路 R8 で app 側が読む(基本設計書 1.3.1)。
+  - **名前は仮**である:`project-01-shared-analyzer-external-access`。基本設計書 5.10.2 のリソース種別の略語に Access Analyzer がなく、略語は v1.3 で決める(Issue #10 の No.39)。決まった名前に変えると置き換えになる。名前が仮の間は `prevent_destroy` を付けない(11.1)。
+
+### 11.5 プレフィックスリスト(FR-INFRA-002。AC-FR-INFRA-002-04)
+- `project-01-shared-pl-operator`:IPv4、最大のエントリ数2(運用者の決定。AC-FR-INFRA-002-04 と NFR-SEC-016(4) の「小さい値」。付録Aの値ではないため、コードの `locals` に置く)。
+- エントリ(運用者の自宅の IP アドレス)は Terraform で持たず、`lifecycle { ignore_changes = [entry] }` とし、運用者が AWS CLI で登録する(`bootstrap/README.md` 7章。基本設計書 5.5.1 の手順7)。
+- plan にエントリの値が出ないこと(AC-FR-INFRA-002-04)と、エントリが state に入るか(要件定義書 OPEN-022。基本設計書 5.5.2)は未確認である(11.10)。基本設計書 5.5.2 のとおり、state には入るものとして扱う。
+- 確かめる順(`bootstrap/README.md` 7章):
+  1. 運用者がエントリを登録する(コマンドの引数の IP アドレスはシェルの履歴に残るため、登録の後に履歴から消すか、画面で登録する)。
+  2. plan(ファイルに保存しない)で、値が出ないことを確かめる。
+  3. 運用者が、内容を確かめてから `terraform apply -refresh-only` を行う。plan は state を書き換えないため、AWS の今の値を state に取り込んでから見る。`-refresh-only` の画面にも値が出るため、画面の写しを取らない・貼らない。
+  4. `terraform state show` で、`entry` に値が入るかを見る。
+- 結果は、運用者が自分で、有無だけを `reviews/phase0-negative-tests.md` に記録し、値は書かない。Claude Code はこのファイルを作成・編集しない(共通安全ルール S4)。state に入るときの扱いは、基本設計書 5.5.2 のとおり、運用者が NFR-SEC-016(2) の例外として判断し、リスクの一覧に加える。
+
+### 11.6 SSM の公開値と出力
+- SSM の公開値(経路 R1。基本設計書 1.3.2)を3つ作る。種類はすべて `String` とする。
+
+| パス | 値 |
+|---|---|
+| `/project-01/shared/data/tfplan-bucket` | planファイル用バケットの名前 |
+| `/project-01/shared/data/appdata-bucket` | データ退避用バケットの名前 |
+| `/project-01/shared/access/operator-prefix-list-id` | プレフィックスリストの ID |
+
+- 1.3.2 のうち `bootstrap/` が書くほかの値(環境状態フラグ、`/project-01/shared/network/*`)と、5.5.2 の `/project-01/prod/data/restore-snapshot-id` は、後の PR で加える。
+- `/project-01/shared/*` の公開値は、基本設計書 5.4.4 の一覧にも SCP (iv) にもなく、守られていない(Issue #10 の No.44)。後の IAM の PR への申し送りを 11.11 に書いた。
+- 出力(運用者の PC でだけ見る。PR・Issue に貼らない):`bucket_names`(用途ごとの4つの名前)、`organization_trail_bucket_name`、`operator_prefix_list_id`。`org/` の state の移行(`backend.hcl`)と再 apply の変数に使う(`org/README.md` 5.1・5.2、`bootstrap/README.md` 6章)。
+
+### 11.7 変数
+
+| 変数 | 既定 | 置き場所 | 内容 |
+|---|---|---|---|
+| `member_account_id` | なし(`sensitive`) | `bootstrap.local.tfvars` | 12桁の数字。provider の `allowed_account_ids` |
+| `management_account_id` | なし(`sensitive`) | `bootstrap.local.tfvars` | 12桁の数字。メンバーアカウントの ID と同じなら変数の検査で止める。証跡の保存用バケットのポリシーに使う |
+| `organization_id` | なし(`sensitive`) | `bootstrap.local.tfvars` | `o-` と英小文字・数字の10〜32文字。証跡の保存用バケットのポリシー(`AWSLogs/<組織ID>/`)に使う |
+| `bucket_name_suffix` | なし | `bootstrap.local.tfvars` | 英小文字と数字の8文字(CON-007)。バケット名は plan に表示されてよい値として扱い(`org/` の `organization_trail_bucket_name` と同じ)、`sensitive` にしない。コミットはしない |
+| `tfplan_plans_expiration_days` | なし | `bootstrap/terraform.tfvars` | 付録Aの「planファイルの保存期間」の7。1以上の整数(変数の検査)。`config/operator-values.yaml` で照合する |
+
+### 11.8 テスト
+`bootstrap/tests/*.tftest.hcl` は `mock_provider "aws"`(`tests/mocks/aws.tfmock.hcl`)で動き、AWS に接続しない(cicd.md 11.1)。`run` の名前にテストケースID を含める(基本設計書 8.1.2)。
+- 架空のアカウントID・組織ID・バケット名は、gitleaks のルール(`.gitleaks.toml`)に当たらない形にする。アカウントID は `format("%012d", 1)`、組織ID は `join("", ["o-", "..."])` のように関数で作り、バケット名は `${var.bucket_name_suffix}` を埋めた式で書く(接尾辞の付いた名前をそのまま書かない)。
+- planファイルの保存期間は、テストでも `bootstrap/terraform.tfvars` の値が使われるため、付録Aの値でテストされる。
+
+- 境界の内側の値(組織ID の10文字・32文字)は、`expect_failures` を置かず、plan が通ることを確かめる。
+- `expired_object_delete_marker` は provider が値を決める属性で、plan では値が分からない。TC-FR-INFRA-002-06・07 はモックの apply で動かし、日数の規則に `true` を書いていないこと(設定に書かないとモックでは `false` になる)を確かめる。
+- 「AC との対応」の列は、その run が受け入れ基準のどの部分を確かめるかを書く。対応する受け入れ基準がないもの(基本設計書の決定、変数の検査、正本にない追加)は「—」とし、根拠を括弧に書く。
+
+| テストケースID | run の名前 | 確かめること | AC との対応 |
+|---|---|---|---|
+| TC-FR-INFRA-002-01 | `tc_fr_infra_002_01_bucket_names` | バケットが4つで、名前が `project-01-shared-s3-<用途>-<接尾辞>`。`force_destroy` を付けない | AC-FR-INFRA-002-01(4つのバケット) |
+| TC-FR-INFRA-002-02 | `tc_fr_infra_002_02_bucket_baseline_settings` | 4つのバケットのバージョニング・SSE-S3・パブリックアクセスブロック(4つ `true`)・所有者の強制と、各設定が同じ用途のバケットに付くこと | AC-FR-INFRA-002-01(バージョニング・暗号化・パブリックアクセスブロック・所有者の強制)。データ退避用バケットのバージョニングは AC-NFR-DATA-004-01 |
+| TC-FR-INFRA-002-03 | `tc_fr_infra_002_03_deny_insecure_transport` | 4つのバケットのポリシーの TLS 以外の拒否(主体・操作・対象・条件)と、証跡の保存用以外は文がそれだけであること | AC-FR-INFRA-002-01(`aws:SecureTransport` による拒否) |
+| TC-FR-INFRA-002-04 | `tc_fr_infra_002_04_trail_bucket_policy` | 証跡の保存用バケットのポリシーが5つの文で、`s3:GetBucketAcl` と2つの `s3:PutObject`(`AWSLogs/<管理アカウントID>/*`・`AWSLogs/<組織ID>/*`)が組織の証跡の ARN の条件で許されること | —(AC-FR-INFRA-001-02 のログの到着の前提。到着は運用者が確かめる) |
+| TC-FR-INFRA-002-15 | `tc_fr_infra_002_15_trail_bucket_deny_other_put` | 証跡の保存用バケットのポリシーで、`aws:SourceArn` が組織の証跡の ARN と一致しない `s3:PutObject` を、オブジェクト全体について、すべての主体に `StringNotEquals` で拒否すること。許可の文の `aws:SourceArn` が拒否の文と同じ値であること | —(正本にない追加。Issue #10 の No.43) |
+| TC-FR-INFRA-002-05 | `tc_fr_infra_002_05_tfstate_lifecycle` | state 用バケットが、過去のバージョンを30世代残し、現行のバージョンを期限切れにしない | AC-FR-INFRA-002-01(state 用バケットの過去のバージョンのライフサイクル) |
+| TC-FR-INFRA-002-06 | `tc_fr_infra_002_06_tfplan_lifecycle` | planファイル用バケットの規則が `plans/` だけで、7日の期限切れ・過去のバージョンの翌日の削除・削除マーカーの削除。日数の規則の `expired_object_delete_marker` が `false`(モックの apply) | —(FR-OPS-002 の「7日でライフサイクル削除」。対応する AC はない) |
+| TC-FR-INFRA-002-07 | `tc_fr_infra_002_07_trail_lifecycle` | 証跡の保存用バケットの365日の期限切れ・過去のバージョンの翌日の削除・削除マーカーの削除。日数の規則の `expired_object_delete_marker` が `false`(モックの apply) | —(基本設計書 3.2.1) |
+| TC-NFR-DATA-004-01 | `tc_nfr_data_004_01_appdata_lifecycle` | データ退避用バケットの規則が1つで、過去のバージョンを30日後に消し(世代数の指定なし)、現行のバージョンを期限切れにしない | AC-NFR-DATA-004-01(ライフサイクルの規則) |
+| TC-FR-INFRA-002-08 | `tc_fr_infra_002_08_operator_prefix_list` | プレフィックスリストの名前・IPv4・最大のエントリ数2 | AC-FR-INFRA-002-04(最大エントリ数。plan にエントリの値が含まれないことは、運用者が `bootstrap/README.md` 7章の4で確かめる) |
+| TC-FR-INFRA-002-09 | `tc_fr_infra_002_09_ssm_public_values_and_outputs` | SSM の公開値3つ(種類 `String`、値)と出力3つ(モックの apply) | —(基本設計書 1.3.2) |
+| TC-FR-INFRA-002-10 | `tc_fr_infra_002_10_member_account_id_digits` | メンバーアカウントの ID が12桁でなければ止まる | —(変数の検査) |
+| TC-FR-INFRA-002-11 | `tc_fr_infra_002_11_management_account_id_digits` | 管理アカウントの ID が12桁でなければ止まる | —(変数の検査) |
+| TC-FR-INFRA-002-12 | `tc_fr_infra_002_12_management_differs_from_member` | 管理とメンバーのアカウントの ID が同じなら止まる | —(変数の検査) |
+| TC-FR-INFRA-002-13 | `tc_fr_infra_002_13_organization_id_format` | 組織ID の形が違えば止まる | —(変数の検査) |
+| TC-FR-INFRA-002-17 | `tc_fr_infra_002_17_organization_id_length_min` | 組織ID の `o-` の後が10文字(下限)なら通る | —(変数の検査) |
+| TC-FR-INFRA-002-18 | `tc_fr_infra_002_18_organization_id_too_short` | 組織ID の `o-` の後が9文字なら止まる | —(変数の検査) |
+| TC-FR-INFRA-002-19 | `tc_fr_infra_002_19_organization_id_length_max` | 組織ID の `o-` の後が32文字(上限)なら通る | —(変数の検査) |
+| TC-FR-INFRA-002-20 | `tc_fr_infra_002_20_organization_id_too_long` | 組織ID の `o-` の後が33文字なら止まる | —(変数の検査) |
+| TC-FR-INFRA-002-14 | `tc_fr_infra_002_14_plans_expiration_days_positive` | planファイルの保存期間が0なら止まる | —(変数の検査) |
+| TC-FR-INFRA-002-16 | `tc_fr_infra_002_16_plans_expiration_days_integer` | planファイルの保存期間が小数(7.5)なら止まる | —(変数の検査) |
+| TC-NFR-SEC-012-01 | `tc_nfr_sec_012_01_account_public_access_block` | アカウント単位の S3 のパブリックアクセスブロックの4つの設定が `true` | AC-NFR-SEC-012-01(S3 のアカウント単位のパブリックアクセスブロック) |
+| TC-NFR-SEC-012-02 | `tc_nfr_sec_012_02_ebs_encryption_by_default` | EBS の既定の暗号化が有効 | AC-NFR-SEC-012-01(EBS の既定の暗号化) |
+| TC-NFR-SEC-012-03 | `tc_nfr_sec_012_03_access_analyzer` | IAM Access Analyzer の種類がアカウント | AC-NFR-SEC-012-01(IAM Access Analyzer の外部アクセスの分析) |
+| TC-CON-007-01 | `tc_con_007_01_bucket_name_suffix_length` | 接尾辞が7文字なら止まる | —(変数の検査。CON-007 の接尾辞の形) |
+| TC-CON-007-02 | `tc_con_007_02_bucket_name_suffix_too_long` | 接尾辞が9文字なら止まる | —(同上) |
+| TC-CON-007-03 | `tc_con_007_03_bucket_name_suffix_uppercase` | 接尾辞に英大文字があれば止まる | —(同上) |
+| TC-CON-007-04 | `tc_con_007_04_bucket_name_suffix_symbol` | 接尾辞に記号(`-`)があれば止まる | —(同上) |
+| TC-CON-007-05 | `tc_con_007_05_bucket_name_suffix_empty` | 接尾辞が空文字なら止まる | —(同上) |
+| TC-NFR-OPS-003-02 | `tc_nfr_ops_003_02_default_tags` | `default_tags` の必須タグ4つ | —(AC-NFR-OPS-003-01 の `tags_all` の検査は、CI の別の検査) |
+
+- 限界:モックのプロバイダーでは、AWS の API が設定を受け付けるか(ライフサイクルの規則の組み合わせ、組織の証跡のバケットポリシー等)、`default_tags` が各リソースの `tags_all` に入ること、plan と state にプレフィックスリストのエントリが入るかは確かめられない。これらは運用者の PC の plan と apply、組織の証跡のログの到着、`bootstrap/README.md` 7章の確認で確かめる。backend の `use_lockfile = true` と `required_version`(AC-CON-022-01)は、`terraform test` では読めないため、このテストでは確かめない。
+- Checkov の対象外(`checkov:skip`):
+
+| ルールID | リソース | 理由 |
+|---|---|---|
+| CKV_AWS_144 | `aws_s3_bucket.this` | クロスリージョンレプリケーションは設計にない。複製先のバケットと転送の費用がかかり、リージョンは東京に限る(基本設計書 1.1.2) |
+| CKV_AWS_145 | `aws_s3_bucket.this` | カスタマー管理キーは月額の費用がかかる。state 用・planファイル用は SSE-S3 と決めている(基本設計書 5.4.2)。ほかの2つも SSE-S3 にそろえる |
+| CKV_AWS_18 | `aws_s3_bucket.this` | サーバーアクセスログは設計にない。ログの置き場所のバケットと保存の費用がかかる。バケットの設定の変更は組織の証跡の管理イベントに記録される |
+| CKV2_AWS_62 | `aws_s3_bucket.this` | イベントの通知は設計にない |
+| CKV2_AWS_61 | `aws_s3_bucket.this` | 4つとも、ライフサイクルを設定している(11.3)。Checkov が `for_each` のバケットと、キーで指したライフサイクルの設定を結び付けられずに失敗するため、対象外にする。設定は terraform test(TC-FR-INFRA-002-05〜07・TC-NFR-DATA-004-01)で確かめる |
+| CKV_AWS_300 | `aws_s3_bucket_lifecycle_configuration.tfstate`・`.tfplan`・`.appdata`・`.trail` | 未完了のマルチパートアップロードの中止の期間は、基本設計書 3.2.1・2.7.3 にない設定のため加えない(運用者の決定。2026-12-15) |
+| CKV2_AWS_34 | `aws_ssm_parameter.public` | 基本設計書 1.3.2 で、公開値はすべて `String` と決めている。値は名前と ID だけで、秘密を含まない |
+
+### 11.9 正本との違い
+各項目の末尾に、正本の直しの記録先(Issue #10 の番号)を書く。記録しないものは、その理由を書く。
+
+- **バケットの名前の付け方**:要件定義書 CON-007 は、ランダム8文字の接尾辞を付けるバケットを、state 用・planファイル用・データ退避用の3つとしている。実装では、証跡の保存用バケットも同じ形(`project-01-shared-s3-trail-<ランダム8文字>`)にした(運用者の決定)。名前はコミットしない。記録先:Issue #10 の No.40(4つのバケットの名前を基本設計書 5.5.2・5.10.1 に書く)。
+- **データ退避用・証跡の保存用バケットの暗号化**:基本設計書 5.4.2 が SSE-S3 と決めているのは state 用・planファイル用である。ほかの2つも SSE-S3 にした(11.2)。記録先:なし(5.4.2 はほかの2つの暗号化の方式を決めておらず、FR-INFRA-002 の「暗号化」の範囲の中で方式を選んだもので、正本と食い違わないため)。
+- **ライフサイクルの過去のバージョンと削除マーカー**:基本設計書 3.2.1 は「`plans/` を7日で削除」「365日で削除」とだけ書いている。実装では、バージョニングがあっても実際に消えるよう、過去のバージョンの翌日の削除と、期限切れの削除マーカーの削除を加えた(11.3)。過去のバージョンが実際に消えるのは、7日・365日の後さらに1〜2日ほど遅れる(運用者が受け入れた。2026-12-15)。記録先:なし(3.2.1 の「削除」を、バージョニングのあるバケットで実際に消える形にしたもので、日数は変えていないため)。
+- **planファイル用バケットの `drift/`・`costs/` のライフサイクル**:基本設計書 3.2.1 に決定がないため、設定しない(11.3)。記録先:Issue #10 の No.42(データ退避用バケットを含めていた点は、2.7.3 に決定があるため訂正済み)。
+- **証跡の保存用バケットの、組織の証跡以外の書き込みの拒否**:基本設計書 5.4.4・5.5.3 にない追加である(11.2。運用者の決定。2026-12-15)。記録先:Issue #10 の No.43。
+- **IAM Access Analyzer の名前**:基本設計書 5.10.2 に略語がないため、仮の名前にした(11.4)。記録先:Issue #10 の No.39。
+- この PR では、FR-INFRA-002 と基本設計書 5.5.2 の一覧のうち、11章の冒頭の範囲だけを作る。残りは後の PR で作る(正本との違いではない)。
+
+### 11.10 未確認の事項、残るリスク、運用者の判断の結果
+次は一次情報で確かめていない。フェーズ0の運用者の apply と確認で確かめ、違えば本書と `bootstrap/` を直す。
+
+| 事項 | 確かめる時 |
+|---|---|
+| 管理アカウントの組織の証跡が、メンバーアカウントのバケット(11.2 のポリシー)に書き込めるか。`s3:x-amz-acl` の条件が、所有者の強制をしたバケットで CloudTrail の書き込みを妨げないか。組織の証跡以外の書き込みを拒否する文(`DenyPutObjectExceptOrganizationTrail`)が、組織の証跡の書き込みを止めないか(両方のアカウントのログについて) | `org/README.md` 5.2 の再 apply の後の、ログの到着の確認(5.2 の4。必ず確かめる) |
+| apply の後のバケットポリシーが、文の数・主体・条件ともコードのとおりか | 最初の apply の後(`bootstrap/README.md` 3章の5。運用者が PC で読む) |
+| plan にプレフィックスリストのエントリの値が出ないか(AC-FR-INFRA-002-04)。「Objects have changed outside of Terraform」の欄にも出ないか | エントリの登録の後(`bootstrap/README.md` 7章の4) |
+| プレフィックスリストのエントリが state に入るか(要件定義書 OPEN-022。基本設計書 5.5.2) | エントリの登録と plan の後、運用者が `terraform apply -refresh-only` で state に取り込んでから(`bootstrap/README.md` 7章の5・6)。結果は運用者が有無だけを `reviews/phase0-negative-tests.md` に記録する |
+| ライフサイクルの規則(バケット全体の `filter {}` と `newer_noncurrent_versions`、同じ `plans/` に対する2つの規則、`expired_object_delete_marker`、データ退避用バケットの過去のバージョンだけの規則)を S3 の API が受け付けるか | 最初の apply |
+| planファイル用バケットの `plans/` のオブジェクトの過去のバージョンと削除マーカーが、7日の後に実際に消えるか。消えるまでの遅れ | フェーズ1a 以降、CI が `plans/` に書き込んでから8〜9日の後(運用者が、バージョンの一覧で確かめる) |
+| 東京リージョンに、既に IAM Access Analyzer の分析器がないか(あると、作成が失敗するか、重なる) | 最初の apply の前(`bootstrap/README.md` 2.4 の1) |
+
+残るリスク(この PR では塞がず、記録して残すもの):
+
+| リスク | 内容 | 記録先・扱い |
+|---|---|---|
+| アカウント単位の S3 のパブリックアクセスブロック、EBS の既定の暗号化、IAM Access Analyzer が、SCP (iv) で守られていない | 基本設計書 5.4.4 の一覧にも SCP (iv) にもない。`prevent_destroy` は Terraform の外からの変更・削除を止めないため、権限を持つ主体が外すと、気付きにくい | Issue #10 の No.45 |
+| SSM の `/project-01/shared/*` の公開値が守られていない | 5.4.4 の一覧にも SCP (iv) にもない。後の PR で apply 用の Role の SSM の権限を広く書くと、プレフィックスリストの ID の公開値を別のリストに差し替える経路になり得る | Issue #10 の No.44。後の IAM の PR への申し送り(11.11) |
+| EBS の既定の暗号化が us-east-1 にない | SCP (i) は us-east-1 の操作を拒否しないため、us-east-1 で作る EBS は既定では暗号化されない。基本設計書 5.5.1 のとおり東京だけにした(運用者の決定。2026-12-15) | Issue #10 の No.46 |
+| planファイルの過去のバージョンが、7日の後さらに1〜2日ほど残る | S3 のライフサイクルの処理の遅れによる(11.3) | 運用者が受け入れた(2026-12-15)。付録Aの7日は変えない |
+
+運用者の判断の結果(2026-12-15):
+
+| 事項 | 結果 |
+|---|---|
+| 未完了のマルチパートアップロードの中止の期間(CKV_AWS_300)をライフサイクルに加えるか | 加えない(基本設計書にないため)。Checkov の対象外の理由に書いた(11.8) |
+| planファイル用バケットの過去のバージョンが、付録Aの7日から1〜2日ほど遅れて消えること(11.3)を受け入れるか | 受け入れる。付録Aの7日は変えない。手順書(`bootstrap/README.md` 4章)にも書いた |
+| IAM Access Analyzer の仮の名前に `prevent_destroy` を付けるか | 名前が仮の間は付けない(消されても作り直せるため。11.1) |
+| EBS の既定の暗号化を us-east-1 にも設定するか | 基本設計書 5.5.1 のとおり東京だけにする。us-east-1 は Issue #10 の No.46 に記録した |
+| データ退避用バケットのライフサイクル | 基本設計書 2.7.3 のとおり、過去のバージョンを30日後に消す規則を、この PR で設定する(11.3)。現行の10世代は退避のタスクの担当 |
+| 証跡の保存用バケットで、組織の証跡以外の書き込みを拒否するか | 拒否する文を、この PR で加える(11.2。Issue #10 の No.43) |
+
+### 11.11 後の PR への申し送り
+- **後の IAM の PR**(GitHub Actions 用の Role 等を加える PR):apply 用の Role に、SSM の `/project-01/shared/*` の書き込み・削除を許さない。`bootstrap/` が書く公開値(バケット名、プレフィックスリストの ID)は SCP (iv) で守られておらず(11.10)、apply 用の Role から書き換えられると、プレフィックスリストの ID を別のリストに差し替える経路になるためである(Issue #10 の No.44)。
+
 ## 変更履歴
 
 | フェーズ | 日付 | 変更内容 | 対応 PR |
@@ -320,3 +557,4 @@
 | 0 | 2026-12-11 | 予算の通知用のトピックのポリシーで、TLS 以外を拒否する文の操作を `sns:*` から、トピックのポリシーに書ける8つの操作に直した(4.2。`sns:*` ではトピックのポリシーの作成が失敗したため)。テスト(8章)の TC-NFR-COST-001-05 に、拒否の文の操作の確認を加えた。未確認の事項(9章)に、8つの操作のポリシーを AWS が受け付けるか、外した3つの操作を書けるか、TLS 以外の拒否が Budgets の発行を妨げないかを加えた | #26 |
 | 0 | 2026-12-15 | 予算の通知用のトピックのポリシーで、TLS 以外を拒否する文の8つの操作を書いたポリシーが運用者の2回目の apply(2026-12-11)で受け付けられたことを 4.2 に書き、未確認の事項(9章)から外した。外した3つの操作の行は未確認のまま残した | #30 |
 | 0 | 2026-12-15 | 運用者が CLI で Bedrock の予算を作れたこと(`FilterExpression` の `And` の中の `ProductAttributes` と `Not` の `Dimensions`(`RECORD_TYPE`)、予算の画面の除外)、CLI の版(2.35.6 で拒否、2.44.0 で通った)、割合の通知の describe の返事に `ThresholdType` が含まれないことを 4.1 に書いた(運用者の報告による)。未確認の事項(9章)から予算の作成の2つを外して Budget Action の設定の行を残し、返事に `ThresholdType` がない通知をデータソース `aws_budgets_budget` が `PERCENTAGE` と読むかを加えた | #31 |
+| 0 | 2026-12-15 | `bootstrap/` の11章を加えた(S3 バケット4つとその設定・バケットポリシー・ライフサイクル、アカウントの初期設定、IAM Access Analyzer(仮の名前)、プレフィックスリスト、SSM の公開値3つ、出力、変数、テスト、Checkov の対象外、正本との違い、未確認の事項・残るリスク・運用者の判断の結果、後の PR への申し送り)。運用者の決定(2026-12-15)により、データ退避用バケットの過去のバージョンの30日の削除(基本設計書 2.7.3)と、証跡の保存用バケットの組織の証跡以外の書き込みの拒否(正本にない追加)を加え、IAM Access Analyzer の `prevent_destroy` を外し、CKV_AWS_300 を加えないこと・EBS の既定の暗号化を東京だけにすること・planファイルの過去のバージョンの1〜2日の遅れを受け入れることを書いた。OPEN-022 の確かめ方を `-refresh-only` の後の `state show` にした。冒頭の対象・入力・実現する要件(FR-OPS-002・NFR-DATA-004 を加えた)と、6章の保存用バケットのポリシーの記述を合わせた | #33 |

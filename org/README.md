@@ -18,7 +18,7 @@
 ## 2. 準備
 
 ### 2.1 使うもの
-- Terraform(`versions.tf` の `required_version` を満たす版)と AWS CLI v2。
+- Terraform(`versions.tf` の `required_version` を満たす版)と AWS CLI v2(4章で Bedrock の予算を作れることは、2.44.0 以上で確認済み。4章の冒頭の注記)。
 - 管理アカウントの運用者の許可セットの AWS CLI のプロファイル(以下 `<管理アカウントのプロファイル>`)。provider はこのプロファイルで動かす(`export AWS_PROFILE=<管理アカウントのプロファイル>`)。
 - state の移行の後(5章)は、メンバーアカウントの運用者の許可セットのプロファイル(以下 `<メンバーアカウントのプロファイル>`)も使う。state 用バケットはメンバーアカウントにあるため、backend はこのプロファイルで読み書きする(基本設計書 5.5.1)。
 
@@ -103,6 +103,11 @@ state 用バケットはまだないため、最初は state をローカルに�
 
 Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(基本設計書 4.2.1)。この絞り込みを Terraform の AWS プロバイダーでは設定できない(0.3 の U-03。確かめた版と根拠は `docs/detailed-design/security.md` 4.1)ため、運用者が AWS CLI で作る。3章の apply の後に行う(通知先のトピックが要るため)。
 
+この予算は、運用者がこの章の手順で作成済みである(2026-12-15)。この章は、作り直す場合の手順として残す。
+
+- AWS CLI の版:2.44.0 以上で確認済みである(運用者の報告。2026-12-15。2.35.6 では、`FilterExpression` の `ProductAttributes` が CLI の手元の検査(ParamValidation)で拒否され、2.44.0 に上げると通った)。`aws --version` で版を確かめる。2.44.0 より前の版は、ParamValidation で拒否されたら 2.44.0 以上に上げる。
+- この章のコマンドの例は、カンマを含む引数(`--resource-tags` の `Key=…,Value=…` と、`--notification` の `NotificationType=…,…`)を引用符(`"…"`)で囲んで書いている。PowerShell ではカンマが配列の区切りとして扱われるため、引用符を外さない(3章の3の注記の引用符と同じ考え方)。この書き方は bash でもそのまま動く。
+
 1. 予算の通知用のトピックの ARN を、自分の画面で確かめる(PR・Issue に貼らない)。
    ```
    terraform output -raw budget_alerts_topic_arn
@@ -143,13 +148,14 @@ Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(�
    金額(15 USD)としきい値(実績80%・100%)は、要件定義書付録Aの値である。作る前に `org/terraform.tfvars` の `budget_monthly_bedrock_usd`・`budget_monthly_bedrock_actual_thresholds` を見て、上の JSON をその値に合わせる(違うと、5.2 の Budget Action の plan が失敗する)。
 3. 予算を作る。Terraform の外で作るため、タグ `ManagedBy` は `manual` にする(基本設計書 5.10.3)。
    ```
-   aws budgets create-budget --account-id <管理アカウントID> --budget file://bedrock-budget.json --notifications-with-subscribers file://bedrock-notifications.json --resource-tags Key=Project,Value=project-01 Key=Environment,Value=shared Key=ManagedBy,Value=manual Key=Repository,Value=aws-infra-01 --profile <管理アカウントのプロファイル>
+   aws budgets create-budget --account-id <管理アカウントID> --budget file://bedrock-budget.json --notifications-with-subscribers file://bedrock-notifications.json --resource-tags "Key=Project,Value=project-01" "Key=Environment,Value=shared" "Key=ManagedBy,Value=manual" "Key=Repository,Value=aws-infra-01" --profile <管理アカウントのプロファイル>
    ```
 4. 作った予算を確かめる。
    ```
    aws budgets describe-budget --account-id <管理アカウントID> --budget-name project-01-shared-budget-monthly-bedrock --profile <管理アカウントのプロファイル>
    aws budgets describe-notifications-for-budget --account-id <管理アカウントID> --budget-name project-01-shared-budget-monthly-bedrock --profile <管理アカウントのプロファイル>
-   aws budgets describe-subscribers-for-notification --account-id <管理アカウントID> --budget-name project-01-shared-budget-monthly-bedrock --notification NotificationType=ACTUAL,ComparisonOperator=GREATER_THAN,Threshold=80,ThresholdType=PERCENTAGE --profile <管理アカウントのプロファイル>
+   aws budgets describe-subscribers-for-notification --account-id <管理アカウントID> --budget-name project-01-shared-budget-monthly-bedrock --notification "NotificationType=ACTUAL,ComparisonOperator=GREATER_THAN,Threshold=80,ThresholdType=PERCENTAGE" --profile <管理アカウントのプロファイル>
+   aws budgets describe-subscribers-for-notification --account-id <管理アカウントID> --budget-name project-01-shared-budget-monthly-bedrock --notification "NotificationType=ACTUAL,ComparisonOperator=GREATER_THAN,Threshold=100,ThresholdType=PERCENTAGE" --profile <管理アカウントのプロファイル>
    ```
    期待する値:
 
@@ -162,14 +168,19 @@ Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(�
    | `FilterExpression.And` の1つ目 | `ProductAttributes` の `Key` が `provider`、`Values` が `["Anthropic"]`、`MatchOptions` が `["EQUALS"]` |
    | `FilterExpression.And` の2つ目 | `Not` の `Dimensions` の `Key` が `RECORD_TYPE`、`Values` が `["Credit", "Refund"]` |
    | 予算の画面 | 管理アカウントの予算の画面で、この予算の絞り込みの除外に、料金の種類の `Credit` と `Refund` が出ている |
-   | 通知 | 2件。どちらも `ACTUAL`・`GREATER_THAN`・`PERCENTAGE` で、しきい値が 80 と 100 |
-   | 通知先 | 各通知に、予算の通知用のトピック(1の ARN)の `SNS` の購読者が1つだけ(しきい値 100 も、`Threshold=100` にして同じく確かめる) |
+   | 通知 | `describe-notifications-for-budget` で2件。どちらも `ACTUAL`・`GREATER_THAN` で、しきい値が 80 と 100。割合(`PERCENTAGE`)であることは、下の注記のとおり、通知先の行の確かめ方と予算の画面で確かめる |
+   | 通知先 | `describe-subscribers-for-notification`(`ThresholdType=PERCENTAGE` を指定)で、各通知に、予算の通知用のトピック(1の ARN)の `SNS` の購読者が1つだけ見つかる(上のコマンドの例の `Threshold=80` と `Threshold=100` の2行で確かめる) |
+   | 予算の画面のアラート | 実績の 80% と 100% の2つ(割合で表示される) |
+
+   タグは手順4では確かめない。
+
+   注記:割合のしきい値の通知は、`describe-notifications-for-budget` の返事に `ThresholdType` が含まれない(Terraform で作った月額予算(全体)も同じ。運用者の確認。2026-12-15)。そのため、返事に `ThresholdType` がないことは誤りではない。割合かどうかは、`describe-subscribers-for-notification` に `ThresholdType=PERCENTAGE` を指定して購読者が見つかることと、予算の画面のアラートの表示で確かめる。
 
    違うときは、予算を消して(`aws budgets delete-budget --account-id <管理アカウントID> --budget-name project-01-shared-budget-monthly-bedrock --profile <管理アカウントのプロファイル>`)、2から作り直す。
 5. 作業用のディレクトリの2つのファイルを消す。
 
-- CLI が `FilterExpression` の `And` の中に `ProductAttributes` と `Not` の `Dimensions` を並べた形を受け付けない場合は、作業を止めて Claude Code の側に伝える(クレジットと返金を除く別の方法を決める)。`RECORD_TYPE` の除外を外して作らない。
-- CLI が `FilterExpression` の `ProductAttributes` を受け付けない場合、または 5.2 で Budget Action を作れない場合は、作業を止める。基本設計書 4.2.1 の代わりの方式(モデルごとのサービス名の列挙)に切り替えるかを決め、ADR-0035 に記録する。
+- 作り直すときに、CLI が `FilterExpression` の `And` の中に `ProductAttributes` と `Not` の `Dimensions` を並べた形を受け付けない場合は(作成済みの予算では、この形が受け付けられたことを確認済み)、作業を止めて Claude Code の側に伝える(クレジットと返金を除く別の方法を決める)。`RECORD_TYPE` の除外を外して作らない。
+- 作り直すときに CLI が `FilterExpression` の `ProductAttributes` を受け付けない場合(CLI の手元の検査(ParamValidation)で拒否されたときは、先にこの章の冒頭の注記のとおり CLI の版を上げて試す)、または(作り直すかどうかにかかわらず)5.2 で Budget Action を作れない場合は、作業を止める。基本設計書 4.2.1 の代わりの方式(モデルごとのサービス名の列挙)に切り替えるかを決め、ADR-0035 に記録する。
 - 費用がこの予算の実績に計上されるか(基本設計書 4.2.1 の確認3)は、各モデルを一度呼び出した翌日以降に、Cost Explorer と照らして確かめる。
 
 ## 5. state の移行と再 apply(手順6の後半)
@@ -208,7 +219,7 @@ Bedrock の予算は、プロダクト属性 `provider = Anthropic` で絞る(�
    terraform plan "-var-file=org.local.tfvars" "-out=org.tfplan"
    ```
    plan のファイルの名前と扱い、PowerShell での引数の書き方、sensitive の値の表示は、3章の3の注記のとおりである。
-   - Bedrock の予算(4章)が金額・しきい値・通知先のとおりでないと、ここで失敗する(データソースの事後条件)。失敗したら、4章の予算を直す。
+   - Bedrock の予算(4章)が金額・しきい値・通知先のとおりでないと、ここで失敗する(データソースの事後条件)。失敗したら、4章の予算を直す。ただし、事後条件のアラートの一致(「アラートが…一致しない」)で失敗し、4章の4の describe が期待どおりなら、予算を作り直さず、作業を止めて Claude Code の側に伝える(`docs/detailed-design/security.md` 9章)。
    - 組織の証跡は、すべてのリージョンの、組織の証跡として作られる。
    - Budget Action は、種類が SCP の付与、承認が自動、しきい値が実績100%、対象がメンバーアカウントで、付ける SCP が `project-01-shared-scp-deny-bedrock` である。対象(`target_ids`)の値は plan に表示されないため、PR の差分(`org/budget_action.tf`)と、apply の後の予算の画面の Budget Action で確かめる。
    - `protect-bootstrap` の SCP に、バケットとプレフィックスリストの文と、証跡のログの削除を拒否する文 `DenyTrailLogDeletion` が加わる(更新だけで、置き換えではない)。`DenyTrailLogDeletion` は、`organization_trail_bucket_name` のバケットのオブジェクト全体(`arn:aws:s3:::<証跡の保存用バケット名>/*`)の `s3:DeleteObject`・`s3:DeleteObjectVersion` を、例外なしで拒否する。運用者の許可セットでも、証跡のログを消せなくなる(消す必要があるときは、この文を外す PR を出す)。CloudTrail の書き込みと、365日のライフサイクルによる削除は止まらない。

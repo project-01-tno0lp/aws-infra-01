@@ -29,15 +29,6 @@ values:
     used_in:
       - path: org/terraform.tfvars
         variable: budget_monthly_total_forecast_thresholds
-  - key: budget_monthly_total_final_check_usd
-    value: 55
-    requirement: NFR-COST-001
-    appendix:
-      item: 月額予算(全体)
-      text: 最終確認の月は55 USD
-    used_in:
-      - path: org/terraform.tfvars
-        variable: budget_monthly_total_final_check_usd
   - key: budget_daily_total_usd
     value: 4
     requirement: NFR-COST-001

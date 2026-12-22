@@ -14,7 +14,7 @@ class TextTest(unittest.TestCase):
     def test_valid_ids(self):
         text = (
             "FR-APP-001、NFR-SEC-013、CON-008、TC-FR-APP-005-01、EV-NFR-AIQ-001-02、AC-NFR-SEC-013-03、"
-            "AC-FR-OPS-003、ADR-0041、OPEN-014、RISK-002、KF-004、BD-KF-017、OD-12、F-01、U-02、V-10、"
+            "AC-FR-OPS-003、ADR-0041、OPEN-014、RISK-002、KF-004、BD-KF-017、OD-12、F-01、U-02、V-10、V-0036、"
             "R1〜R9、G-1、P-12、AB-03、NFR-SEC-001〜003"
         )
         self.assertEqual(check_text(text, "x"), [])
@@ -23,7 +23,8 @@ class TextTest(unittest.TestCase):
         self.assertEqual(check_text("FR-INFRA、NFR-AVL、FR-ID、ADR-xxxx、TC-<要件ID>-<2桁>", "x"), [])
 
     def test_invalid_ids(self):
-        for token in ("FR-APP-01", "NFR-SEC-0013", "CON-08", "TC-FR-APP-005-1", "ADR-041", "OPEN-14", "F-1", "AB-3", "BD-KF-17"):
+        for token in ("FR-APP-01", "NFR-SEC-0013", "CON-08", "TC-FR-APP-005-1", "ADR-041", "OPEN-14", "F-1", "AB-3", "BD-KF-17",
+                      "V-1", "V-001", "V-00001", "V-0036a"):
             with self.subTest(token=token):
                 self.assertTrue(check_text(f"参照:{token}。", "x"))
 

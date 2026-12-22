@@ -71,6 +71,14 @@
 | [ADR-0049](ADR-0049-terraform-read-deny-and-instruction-ask.md) | Terraform の state・plan を読む操作の拒否と、指示書と設定の編集の確認を加える(`terraform test -verbose` の確認と、terraform の選択肢・ログを環境変数で渡す設定の拒否を含む) | 0 | aws-infra-01 | 採用 | 運用者の決定(2026-12-10) |
 | [ADR-0050](ADR-0050-domain-registration-budget-exclusion.md) | ドメインの登録・更新料を月額予算(全体)から除外する方法(OPEN-017) | 0 | aws-infra-01 | 採用 | 運用者の決定(2026-12-10・11) |
 | [ADR-0051](ADR-0051-dashboard-local-readonly.md) | ダッシュボードを、外部に公開しない、運用者の PC で動く読み取り専用の計器盤にする | 0 | aws-infra-01 | 提案 | 運用者の決定の方向(2026-12-11)。採用の後に v1.3 で反映 |
+| [ADR-0059](ADR-0059-design-review-structure.md) | 設計・レビューの体制に ChatGPT を加え、工程別の担当とレビューの独立性を定める | v1.3 | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0060](ADR-0060-objective-verification.md) | 客観的根拠に基づく検証を全工程の必須の品質管理項目とする | v1.3 | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0061](ADR-0061-security-monitoring-region-exception.md) | セキュリティ監視のリージョンの例外と、us-east-1 の SCP の強化 | v1.3 | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0062](ADR-0062-no-team-in-v1-3.md) | 一時的な権限の昇格に TEAM を v1.3 では採用しない(将来の候補) | v1.3 | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0063](ADR-0063-emergency-access.md) | 緊急用アクセスの方式(緊急用の IAM ユーザーから各アカウントの復旧用ロールを直接引き受ける) | v1.3 | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0064](ADR-0064-access-coordinator.md) | 開発チーム1に access-coordinator を段階的に加える(ADR-0048 を補う) | v1.3 | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0065](ADR-0065-agent-naming.md) | 開発に使う AI の命名規約と、旧名称と新名称の対応 | v1.3 | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0066](ADR-0066-budget-scope-organization.md) | 月額予算(全体)の集計の対象を組織の全体にする(ADR-0050 を補う) | v1.3 | aws-infra-01 | 提案 | 要件定義書 8.2 |
 | (未定) | 10.3.2 の選択肢の結果(単価の確認の後) | 0 | aws-infra-01 | 未作成 | 基本設計書 10.4 |
 
 ## 変更履歴
@@ -88,3 +96,4 @@
 | 0 | 2026-12-10 | ADR-0036 に SCP の本体の内容と数の上限を書き足し、ADR-0050 を加えた | #21 |
 | 0 | 2026-12-11 | ADR-0046 に `terraform` のメジャーバージョンの扱いを加え、ADR-0050 を採用にした | #21 |
 | 0 | 2026-12-11 | ADR-0051(ダッシュボードの位置づけ。提案)を加えた | #23 |
+| v1.3 | 2026-12-22 | ADR-0059〜0066(v1.3 で新しく置く8件。提案)を加えた。ADR-0052〜0058 は未作成である | #(この PR の番号) |

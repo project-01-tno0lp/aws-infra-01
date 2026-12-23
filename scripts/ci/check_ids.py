@@ -28,13 +28,16 @@ STRICT = {
     "OD": r"OD-\d+",
     "F": r"F-\d{2}",
     "U": r"U-\d{2}",
-    "V": r"V-(?:\d{2}|\d{4})",
+    # 1桁は必須検証(V-1〜V-9)、2桁は必須検証(V-10〜)と照合の項目(V-01〜)、4桁は検証記録台帳の項目。
+    "V": r"V-(?:[1-9]|\d{2}|\d{4})",
     "G": r"G-\d+",
     "P": r"P-\d+",
     "AB": r"AB-\d{2}",
 }
-# 経路 R<1桁以上>(基本設計書 8.8)。「R」の後に数字が続くものを経路とみなし、数字以外が続けば誤りとする。
+# 経路 R<1桁以上>(基本設計書 8.8)と、独立レビューの指摘の番号。「R」の後に数字が続くものを対象とし、どちらにも合わなければ誤りとする。
+# 指摘の番号は、R<版>-<2桁>、R<版>-CL-<2桁>(Claude)、R<版>-CX-<2桁>(Codex)の3つに限る。
 ROUTE = re.compile(r"(?<![A-Za-z0-9_./-])R(\d[A-Za-z0-9-]*)")
+REVIEW_FINDING = r"[1-9]\d?-(?:C[LX]-)?\d{2}"
 CANDIDATE = re.compile(
     r"(?<![A-Za-z0-9_./-])(BD-KF|KF|NFR|FR|CON|TC|EV|ADR|AC|OPEN|RISK|OD|AB|F|U|V|G|P)-([A-Za-z0-9-]*)"
 )
@@ -65,8 +68,8 @@ def check_text(text: str, label: str, numbered_ac: bool = False) -> list[str]:
             if not re.fullmatch(patterns[prefix], token):
                 errors.append(f"{label}:{number}: ID の形式に合わない {token}")
         for match in ROUTE.finditer(line):
-            if not re.fullmatch(r"\d+", match.group(1)):
-                errors.append(f"{label}:{number}: 経路の ID の形式に合わない R{match.group(1)}")
+            if not re.fullmatch(rf"\d+|{REVIEW_FINDING}", match.group(1)):
+                errors.append(f"{label}:{number}: 経路または指摘の ID の形式に合わない R{match.group(1)}")
     return errors
 
 

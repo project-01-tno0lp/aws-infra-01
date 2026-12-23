@@ -5,43 +5,63 @@
 上の共通安全ルールに加えて、Claude Code は次のルールに従う。Codex 向けの指示は `AGENTS.md` にあり、ここでは読み込まない(Codex 専用の指示が混ざらないようにするため)。
 
 ## 1. 役割と範囲
-- このリポジトリ(aws-infra-01)の詳細設計書と実装を担う(CON-017)。正本の文書は `docs/requirements/`(要件定義書の分冊)と `docs/basic-design/`(基本設計書の分冊)である。それぞれの索引(`DOC-004`、`DOC-005`)から、要る分冊を引く。
+- このリポジトリ(aws-infra-01)の詳細設計書と実装を担う(CON-017)。正本の文書は `docs/requirements/`(要件定義書の分冊)と `docs/basic-design/`(基本設計書の分冊)である。それぞれの索引(`DOC-004`、`DOC-005`)から、必要な分冊を参照する。
 - 自分で行ってよいこと:このリポジトリのブランチの作成と push、PR の作成、Issue の起票、Claude 確認用 Role での AWS の確認(基本設計書 7.1.2)。PR・Issue・コメントに書き込む前に、投稿前の検査を掛ける(共通安全ルール S2)。
-- 拒否の設定は `.claude/settings.json` にある。設定で止まった操作を、別の書き方(`sh -c`、絶対パス、`git -C`、環境変数での切り替え等)で回避しない。設定にない危険な操作も、設定の意図に照らして行わない。
-- `.claude/settings.json` を自分の判断で緩めない。変えるときは PR で運用者の承認を得る。
+- 拒否の設定は `.claude/settings.json` にある。設定で停止した操作を、別の書き方(`sh -c`、絶対パス、`git -C`、環境変数での切り替え等)で回避しない。設定にない危険な操作も、設定の意図に照らして行わない。
+- `.claude/settings.json` を自分の判断で緩めない。変更する場合は PR で運用者の承認を得る。
 
 ## 2. 実装の手順
 - ブランチ名は `feature/<内容>`・`fix/<内容>`・`docs/<内容>`・`chore/<内容>` とする(CON-007 が指す命名規則。キックオフ文§5.2)。フェーズの開始は `chore/<フェーズ>-start`、締めは `chore/<フェーズ>-close`(中間は `chore/<フェーズ>-interim`)とする(基本設計書 8.3)。
 - 変更はすべて PR で出す。PR の説明には、要件ID、関係する設計書の節、現況図とチーム構成図の更新の要否を書き、PR テンプレートの欄をすべて埋める(CON-025、NFR-OPS-007)。
-- `docs/detailed-design/cicd.md` の7章に載せたファイル(`.github/workflows/`、`.github/permissions-allowlist.yaml`、`scripts/ci/`、`.gitleaks.toml`、`.gitignore`、`.pre-commit-config.yaml`、`AGENTS.md`・`CLAUDE.md`・`docs/agent-safety-rules.md`・`.claude/`、`tests/` の共通部分、評価のスクリプト、`.devcontainer/`、`.tflint.hcl`、`config/operator-values.yaml`)を変える PR では、PR の説明の冒頭にそのことをはっきり書く(運用者の指示)。
-- `bootstrap/`・`org/` を変える PR には、「運用者が PC で plan を確認した」欄を置く(基本設計書 5.5.1)。
-- `needs-infra` の Issue に対応する PR は、運用者から Issue の番号を伝えられてから作る。PR には、関係する Issue の番号と、変更した受け渡しの経路(SSM のパス等)を書く(基本設計書 7.3.2)。
-- 使うモデルを変えるときは、先に `org/` の SCP のモデルID を変える PR を出す。aws-app-01 の `config/<env>/models.yaml` の変更は、その apply の後になる(基本設計書 5.5.3)。
+- `docs/detailed-design/cicd.md` の7章に載せたファイル(`.github/workflows/`、`.github/permissions-allowlist.yaml`、`scripts/ci/`、`.gitleaks.toml`、`.gitignore`、`.pre-commit-config.yaml`、`AGENTS.md`・`CLAUDE.md`・`docs/agent-safety-rules.md`・`.claude/`、`tests/` の共通部分、評価のスクリプト、`.devcontainer/`、`.tflint.hcl`、`config/operator-values.yaml`)を変更する PR では、PR の説明の冒頭にそのことをはっきり書く(運用者の指示)。
+- `bootstrap/`・`org/` を変更する PR には、「運用者が PC で plan を確認した」欄を置く(基本設計書 5.5.1)。
+- `needs-infra` の Issue に対応する PR は、運用者から Issue の番号を伝えられてから作成する。PR には、関係する Issue の番号と、変更した受け渡しの経路(SSM のパス等)を書く(基本設計書 7.3.2)。
+- 使うモデルを変更する場合は、先に `org/` の SCP のモデルID を変更する PR を出す。aws-app-01 の `config/<env>/models.yaml` の変更は、その apply の後になる(基本設計書 5.5.3)。
 - テストとテストケースID(`TC-<要件ID>-<2桁>`)の結び付けは、基本設計書 8.1.2 に従う(CON-025)。
   - `terraform test`:`run` ブロックの名前にテストケースID を含める(例:`tc_nfr_cost_010_01_rds_settings`)。
-  - pytest:`@pytest.mark.testcase`・`@pytest.mark.requirement`・`@pytest.mark.acceptance` のマーカーを付ける。複数の `requirement` を付けるときは、主に検証する要件ID を最初に書く。
+  - pytest:`@pytest.mark.testcase`・`@pytest.mark.requirement`・`@pytest.mark.acceptance` のマーカーを付ける。複数の `requirement` を付ける場合は、主に検証する要件ID を最初に書く。
   - Checkov のカスタムポリシー:名前に要件ID を含める。
   - 名前に ID を含められない検査(tflint・gitleaks・actionlint・zizmor):テスト項目書(`test-results/<フェーズ>-<機能名>.md`)の末尾に、ルールID と要件ID の対応表を置く。
 - 詳細設計書は `docs/detailed-design/<領域>.md` に書く。本文を最新の状態に書き換え、「変更履歴」(フェーズ・日付・変更内容・対応 PR)に1行加える(NFR-OPS-007)。
-- 文書(詳細設計書、運用手順書、図、ADR)は、PR を作る前に、レビュー専任のサブエージェント(`.claude/agents/doc-reviewer.md`)に、執筆の経緯を渡さずにレビューさせ、指摘への対応を PR に書く(CON-019)。依頼文には、対象のファイルと変更した範囲(節・行)、照らし合わせる正本の節だけを書く。
-- `gitleaks` の誤検知は、`gitleaks:allow` や許可の一覧で通さず、ルールの修正を PR で提案する。
+- 文書(詳細設計書、運用手順書、図、ADR)は、PR を作成する前に、レビュー専任のサブエージェント(`.claude/agents/doc-reviewer.md`)に、執筆の経緯を渡さずにレビューさせ、指摘への対応を PR に書く(CON-019)。依頼文には、対象のファイルと変更した範囲(節・行)、照らし合わせる正本の節だけを書く。
+- `gitleaks` の誤検知は、`gitleaks:allow` や許可リストで通さず、ルールの修正を PR で提案する。
 - 計画の番号は、運用者への報告では「P0-07b」のように書く(フェーズの番号と、計画の順番)。リポジトリに残す文書(ADR、詳細設計書)、PR の説明、Issue には計画の番号を書かず、PR ができた後は GitHub の番号(`#12` 等)だけを書く。まだ PR がないものは、「org/ の本体の PR(作成予定)」のように中身で書く(運用者の決定。2026-12-10。GitHub の PR の番号とまぎらわしいため)。
-- 開発チームの役割と使い方は `docs/development-team.md` に従う(ADR-0048)。main(Claude Code 本体)は、計画・割り振り・まとめ・git の操作・PR と Issue の作成・運用者とのやり取りを行い、コードは誤字などの小さな直しだけとする。実装はその領域の実装担当に、点検は呼ぶ条件に当たる点検役に頼み、呼んだ点検役と所見の要約を PR の「関わったサブエージェント」の欄に書く。実装担当に依頼する前と受け取った後で、ブランチ名・HEAD・`git stash list`・`git status --ignored`・`git diff` を比べ、git の操作と、書いてよい場所の外の変更がないことを確かめる(`docs/development-team.md` 2章)。
+- 開発チームの役割と使い方は `docs/development-team.md` に従う(ADR-0048)。main(Claude Code 本体)は、計画・割り振り・まとめ・git の操作・PR と Issue の作成・運用者とのやり取りを行い、コードは誤字などの小さな直しだけとする。実装はその領域の実装担当に、点検は呼ぶ条件に当たる点検役に頼み、呼んだ点検役と所見の要約を PR の「関わったサブエージェント」の欄に書く。実装担当に依頼する前と受け取った後で、ブランチ名・HEAD・`git stash list`・`git status --ignored`・`git diff` を比較し、git の操作と、書いてよい場所の外の変更がないことを確認する(`docs/development-team.md` 2章)。
 
 ## 3. PR のブランチの更新
 - PR のブランチを main に追い付かせるのは Claude Code が行う。運用者は「Update branch」を押さない(NFR-SEC-005(2))。
-- 更新は `git merge origin/main` で行い、通常の push で送る。rebase と強制 push はしない(承認の後の履歴を書き換えないため)。
-- 更新の後は、CI の結果を確かめてから、運用者に再レビューを依頼する。
+- 更新は `git merge origin/main` で行い、通常の push で送る。rebase と強制 push はしない(承認後の履歴を書き換えないため)。
+- 更新の後は、CI の結果を確認してから、運用者に再レビューを依頼する。
 
 ## 4. コメント規約
 - コードに、変更日付・変更者・変更内容を列挙する履歴コメントを書かない。履歴は Git と詳細設計書の変更履歴に残す(CON-025)。
 - コメントは、「なぜこう書いたか」という、コードから読み取れない設計判断の説明に限る。
 
 ## 5. AWS の確認
-- AWS の確認は、`AWS_PROFILE=claude-readonly`(Claude 確認用 Role)の読み取りだけで行う。ほかのプロファイルや認証情報を使わない(NFR-SEC-008、基本設計書 5.4.1)。
-- コマンドは `aws --profile claude-readonly <サービス> <describe-・list-・get- の操作>` の形で書く(`.claude/settings.json` の許可の一覧に合わせる)。
-- デプロイの後の確認記録(`reviews/<フェーズ>-deploy-verification.md`)には、IP アドレス・アカウントID・ARN を書かない。公開範囲は、プレフィックスリストの ID と広い範囲の有無で書く。コミットの前に投稿前の検査を掛ける。この記録は補助であり、合否の証跡にしない(FR-OPS-014)。
+- AWS の確認は、`AWS_PROFILE=claude-readonly`(Claude 確認用 Role)の読み取りだけで行う。他のプロファイルや認証情報を使わない(NFR-SEC-008、基本設計書 5.4.1)。
+- コマンドは `aws --profile claude-readonly <サービス> <describe-・list-・get- の操作>` の形で書く(`.claude/settings.json` の許可リストに合わせる)。
+- デプロイ後の確認記録(`reviews/<フェーズ>-deploy-verification.md`)には、IP アドレス・アカウントID・ARN を書かない。公開範囲は、プレフィックスリストの ID と広い範囲の有無で書く。コミットの前に投稿前の検査を掛ける。この記録は補助であり、合否の証跡にしない(FR-OPS-014)。
 
 ## 6. 要件定義書・基本設計書
-- `docs/requirements/`・`docs/basic-design/` は、自分の判断で書き換えない。運用者が claude.ai で改版したものを渡されたときだけ、版番号を付けたまま、そのとおりに置く PR を作る(CON-018)。
-- 設計書の誤りや食い違いに気付いたら、作業を止めて運用者に伝える。aws-app-01 の複製は編集しない(PAT の対象外であり、チーム2の作業である)。
+- `docs/requirements/`・`docs/basic-design/` は、自分の判断で書き換えない。運用者が claude.ai で改版したものを渡された場合のみ、版番号を付けたまま、そのとおりに置く PR を作成する(CON-018)。
+- 設計書の誤りや食い違いに気付いたら、作業を停止して運用者に伝える。aws-app-01 の複製は編集しない(PAT の対象外であり、チーム2の作業である)。
+
+## 7. ナレッジの候補と登録案
+基準と書式は「ナレッジ分類・登録規約」の10章に従う。
+- 実装、レビューへの対応、CI とテストの失敗の修正、障害調査が一区切りついた時に、再利用できる知見がないかを確認し、PR の説明の「ナレッジ候補」の欄に書く。候補がない場合は「なし」と書く。運用者の指示を待たない。
+- 候補には、分類、根拠(PR、コミット、CI の実行の番号、テストケースID)、検証の状態を書く。原因が確定していない場合は「未確認」とし、推測で補わない。Codex の所見から候補を作る場合は、修正と CI の結果を確認してから書く。
+- 既存の事例を検索し、「既存の事例への追記」「新規の事例」「登録しない」のどれにするかを提案する。
+- 運用者が登録を指示した候補だけ、登録案を作る。登録案は、実装の PR とは別の PR(`docs/knowledge-<内容>`)にする。正本、人間向け詳細ナレッジ、HTML、関連する技術解説ガイドを同じ PR で更新し、同期の確認の結果を PR に書く。
+- 正式な登録は、運用者による PR の承認とマージで成立する。それまでは、候補と登録案を、確定した知識として引用しない。
+- 未修正の脆弱性の内容や、保護を回避する手順は、PR と Issue に書かない。種類だけを運用者に直接伝える。
+- 障害の対応中は、復旧と証跡の保全を優先する。候補は、復旧した後に書く。
+
+## 8. 日本語の品質
+人が閲覧・理解・判断するすべての成果物(設計書、画面、図、通知、手順書、GitHub の開発記録など)は、技術文書の記述規約の共通原則(1.4)に従い、技術的に正確で、自然かつ明確な日本語で書く。人の判断や承認に使用する情報には、操作対象、現在の状態、実行主体、実行条件、操作後の結果を明記する。確認できない項目は「不明」または「未確認」と書く。
+
+GitHub の Issue、PR、レビューへの対応、コミットメッセージ、CI のジョブサマリー、ナレッジ候補、リリースノートは、技術文書の記述規約の12章に従って書く。
+- 一般企業の開発現場で使用される、自然で簡潔かつ技術的に正確な日本語で書く。専門用語は共通用語集に合わせ、日常語への不要な言い換えをしない。
+- PR と Issue には、目的、対象、問題、対応内容、影響範囲、検証結果、未確認事項を書く。該当しない項目は「なし」と書く。確認していないことを、確認済みとして書かない。
+- レビューの指摘への対応は、指摘の要点、判断(修正・見送り・要確認)、修正内容、確認結果の順に書く。
+- コミットメッセージは `<種類>: <変更内容>` の形を維持し、変更内容を1文で具体的に書く。種類、末尾の `Co-Authored-By`、ID、ラベル、API 名、識別子、ワークフローやスクリプトが参照する題名と欄の名前は変更しない。
+- 過去の Issue、PR、コミットは書き換えない。

@@ -12,8 +12,8 @@ body:
     attributes:
       label: 対象の文書
       options:
-        - 要件定義書(docs/requirements.md)
-        - 基本設計書(docs/basic-design.md)
+        - 要件定義書(docs/requirements/)
+        - 基本設計書(docs/basic-design/)
         - 両方
     validations:
       required: true
@@ -28,7 +28,7 @@ body:
     id: section
     attributes:
       label: 対象の節
-      description: 節番号と見出し、関係する要件ID
+      description: 文書ID(例:BD-002)、節番号と見出し、関係する要件ID
     validations:
       required: true
   - type: textarea

@@ -68,7 +68,7 @@ class OperatorValuesTest(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         root = Path(directory.name)
         files = {
-            "docs/requirements.md": requirements,
+            "docs/requirements/REQ-008_制約事項_開発規約.md": requirements,
             "config/operator-values.yaml": list_text,
             "org/terraform.tfvars": tfvars,
             "config/limits.yaml": limits,

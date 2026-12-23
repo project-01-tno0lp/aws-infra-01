@@ -1,7 +1,7 @@
 """運用者が決めた数値の照合(CON-021。AC-CON-021-01。基本設計書 7.7.5)。
 
 config/operator-values.yaml の各行について、次の2つを確かめる。
-- 比べ方1:docs/requirements.md の付録Aの表に、`appendix.item` の項目があり、その値の欄に
+- 比べ方1:docs/requirements/REQ-008_制約事項_開発規約.md の付録Aの表に、`appendix.item` の項目があり、その値の欄に
   `appendix.text` がそのまま含まれ、`text` の中に `value` の数(並びなら各数を順に)が現れる。
 - 比べ方2:`used_in` の各ファイルの値(tfvars の変数、または YAML のキー)が `value` と一致する。
 
@@ -20,7 +20,7 @@ from pathlib import Path
 from mini_yaml import UnsupportedYaml, loads
 
 LIST_FILE = Path("config/operator-values.yaml")
-REQUIREMENTS = Path("docs/requirements.md")
+REQUIREMENTS = Path("docs/requirements/REQ-008_制約事項_開発規約.md")
 APPENDIX_HEADING = "## 付録A."
 KEY = re.compile(r"[a-z][a-z0-9_]*")
 REQUIREMENT_ID = re.compile(r"[A-Z]+(?:-[A-Z]+)*-\d{3}")

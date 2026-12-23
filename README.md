@@ -173,8 +173,8 @@ FUT-001〜005として、用途別MCP、AIゲートウェイ、外向き通信�
 
 | 文書 | 内容 |
 |---|---|
-| [要件定義書](docs/requirements.md) | 要件の正本 |
-| [基本設計書](docs/basic-design.md) | 基本設計の正本 |
+| [要件定義書](docs/requirements/DOC-004_要件定義書索引.md) | 要件の正本 |
+| [基本設計書](docs/basic-design/DOC-005_基本設計書索引.md) | 基本設計の正本 |
 | [詳細設計書](docs/detailed-design/) | リポジトリの正式な詳細設計書 |
 | [ADR](docs/adr/) | 技術選定・設計判断と理由 |
 | [フェーズの記録](docs/phase-log.md) | 開始・締めの履歴 |

@@ -86,6 +86,16 @@
 | [ADR-0071](ADR-0071-read-permission-allowlist.md) | 読み取りの権限を、必要な操作だけの許可にする | v1.4 | aws-infra-01 | 提案 | 要件定義書 8.2 |
 | [ADR-0072](ADR-0072-event-intake-and-deduplication.md) | アラームを EventBridge で直接受け、GitHub の依頼をコメントの単位で重複判定する | v1.4 | aws-infra-01 | 提案 | 要件定義書 8.2 |
 | [ADR-0073](ADR-0073-split-canonical-documents.md) | 正本を分冊にし、管理番号と日本語のファイル名で管理する | v1.4 | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0074](ADR-0074-ai-development-harness.md) | AI開発ハーネスを、開発時と稼働時に分け、共通部分を1つのリポジトリで管理する | v1.5 | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0075](ADR-0075-five-public-repositories.md) | リポジトリを5つとし、すべて public とする | v1.5 | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0076](ADR-0076-signed-harness-release.md) | ハーネスの正式版を、運用者の署名付きタグで承認する | v1.5 | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0077](ADR-0077-hooks-as-early-check.md) | Hooks を早期の検査に使い、強制は権限と CI で行う | v1.5 | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0078](ADR-0078-isolate-codex-review-input.md) | Codex のレビューで、PR の内容を資料として隔離する | v1.5(実装は1b) | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0079](ADR-0079-public-knowledge-base.md) | ナレッジの正本を public の knowledge-base とする | v1.5 | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0080](ADR-0080-rag-in-existing-app.md) | knowledge-platform を採用せず、既存のアプリを RAG に対応させる | v1.5 | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0081](ADR-0081-operator-action-ledger.md) | 運用者の対応待ちをローカルの台帳で管理し、開発者ダッシュボードで表示する | v1.5 | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0082](ADR-0082-publish-gate.md) | 公開リポジトリへの書き込みを、AI の環境の外の公開ゲートに限定する | v1.5(導入は0の後半) | aws-infra-01 | 提案 | 要件定義書 8.2 |
+| [ADR-0083](ADR-0083-eks-inference-only.md) | EKS を、自前 LLM の推論専用基盤とする | v1.5(構築は7b) | aws-infra-01 | 提案 | 要件定義書 8.2 |
 | (未定) | 10.3.2 の選択肢の結果(単価の確認の後) | 0 | aws-infra-01 | 未作成 | 基本設計書 10.4 |
 
 ## 変更履歴
@@ -105,3 +115,4 @@
 | 0 | 2026-12-11 | ADR-0051(ダッシュボードの位置づけ。提案)を加えた | #23 |
 | v1.3 | 2026-12-22 | ADR-0059〜0066(v1.3 で新しく置く8件。提案)を加えた。ADR-0052〜0058 は未作成である | #(この PR の番号) |
 | v1.4 | 2026-12-23 | ADR-0067〜0073(v1.4 で新しく置く7件。提案)を加えた。ADR-0036・0062・0063 を改訂し、ADR-0064 を不採用にした。0004・0005 の題名を要件定義書 8.2 に合わせた | #(この PR の番号) |
+| v1.5 | 2026-12-24 | ADR-0074〜0083(v1.5 で新しく置く10件。提案)を加えた | #(この PR の番号) |

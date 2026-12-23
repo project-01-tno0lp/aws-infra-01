@@ -2,7 +2,7 @@
 
 **― 品質管理・安全性検証・変更分析・監査証跡 ―**
 
-> 掲載する設計・機能はv1.4の設計に基づきます。設計は確定していますが、実装・検証は未完了です。構成図はv1.4の目標構成を示します。
+> 掲載する設計・機能はv1.5の設計に基づきます。v1.4の設計に、AI開発ハーネス、公開前の検査、ナレッジの検索（RAG）などの方針を加えました。設計方針は確定していますが、実装・検証は未完了です。構成図は目標構成を示します。
 
 [project-01](https://github.com/project-01-tno0lp) のインフラ・組織管理・CI/CD・セキュリティをTerraformとGitHub Actionsで管理するリポジトリです。アプリケーションは [aws-app-01](https://github.com/project-01-tno0lp/aws-app-01) が担当します（予定範囲を含む）。
 
@@ -13,6 +13,8 @@ AIによる開発・運用の自動化を積極的に推進しながら、品質
 人間は重要な設計判断と最終承認を担い、システムは定型処理と安全制御を実行し、AIは分析・提案・実装・検証を支援するという方針で開発を進めています。
 
 **現在はフェーズ0（基盤の整備）の途中で、要件定義と設計を進めています。実装と検証は段階的に行う予定です。以下の構成図は目標構成であり、実際に構築した環境の図ではありません。**
+
+**資料:** [設計書（正本）](#設計書正本)｜[運用者向け資料](#運用者向け資料)｜[AI開発ハーネス・Skills](#ai開発ハーネスskillsの資料)｜[開発体制・開発規約](#開発体制開発規約)｜[構成図の一覧](docs/diagrams/README.md)
 
 ## エンタープライズ構成と個人の予算
 
@@ -36,7 +38,7 @@ AIによる開発・運用の自動化を積極的に推進しながら、品質
 | 検証待ち | 実装が終わり、検証が残っている（現時点で該当なし） |
 | 実環境検証済み | 実環境での検証に合格した（現時点で該当なし） |
 
-[![AWS全体アーキテクチャ（v1.4目標構成案）](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/architecture-overview.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/architecture-overview.svg)
+[![AWS全体アーキテクチャ（v1.5目標構成案）](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/architecture-overview.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/architecture-overview.svg)
 
 ### AWS Organizations とアカウント分離
 
@@ -96,6 +98,17 @@ AIによる開発・運用の自動化を積極的に推進しながら、品質
 
 - [各工程のAI・運用者の役割](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/dev-ai-roles.svg)
 
+### AI開発ハーネスと公開前の検査
+
+AIが安全に作業するための環境、指示、知識、検査、評価を、開発資産として整備する計画です。開発に使うAIを支える仕組みと、アプリケーションの中のAIエージェントを制御する仕組みは、権限を分けて管理します。複数のプロジェクトで使う部品は `ai-development-harness`、公開できる技術ナレッジと教材は `knowledge-base` で管理する計画です（どちらも未作成）。
+
+[![FIG-042 AI駆動開発・運用・学習基盤の全体構成図](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/FIG-042_AI%E9%A7%86%E5%8B%95%E9%96%8B%E7%99%BA_%E9%81%8B%E7%94%A8_%E5%AD%A6%E7%BF%92%E5%9F%BA%E7%9B%A4_%E5%85%A8%E4%BD%93%E6%A7%8B%E6%88%90%E5%9B%B3.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/FIG-042_AI%E9%A7%86%E5%8B%95%E9%96%8B%E7%99%BA_%E9%81%8B%E7%94%A8_%E5%AD%A6%E7%BF%92%E5%9F%BA%E7%9B%A4_%E5%85%A8%E4%BD%93%E6%A7%8B%E6%88%90%E5%9B%B3.svg)
+
+公開リポジトリでは、送信した時点で内容が公開されます。このため、AIには書き込みの認証情報を渡さず、AIが変更できない別の環境（公開ゲート）で検査した内容だけを送る設計です。また、CodexによるCIのレビューでは、PRの内容を指示やプログラムとして読み込まず、名前を変更した資料として渡す設計です。どちらも未導入です。公開ゲートを導入するまでは、AIが送信する前に、運用者が差分、コミットの履歴、機密情報の検査の結果を確認します。
+
+- [FIG-045 公開ゲートとCodexレビュー隔離の構成図](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/FIG-045_%E5%85%AC%E9%96%8B%E3%82%B2%E3%83%BC%E3%83%88%E3%81%A8Codex%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC%E9%9A%94%E9%9B%A2_%E6%A7%8B%E6%88%90%E5%9B%B3.svg)
+- [FIG-043 AI駆動開発の技術体系図](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/FIG-043_AI%E9%A7%86%E5%8B%95%E9%96%8B%E7%99%BA_%E6%8A%80%E8%A1%93%E4%BD%93%E7%B3%BB%E5%9B%B3.svg)
+
 ## CI/CD・人間による承認
 
 [![半自律型の修復と4つの承認の流れ（設計案）](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/approval-flow.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/approval-flow.svg)
@@ -129,7 +142,7 @@ PR側の検査、main側の処理、承認後の処理を分け、PRのコード
 | 検知・復旧 | CloudTrail、Config、Security Hub等の集約、承認付き対応 |
 | 費用 | 予算アラート、Bedrockの制限、受付時予約・精算、削除忘れ検知 |
 
-GuardDutyはフェーズ4aで基本機能だけを検証し、試用の実績をもとに継続を判断します。RCPやCMK、権限変更、緊急停止、復旧の仕組みには、まだ確認や試験が必要な点があります。セキュリティ参照アーキテクチャ（SRA）の図は、v1.4の設計に合わせて更新しました。
+GuardDutyはフェーズ4aで基本機能だけを検証し、試用の実績をもとに継続を判断します。RCPやCMK、権限変更、緊急停止、復旧の仕組みには、まだ確認や試験が必要な点があります。セキュリティ参照アーキテクチャ（SRA）の図は、v1.5の設計に合わせて更新しました。
 
 基本の月額予算は100 USDとし、フェーズごとに段階的に引き上げます。上限を超える場合は運用者が個別に承認し、自動では引き上げません。AWS上の設定は、運用者が承認するまで変更しません。予算による制限は即時の請求上限ではありません。AWS BudgetsやCost Anomaly Detectionから送られる通知は、本文の内容を確認して承認するまでは外部に送信しない方針です。既存コードにはメール購読の設定が残っているため、開発再開時に確認・対応します。
 
@@ -149,24 +162,32 @@ AIの処理は、受付許可がある間だけ動作します。停止は自動
 
 [![project-01 セキュリティ参照アーキテクチャ（SRA・目標構成案）](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/project-01-SRA.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/project-01-SRA.svg)
 
-AWSの[Security Reference Architecture](https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/architecture.html)を参考に、project-01の4アカウント構成と、19項目のセキュリティ対策・要件・検証方法・実装状況を整理した独自の図です。v1.4の目標構成案であり、AWSの公式構成図や実装済みの環境を示すものではありません。GuardDutyの継続、費用、実環境での有効性は今後確認します。
+AWSの[Security Reference Architecture](https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/architecture.html)を参考に、project-01の4アカウント構成と、19項目のセキュリティ対策・要件・検証方法・実装状況を整理した独自の図です。v1.5の目標構成案であり、AWSの公式構成図や実装済みの環境を示すものではありません。GuardDutyの継続、費用、実環境での有効性は今後確認します。
 
 
 ## 将来拡張（フェーズ7以降）
 
-[![EKS内部・CPU/GPU推論の構成案](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/eks-app-runtime.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/eks-app-runtime.svg)
+[![EKSによる自前LLMの推論専用基盤の構成案](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/eks-app-runtime.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/eks-app-runtime.svg)
 
-- [knowledge-platform（別プロジェクト）との将来の連携](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/FIG-035_knowledge-platform%E9%80%A3%E6%90%BA%E6%A7%8B%E6%88%90%E5%9B%B3.svg)
+- [ナレッジの検索と活用（RAG連携。フェーズ7a）の構成](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/FIG-035_%E3%83%8A%E3%83%AC%E3%83%83%E3%82%B8%E6%B4%BB%E7%94%A8_RAG%E9%80%A3%E6%90%BA_%E6%A7%8B%E6%88%90%E5%9B%B3.svg)
 
-FUT-001〜005として、用途別MCP、AIゲートウェイ、外向き通信の制限、EKSとGPU自前推論、AIレッドチーミングを計画しています。CPUノードとGPUノードを分け、S3にモデルを保管し、マウント方式等は詳細設計で検証します。ECS・BedrockとEKS・自前推論の品質・性能・費用・運用負担を比較します。検証専用環境でのレッドチーミングはフェーズ7完了後の着手条件に従います。
+フェーズ7aでは、承認済みのナレッジを、既存のアプリケーションのAIエージェントが検索して使用します。採用は確定していますが、方式は未選定で、未実装です。EKSは必要としません。検索の結果だけで、承認、変更、復旧の完了を判定しません。
+
+フェーズ7bでは、EKSを自前LLM（GPU・vLLM）の推論専用基盤として構築する計画です。運用ダッシュボード、API、AIエージェントは引き続きECSで動かし、EKSに同じ機能を作りません。ECS側のAIゲートウェイで、Amazon Bedrockと自前LLMを切り替えます。推論のAPIは公開せず、ECSからだけ、認証と暗号化を使って呼び出します。
+
+フェーズ7cでは、同じアプリケーション、プロンプト、ナレッジ、評価データを使い、Amazon Bedrockと自前LLMを、品質、速度、セキュリティ、費用、運用負荷、障害時の復旧などの10項目で比較します。企業がどちらを採用するかを判断するための資料とします。7bと7cは構想段階であり、費用は開始前に別に検討します。
+
+このほか、FUT-001〜004として、AIレッドチーミング、用途別MCP、AIゲートウェイ、外向き通信の制限を計画しています。検証専用環境でのレッドチーミングは、フェーズ7完了後の着手条件に従います。
 
 ## 図の管理
 
-全体構成図や体制図、承認フローなどの説明図は、設計書や関連ADRを変更したときに運用者が更新します。実際の環境を示す現況図や自動生成する図（FR-OPS-011）とは別に管理します。掲載する図は、2026-12-23にv1.4の設計に合わせて更新したものです。各図について、同じ名前のdraw.io原本・SVG・PNGを `docs/diagrams/` に置き、原本とSVGは1つの定義から作成しています。フォントは閲覧環境のものを使用し、フォントファイルを埋め込んでいません。AWSサービスアイコン等の扱いは [図の素材・出典](docs/diagrams/ASSET-NOTICE.md) を参照してください。
+番号、名前、内容は [構成図の一覧](docs/diagrams/README.md) に示します。
+
+全体構成図や体制図、承認フローなどの説明図は、設計書や関連ADRを変更したときに運用者が更新します。実際の環境を示す現況図や自動生成する図（FR-OPS-011）とは別に管理します。図の中の文字は、画像を開いて拡大すると読みやすくなります。掲載する図は、2026-12-23にv1.4、2026-12-24にv1.5の設計に合わせて更新したものです（v1.5の変更に関係しない図は、v1.4のままです）。各図について、同じ名前のdraw.io原本・SVG・PNGを `docs/diagrams/` に置き、原本とSVGは1つの定義から作成しています。フォントは閲覧環境のものを使用し、フォントファイルを埋め込んでいません。AWSサービスアイコン等の扱いは [図の素材・出典](docs/diagrams/ASSET-NOTICE.md) を参照してください。
 
 ## 進捗・ロードマップ
 
-| フェーズ | 内容 | 状況（v1.4） |
+| フェーズ | 内容 | 状況（v1.5） |
 |---|---|---|
 | 0 | AWS組織・ガードレール・CI/CD・予算・開発環境 | 途中、開発停止中・学習と確認 |
 | 1a | 最小インフラ・アプリ・DB接続 | 基本設計まで確定、未実装 |
@@ -179,7 +200,9 @@ FUT-001〜005として、用途別MCP、AIゲートウェイ、外向き通信�
 | 5a | 運用ダッシュボード・半自律型の修復・外部公開 | 基本設計まで確定、未実装 |
 | 5b | 外部サービス連携 | 基本設計まで確定、未実装 |
 | 6 | 文書・図・prod最終確認 | 基本設計まで確定、未実装 |
-| 7 | EKS・MCP・AIゲートウェイ・GPU推論 | 将来拡張 |
+| 7a | 承認済みナレッジの検索と活用（RAG） | 採用確定、方式は未選定、未実装 |
+| 7b | EKS・GPU・vLLMによる自前LLMの推論専用基盤（アプリケーションはECSのまま） | 将来拡張 |
+| 7c | Amazon Bedrockと自前LLMの比較検証 | 将来拡張 |
 | 7完了後 | AIレッドチーミングと継続的セキュリティ検証 | 将来拡張 |
 
 ### フェーズ0：記録とソースの現状
@@ -207,16 +230,18 @@ FUT-001〜005として、用途別MCP、AIゲートウェイ、外向き通信�
 
 テスト数は関数・runブロックの数であり、最新の全件合格を示すものではありません。公開時には必要に応じて実際のPR・ADR・テスト記録を確認して更新します。
 
-## 文書
+## 資料の案内
+
+### 設計書（正本）
 
 | 文書 | 内容 |
 |---|---|
-| [要件定義書](docs/requirements/DOC-004_要件定義書索引.md) | 要件の正本(v1.4。9分冊) |
-| [基本設計書](docs/basic-design/DOC-005_基本設計書索引.md) | 基本設計の正本(v1.4。9分冊) |
-| [詳細設計書](docs/detailed-design/) | リポジトリの正式な詳細設計書 |
-| [ADR](docs/adr/) | 技術選定・設計判断と理由 |
+| [要件定義書（索引）](docs/requirements/DOC-004_要件定義書索引.md) | 要件の正本（v1.5。9分冊） |
+| [基本設計書（索引）](docs/basic-design/DOC-005_基本設計書索引.md) | 基本設計の正本（v1.5。9分冊） |
+| 詳細設計書 | [CI/CD](docs/detailed-design/cicd.md)、[開発用コンテナ](docs/detailed-design/devcontainer.md)、[セキュリティ](docs/detailed-design/security.md)。残りは、各フェーズの開始後に作成する |
+| [ADR（一覧）](docs/adr/README.md) | 技術選定・設計判断と理由 |
+| [セキュリティ構成対応表](docs/security/SEC-002_セキュリティ構成対応表.md) | 19項目の脅威、対策、検証方法 |
 | [フェーズの記録](docs/phase-log.md) | 開始・締めの履歴 |
-| [共通安全ルール](docs/agent-safety-rules.md) | AIエージェントの共通ルール |
 
 ### 運用者向け資料
 
@@ -226,7 +251,29 @@ FUT-001〜005として、用途別MCP、AIゲートウェイ、外向き通信�
 | [基本設計書（標準版）](docs/operator/basic-design-standard.md) | v1.3の構成・技術・費用・安全条件の理解 |
 | [運用者用詳細設計資料（索引）](docs/operator/detailed-design/00_索引・作成範囲.md) | 既存資料・コードに基づく学習版5冊と、基本設計に基づく準備版8冊 |
 
-運用者向けの資料は、正式な設計書とコードを理解するための参考資料です。現在の版はv1.3に基づくため、v1.4と異なる箇所は正本を参照してください。正式な詳細設計や実装が変わったらChatGPTが内容を照らし合わせて更新し、運用者が読み合わせを行います。AIが実装する場合は正本を参照し、正式なレビューや実環境での検証は別途行います。
+運用者向けの資料は、正式な設計書とコードを理解するための参考資料です。現在の版はv1.3に基づくため、v1.4以降と異なる箇所は正本を参照してください。正式な詳細設計や実装が変わったらChatGPTが内容を照らし合わせて更新し、運用者が読み合わせを行います。AIが実装する場合は正本を参照し、正式なレビューや実環境での検証は別途行います。
+
+### AI開発ハーネス・Skillsの資料
+
+設計方針を定めた段階で、未実装です。Skillsは試作中で、部品と計画書は公開していません。承認した部品は `ai-development-harness`（未作成）で公開する計画です。
+
+| 内容 | 資料 |
+|---|---|
+| 構成、Skillsの管理、承認と配布、Hooks | [基本設計書 7.9](docs/basic-design/BD-005_開発基盤基本設計書.md#79-ai開発ハーネスv15)、[ADR-0074](docs/adr/ADR-0074-ai-development-harness.md)、[ADR-0076](docs/adr/ADR-0076-signed-harness-release.md)、[ADR-0077](docs/adr/ADR-0077-hooks-as-early-check.md) |
+| ハーネスとSkillsの評価 | [基本設計書 8.10](docs/basic-design/BD-006_CICD基本設計書.md#810-ai開発ハーネスと-rag-の評価v15) |
+| リポジトリの分担 | [基本設計書 5.8.4](docs/basic-design/BD-005_開発基盤基本設計書.md#584-5つのリポジトリの責任分担v15)、[ADR-0075](docs/adr/ADR-0075-five-public-repositories.md) |
+| 公開ゲート | [基本設計書 5.8.5](docs/basic-design/BD-005_開発基盤基本設計書.md#585-公開ゲートv15)、[ADR-0082](docs/adr/ADR-0082-publish-gate.md) |
+| Codexのレビューの隔離 | [基本設計書 7.5.3](docs/basic-design/BD-006_CICD基本設計書.md#753-結果のコミットと-codex-の要点)、[ADR-0078](docs/adr/ADR-0078-isolate-codex-review-input.md) |
+
+### 開発体制・開発規約
+
+| 文書 | 内容 |
+|---|---|
+| [開発体制](docs/development-team.md) | AIと運用者の役割、レビューの条件 |
+| [制約事項・開発規約](docs/requirements/REQ-008_制約事項_開発規約.md) | 使用する技術、チームの境界、命名、公開の条件 |
+| [共通安全ルール](docs/agent-safety-rules.md) | AIエージェントが守る規則 |
+
+AIへの指示書は、下の「作業の進め方」に示します。文書の記述規約とレビュー規約は、公開していません。
 
 ## 作業の進め方
 

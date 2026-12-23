@@ -24,7 +24,7 @@ class TextTest(unittest.TestCase):
 
     def test_invalid_ids(self):
         for token in ("FR-APP-01", "NFR-SEC-0013", "CON-08", "TC-FR-APP-005-1", "ADR-041", "OPEN-14", "F-1", "AB-3", "BD-KF-17",
-                      "V-1", "V-001", "V-00001", "V-0036a"):
+                      "V-0", "V-1a", "V-001", "V-00001", "V-0036a"):
             with self.subTest(token=token):
                 self.assertTrue(check_text(f"参照:{token}。", "x"))
 
@@ -40,6 +40,16 @@ class TextTest(unittest.TestCase):
     def test_routes(self):
         self.assertEqual(check_text("R1〜R10、R9 の経路", "x"), [])
         self.assertTrue(check_text("R1a の経路", "x"))
+
+    def test_required_verification(self):
+        self.assertEqual(check_text("V-1、V-9、V-10、V-21、V-7・V-8、V-1〜V-3、V-01、V-0036", "x"), [])
+
+    def test_review_findings(self):
+        self.assertEqual(check_text("R4-04、R6-01、R7-CL-04、R9-CX-01、R10-CX-02、R7-CL-01〜03", "x"), [])
+        for token in ("R7-CL-4", "R7-CL-004", "R7-CL", "R7-CL-", "R7-XX-04", "R7-cl-04", "R7-4", "R7-004", "R0-01", "R100-01",
+                      "R7-CL-04a", "R7-CL-04-1", "R7CL-04", "R7-CLX-04"):
+            with self.subTest(token=token):
+                self.assertTrue(check_text(f"参照:{token}。", "x"))
 
     def test_not_ids(self):
         self.assertEqual(check_text("ubuntu-24.04、ap-northeast-1、sha256-01、x/F-1、v1.2", "x"), [])

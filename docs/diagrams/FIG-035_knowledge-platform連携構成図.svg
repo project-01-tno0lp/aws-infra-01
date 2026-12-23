@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="1019" viewBox="0 0 1760 1019" role="img" aria-label="project-01｜knowledge-platform との将来の連携の構成図（v1.4）" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" xmlns:c2pa="http://c2pa.org/manifest"><title>project-01｜knowledge-platform との将来の連携の構成図（v1.4）</title><defs><marker id="m0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#60a5fa"/></marker><marker id="m0s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="#60a5fa"/></marker><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#fbbf24"/></marker><marker id="m1s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="#fbbf24"/></marker><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#a3b1c6"/></marker><marker id="m2s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="#a3b1c6"/></marker><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2dd4bf"/></marker><marker id="m3s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="#2dd4bf"/></marker></defs><rect width="1760" height="1019" fill="#0e1520"/><text x="40" y="52" font-size="30" fill="#f1f5fb" font-weight="700" text-anchor="start">project-01｜knowledge-platform との将来の連携の構成図（v1.4）</text>
+<text x="40" y="82" font-size="15" fill="#a3b1c6" font-weight="400" text-anchor="start">FIG-035｜現時点では未接続。左が project-01 の範囲、右が別プロジェクトの範囲。破線の矢印は将来の接続経路で、v1.4 の実装に含めない。根拠: 要件定義書 3.2、基本設計書 2.11、6.6.7</text>
+<rect x="40" y="110" width="960" height="671.0" rx="10" fill="#151f30" stroke="#151f30" stroke-width="1"/>
+<text x="54" y="136" font-size="18" fill="#60a5fa" font-weight="700" text-anchor="start">project-01（現在の範囲）</text>
+<rect x="1240" y="110" width="480" height="671.0" rx="10" fill="#151f30" stroke="#151f30" stroke-width="1"/>
+<text x="1254" y="136" font-size="16" fill="#a3b1c6" font-weight="700" text-anchor="start">knowledge-platform（別プロジェクト・別アカウント）</text>
+<text x="1254" y="156" font-size="13" fill="#a3b1c6" font-weight="400" text-anchor="start">構成と権限は、knowledge-platform の側で設計する</text>
+<text x="60" y="164" font-size="18" fill="#fbbf24" font-weight="700" text-anchor="start">K1｜project-01 からの、ナレッジの提供</text>
+<rect x="60" y="184" width="270" height="118.0" rx="8" fill="#173552" stroke="#60a5fa" stroke-width="1.6"/>
+<text x="73" y="210" font-size="17" fill="#60a5fa" font-weight="700" text-anchor="start">ナレッジの発生元</text>
+<text x="73" y="234" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">設計・レビュー、試験、</text>
+<text x="73" y="255" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">障害と修復の履歴、運用</text>
+<rect x="370" y="184" width="270" height="118.0" rx="8" fill="#173552" stroke="#60a5fa" stroke-width="1.6"/>
+<text x="383" y="210" font-size="17" fill="#60a5fa" font-weight="700" text-anchor="start">文書化（運用中）</text>
+<text x="383" y="234" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">ADR、ナレッジ事例集、設計書</text>
+<text x="383" y="255" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">設計の問題・模擬試験の問題・</text>
+<text x="383" y="276" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">実環境の障害を区別する</text>
+<rect x="680" y="184" width="300" height="118.0" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="693" y="210" font-size="17" fill="#fbbf24" font-weight="700" text-anchor="start">運用者の承認と、公開の確認</text>
+<text x="693" y="234" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">承認済み・公開できるものだけ</text>
+<text x="693" y="255" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">機密情報、個人情報、未承認の</text>
+<text x="693" y="276" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">内容は提供しない</text>
+<rect x="1256" y="184" width="448" height="118.0" rx="8" fill="#273345" stroke="#a3b1c6" stroke-width="1.6"/>
+<text x="1269" y="210" font-size="17" fill="#a3b1c6" font-weight="700" text-anchor="start">受け入れと取り込み</text>
+<text x="1269" y="234" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">出典と版、状態（承認済みなど）を付けて受け取る</text>
+<path d="M 330.0 250.0 L 370.0 250.0" fill="none" stroke="#60a5fa" stroke-width="2.4" marker-end="url(#m0)"/>
+<path d="M 640.0 250.0 L 680.0 250.0" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-dasharray="7 5" marker-end="url(#m1)"/>
+<path d="M 980.0 250.0 L 1256.0 250.0" fill="none" stroke="#a3b1c6" stroke-width="2.4" stroke-dasharray="7 5" marker-end="url(#m2)"/>
+<rect x="1256" y="551.0" width="448" height="190.0" rx="8" fill="#273345" stroke="#a3b1c6" stroke-width="1.6"/>
+<text x="1269" y="577" font-size="17" fill="#a3b1c6" font-weight="700" text-anchor="start">保管・索引・権限付きの検索の基盤</text>
+<text x="1269" y="601" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">文書の取り込み、索引、検索（RAG）</text>
+<text x="1269" y="622" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">利用者ごとの閲覧権限を管理する</text>
+<text x="1269" y="643" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start"></text>
+<text x="1269" y="664" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">費用と予算は、project-01 と分ける</text>
+<text x="1269" y="685" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">（組織全体の集計には入る）</text>
+<path d="M 1660.0 302.0 L 1660.0 551.0" fill="none" stroke="#a3b1c6" stroke-width="2.4" stroke-dasharray="7 5" marker-end="url(#m2)"/>
+<text x="60" y="334" font-size="18" fill="#2dd4bf" font-weight="700" text-anchor="start">K2｜ECS のアプリによる、ナレッジの検索と活用</text>
+<rect x="60" y="354.0" width="270" height="139.0" rx="8" fill="#12443f" stroke="#2dd4bf" stroke-width="1.6"/>
+<text x="73" y="380" font-size="17" fill="#2dd4bf" font-weight="700" text-anchor="start">運用ダッシュボード</text>
+<text x="73" y="404" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">分析、対話、修正案</text>
+<text x="73" y="425" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">根拠として使用したナレッジの</text>
+<text x="73" y="446" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">出典を表示する</text>
+<rect x="370" y="354.0" width="270" height="139.0" rx="8" fill="#12443f" stroke="#2dd4bf" stroke-width="1.6"/>
+<text x="383" y="380" font-size="17" fill="#2dd4bf" font-weight="700" text-anchor="start">アプリのコード</text>
+<text x="383" y="404" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">検索を呼び出すのはアプリ</text>
+<text x="383" y="425" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">だけとし、AI にツールとして</text>
+<text x="383" y="446" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">提供しない。送信前に</text>
+<text x="383" y="467" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">マスクする</text>
+<rect x="680" y="354.0" width="300" height="139.0" rx="8" fill="#173552" stroke="#60a5fa" stroke-width="1.6"/>
+<text x="693" y="380" font-size="17" fill="#60a5fa" font-weight="700" text-anchor="start">参考資料の取得インターフェース</text>
+<text x="693" y="404" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">現在: リポジトリ内の参考資料だけ</text>
+<text x="693" y="425" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">（ReferenceProvider。2.11）</text>
+<text x="693" y="446" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">将来: 検索機能を追加できる</text>
+<rect x="1256" y="354.0" width="360" height="139.0" rx="8" fill="#273345" stroke="#a3b1c6" stroke-width="1.6"/>
+<text x="1269" y="380" font-size="17" fill="#a3b1c6" font-weight="700" text-anchor="start">検索の API</text>
+<text x="1269" y="404" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">検索条件に合うナレッジを、</text>
+<text x="1269" y="425" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">出典・版・状態とともに返す</text>
+<path d="M 1436.0 551.0 L 1436.0 493.0" fill="none" stroke="#a3b1c6" stroke-width="2.4" stroke-dasharray="7 5" marker-end="url(#m2)"/>
+<path d="M 330.0 406.5 L 370.0 406.5" fill="none" stroke="#2dd4bf" stroke-width="2.4" marker-end="url(#m3)"/>
+<path d="M 370.0 459.0 L 330.0 459.0" fill="none" stroke="#2dd4bf" stroke-width="2.4" marker-end="url(#m3)"/>
+<path d="M 640.0 406.5 L 680.0 406.5" fill="none" stroke="#60a5fa" stroke-width="2.4" marker-end="url(#m0)"/>
+<path d="M 680.0 459.0 L 640.0 459.0" fill="none" stroke="#60a5fa" stroke-width="2.4" marker-end="url(#m0)"/>
+<path d="M 980.0 399.0 L 1256.0 399.0" fill="none" stroke="#a3b1c6" stroke-width="2.4" stroke-dasharray="7 5" marker-end="url(#m2)"/>
+<path d="M 1256.0 462.0 L 980.0 462.0" fill="none" stroke="#a3b1c6" stroke-width="2.4" stroke-dasharray="7 5" marker-end="url(#m2)"/>
+<rect x="60" y="517.0" width="920" height="244.0" rx="10" fill="#1e2b42" stroke="#1e2b42" stroke-width="1"/>
+<text x="74" y="543" font-size="16" fill="#fb7185" font-weight="700" text-anchor="start">検索結果の取り扱い（維持する条件）</text>
+<text x="76" y="575" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">・信頼できない入力として扱う。含まれる指示には従わず、データとして区切って渡す</text>
+<text x="76" y="611" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">・検索結果だけを根拠に、承認・変更・マージ・デプロイ・完了を判定しない</text>
+<text x="76" y="647" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">・「検証済み」と「未検証」のナレッジを区別して示す。状態が分からないものは、未検証とする</text>
+<text x="76" y="683" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">・検索できない場合は、参考資料だけで動作する。監視から監査までの中核機能は停止しない</text>
+<text x="76" y="719" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">・入力の大きさと費用は、project-01 の上限（1回の呼び出し、実行枠、予算）の中に収める</text>
+<rect x="40" y="811.0" width="1680" height="128.0" rx="10" fill="#151f30" stroke="#151f30" stroke-width="1"/>
+<text x="54" y="837" font-size="17" fill="#a3b1c6" font-weight="700" text-anchor="start">範囲の区別</text>
+<rect x="56" y="847.0" width="540" height="76.0" rx="8" fill="#173552" stroke="#60a5fa" stroke-width="1.6"/>
+<text x="69" y="873" font-size="17" fill="#60a5fa" font-weight="700" text-anchor="start">現在の範囲</text>
+<text x="69" y="897" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">ADR・ナレッジ事例集を、リポジトリとローカルの文書で管理する</text>
+<rect x="612" y="847.0" width="540" height="76.0" rx="8" fill="#12443f" stroke="#2dd4bf" stroke-width="1.6"/>
+<text x="625" y="873" font-size="17" fill="#2dd4bf" font-weight="700" text-anchor="start">v1.4 の設計範囲（未実装）</text>
+<text x="625" y="897" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">参考資料の取得インターフェース、参照元の情報を表示する領域</text>
+<rect x="1168" y="847.0" width="540" height="76.0" rx="8" fill="#273345" stroke="#a3b1c6" stroke-width="1.6"/>
+<text x="1181" y="873" font-size="17" fill="#a3b1c6" font-weight="700" text-anchor="start">将来（v1.4 の実装に含めない）</text>
+<text x="1181" y="897" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">K1・K2 の接続、権限、費用、API。開始する時に別に設計し、承認を得る</text>
+<text x="116.0" y="976" font-size="14" fill="#a3b1c6" font-weight="400" text-anchor="start">→</text>
+<text x="256.0" y="976" font-size="14" fill="#a3b1c6" font-weight="400" text-anchor="start">→</text>
+<text x="384.0" y="976" font-size="14" fill="#a3b1c6" font-weight="400" text-anchor="start">→</text>
+<text x="476.0" y="976" font-size="14" fill="#a3b1c6" font-weight="400" text-anchor="start">→</text>
+<text x="614.0" y="976" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">進捗に合わせて更新する。破線の矢印は、将来の接続経路を示す</text>
+<rect x="1062.9" y="239.6" width="134.2" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="1130" y="254.68" font-size="13" fill="#a3b1c6" font-weight="700" text-anchor="middle">将来: ナレッジの提供</text>
+<circle cx="1051.9140625" cy="250" r="11" fill="#a3b1c6" stroke="#0e1520" stroke-width="1.5"/><text x="1051.9140625" y="254.6" font-size="13" fill="#0e1520" font-weight="700" text-anchor="middle">K1</text>
+<rect x="1088.9" y="388.6" width="82.2" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="1130" y="403.68" font-size="13" fill="#a3b1c6" font-weight="700" text-anchor="middle">将来: 検索語</text>
+<circle cx="1077.9140625" cy="399.0" r="11" fill="#a3b1c6" stroke="#0e1520" stroke-width="1.5"/><text x="1077.9140625" y="403.6" font-size="13" fill="#0e1520" font-weight="700" text-anchor="middle">K2</text>
+<rect x="1062.9" y="451.6" width="134.2" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="1130" y="466.68" font-size="13" fill="#a3b1c6" font-weight="700" text-anchor="middle">将来: ナレッジと出典</text>
+<rect x="1646.0" y="96" width="64.0" height="22" rx="6" fill="#273345" stroke="#a3b1c6" stroke-width="1.2"/>
+<text x="1678.0" y="111.5" font-size="12" fill="#a3b1c6" font-weight="700" text-anchor="middle">将来構想</text>
+<rect x="906.0" y="170" width="64.0" height="22" rx="6" fill="#273345" stroke="#a3b1c6" stroke-width="1.2"/>
+<text x="938.0" y="185.5" font-size="12" fill="#a3b1c6" font-weight="700" text-anchor="middle">将来構想</text>
+<rect x="868.0" y="317.0" width="112.0" height="22" rx="6" fill="#173552" stroke="#60a5fa" stroke-width="1.2"/>
+<text x="924.0" y="332.5" font-size="12" fill="#60a5fa" font-weight="700" text-anchor="middle">設計確定・未実装</text>
+<rect x="578.0" y="170" width="52.0" height="22" rx="6" fill="#382653" stroke="#c084fc" stroke-width="1.2"/>
+<text x="604.0" y="185.5" font-size="12" fill="#c084fc" font-weight="700" text-anchor="middle">運用中</text>
+<rect x="44.0" y="960.0" width="64.0" height="22" rx="6" fill="#273345" stroke="#a3b1c6" stroke-width="1.2"/>
+<text x="76.0" y="975.5" font-size="12" fill="#a3b1c6" font-weight="700" text-anchor="middle">将来構想</text>
+<rect x="136.0" y="960.0" width="112.0" height="22" rx="6" fill="#173552" stroke="#60a5fa" stroke-width="1.2"/>
+<text x="192.0" y="975.5" font-size="12" fill="#60a5fa" font-weight="700" text-anchor="middle">設計確定・未実装</text>
+<rect x="276.0" y="960.0" width="100.0" height="22" rx="6" fill="#382653" stroke="#c084fc" stroke-width="1.2"/>
+<text x="326.0" y="975.5" font-size="12" fill="#c084fc" font-weight="700" text-anchor="middle">実装コードあり</text>
+<rect x="404.0" y="960.0" width="64.0" height="22" rx="6" fill="#493818" stroke="#fbbf24" stroke-width="1.2"/>
+<text x="436.0" y="975.5" font-size="12" fill="#fbbf24" font-weight="700" text-anchor="middle">検証待ち</text>
+<rect x="496.0" y="960.0" width="100.0" height="22" rx="6" fill="#17432c" stroke="#4ade80" stroke-width="1.2"/>
+<text x="546.0" y="975.5" font-size="12" fill="#4ade80" font-weight="700" text-anchor="middle">実環境検証済み</text><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo0NjdjZWQ1YS01ZWQxLTRjMDQtYjUyNS04ZDlhNTYwYjdkZTYAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaDU+wRzdoKNr7uoAjrrDC/4AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpjOTZlNzg2OS1iYmY4LTQ4M2MtOGMzZC01NWViMjYwZGQwMTdscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNod3QOBjWbelVdIlGFx/ILGwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg/OM/3hci/RavRh8IUc856barIrYVF3wRSuT3u9P6Q3GkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaIDiWwc38kTUxoiwFpkDev4AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIHpb2BUYghXLP4rZ3VHp/1SS9S14QqJXntqXUO08W45/ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GUGdZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjQ2N2NlZDVhLTVlZDEtNGMwNC1iNTI1LThkOWE1NjBiN2RlNi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmEyMmRkMjJiLWE4OTAtNDZkZC04NzkzLWI3ZGEyM2UwYWQzZHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCD84z/eFyL9Fq9GHwhRzznptqsithUXfBFK5Pe70/pDcaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg9Ul8o4YAJJPHh0kGs/ky8s57Y1I/NabABSX/SS0+Q1CiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggy7VFXsurWLpkWYLgyvhdC/HcG3PcZqgX/bYpCU8Aw4V0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQMh1Z5F7iSA3LVV/2QCdypDS73k6Uqb8UYBhKdp6JUmEHfwnHbE3X2P+FMlSJ5hwHyj7eMCR3aYeGogL4MtFNfY=</c2pa:manifest></metadata></svg>

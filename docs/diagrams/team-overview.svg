@@ -1,244 +1,230 @@
-<?xml version='1.0' encoding='utf-8'?>
-<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="2285" viewBox="0 0 2400 2285" role="img" aria-label="project-01 体制図（全体）">
-  <title>project-01 体制図（全体）</title>
-  <desc>開発時のAIチームと稼働時のアプリ内6役割の関係。チーム2の構成・役割名は候補。</desc>
-  <rect x="0" y="0" width="2400" height="2285" rx="0" fill="#0E1421" stroke="none" stroke-width="0" />
-  <text x="48" y="57" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="43" font-weight="700" fill="#F1F5F9" text-anchor="start">project-01 体制図（全体）</text>
-  <text x="48" y="97" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="22" font-weight="400" fill="#A8BDD6" text-anchor="start">上段：開発体制・承認の関係　｜　下段：デプロイ後のアプリ内6役割　｜　v1.3 目標設計案（現況図ではない）</text>
-  <rect x="48" y="725" width="1122" height="688" rx="18" fill="#111A2C" stroke="#34465F" stroke-width="1.5" />
-  <rect x="1230" y="725" width="1122" height="688" rx="18" fill="#111A2C" stroke="#53627B" stroke-width="1.5" stroke-dasharray="8 6" />
-  <text x="76" y="761" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="30" font-weight="700" fill="#F1F5F9" text-anchor="start">チーム1｜aws-infra-01 / Claude Code</text>
-  <text x="76" y="790" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="700" fill="#34D399" text-anchor="start">構成確定（ADR-0048）・名称はv1.3目標</text>
-  <text x="1258" y="761" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="30" font-weight="700" fill="#F1F5F9" text-anchor="start">チーム2｜aws-app-01 / Claude Code</text>
-  <text x="1258" y="790" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="700" fill="#FFAA4C" text-anchor="start">構成・役割名は案（着手時に運用者が決定）</text>
-  <polyline points="925,185 598,185" fill="none" stroke="#FFAA4C" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="598,185 610.0,179.0 610.0,191.0" fill="#FFAA4C" />
-  <polyline points="1475,185 1802,185" fill="none" stroke="#FFAA4C" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="1802,185 1790.0,191.0 1790.0,179.0" fill="#FFAA4C" />
-  <polyline points="1200,320 1200,235" fill="none" stroke="#AC8BFA" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="1200,235 1206.0,247.0 1194.0,247.0" fill="#AC8BFA" />
-  <polyline points="1200,495 1200,430" fill="none" stroke="#34D399" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="1200,430 1206.0,442.0 1194.0,442.0" fill="#34D399" />
-  <polyline points="800,820 800,660 700,660 700,615" fill="none" stroke="#60A5FA" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="700,615 706.0,627.0 694.0,627.0" fill="#60A5FA" />
-  <polyline points="1940,820 1940,660 1700,660 1700,615" fill="none" stroke="#60A5FA" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="1700,615 1706.0,627.0 1694.0,627.0" fill="#60A5FA" />
-  <polyline points="609,1413 609,1450" fill="none" stroke="#FFAA4C" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="609,1450 603.0,1438.0 615.0,1438.0" fill="#FFAA4C" />
-  <polyline points="1300,1413 1300,1430 1100,1430 1100,1450" fill="none" stroke="#FFAA4C" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="1100,1450 1094.0,1438.0 1106.0,1438.0" fill="#FFAA4C" />
-  <polyline points="1791,1413 1791,1450" fill="none" stroke="#60A5FA" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="1791,1450 1785.0,1438.0 1797.0,1438.0" fill="#60A5FA" />
-  <polyline points="1791,1565 1791,1625" fill="none" stroke="#FFAA4C" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="1791,1625 1785.0,1613.0 1797.0,1613.0" fill="#FFAA4C" />
-  <rect x="925" y="135" width="550" height="100" rx="14" fill="#2A1D0D" stroke="#FFAC55" stroke-width="1.4" />
-  <text x="1221" y="182" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="24" font-weight="700" fill="#FFE3BD" text-anchor="middle">運用者（人間）</text>
-  <text x="1200" y="208" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">唯一の最終判断者・承認者</text>
-  <rect x="48" y="135" width="550" height="100" rx="14" fill="#112747" stroke="#65A8FF" stroke-width="1.4" />
-  <text x="344" y="182" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="24" font-weight="700" fill="#D8E9FF" text-anchor="middle">ChatGPT（OpenAI）</text>
-  <text x="323" y="208" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">設計支援・独立レビュー・教育・校正・作図</text>
-  <rect x="1802" y="135" width="550" height="100" rx="14" fill="#2A1D0D" stroke="#FFAC55" stroke-width="1.4" />
-  <text x="2098" y="182" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="24" font-weight="700" fill="#FFE3BD" text-anchor="middle">Claude（Anthropic）</text>
-  <text x="2077" y="208" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">要件定義・基本設計・標準版・最終レビュー支援</text>
-  <rect x="714" y="153" width="92" height="27" rx="4" fill="#0E1421" stroke="none" stroke-width="0" />
-  <text x="760" y="174" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="700" fill="#FFAA4C" text-anchor="middle">人が仲介</text>
-  <rect x="1594" y="153" width="92" height="27" rx="4" fill="#0E1421" stroke="none" stroke-width="0" />
-  <text x="1640" y="174" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="700" fill="#FFAA4C" text-anchor="middle">人が仲介</text>
-  <rect x="690" y="320" width="1020" height="110" rx="14" fill="#241B3B" stroke="#AC8BFA" stroke-width="1.4" stroke-dasharray="8 6" />
-  <text x="1221" y="359" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="24" font-weight="700" fill="#E9DDFF" text-anchor="middle">Codex（OpenAI）｜独立レビュー</text>
-  <text x="1200" y="385" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">独立設計レビュー：運用者が依頼 ／ CIコード一次レビュー：1b以降・読み取り専用。</text>
-  <text x="1200" y="411" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">所見はmain側の別ジョブで検査後にPRへ投稿。統括が所見ごとに回答（往復1回まで）。</text>
-  <rect x="1087.5" y="258" width="225" height="27" rx="4" fill="#0E1421" stroke="none" stroke-width="0" />
-  <text x="1200" y="279" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="700" fill="#AC8BFA" text-anchor="middle">PR所見を確認・最終判断</text>
-  <rect x="48" y="320" width="550" height="110" rx="14" fill="#141D2B" stroke="#B58555" stroke-width="1.4" />
-  <text x="323" y="359" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="24" font-weight="700" fill="#FFE1BD" text-anchor="middle">設計書の受け渡し</text>
-  <text x="323" y="385" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">運用者が承認済み設計書を両チームに渡す。</text>
-  <text x="323" y="411" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">AI同士の直接API連携は行わない。</text>
-  <rect x="1802" y="320" width="550" height="110" rx="14" fill="#141D2B" stroke="#B58555" stroke-width="1.4" />
-  <text x="2098" y="359" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="24" font-weight="700" fill="#FFE1BD" text-anchor="middle">Claude 独立セッション</text>
-  <text x="2077" y="385" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">ChatGPTが方針策定に関与した部分を検証。</text>
-  <text x="2077" y="411" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">情報の受け渡しは運用者が仲介。</text>
-  <rect x="550" y="495" width="1300" height="120" rx="14" fill="#0E2B24" stroke="#30D6A0" stroke-width="1.4" />
-  <text x="1221" y="539" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="24" font-weight="700" fill="#CFF7E8" text-anchor="middle">GitHub Actions（CI）｜自動検査・PR管理</text>
-  <text x="1200" y="565" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">PR側：ci・security-lint・必須チェック　／　main側：成果物検証・投稿前検査（マスク・gitleaks）</text>
-  <text x="1200" y="591" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">Rulesets・Environmentsで人間の承認を強制する設計。</text>
-  <rect x="1009" y="451" width="382" height="27" rx="4" fill="#0E1421" stroke="none" stroke-width="0" />
-  <text x="1200" y="472" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="700" fill="#34D399" text-anchor="middle">差分・検査済み要約（main側 pr-results）</text>
-  <rect x="700.5" y="629" width="99" height="27" rx="4" fill="#0E1421" stroke="none" stroke-width="0" />
-  <text x="750" y="650" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="700" fill="#60A5FA" text-anchor="middle">PRを作成</text>
-  <rect x="1770.5" y="629" width="99" height="27" rx="4" fill="#0E1421" stroke="none" stroke-width="0" />
-  <text x="1820" y="650" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="700" fill="#60A5FA" text-anchor="middle">PRを作成</text>
-  <rect x="289" y="820" width="640" height="105" rx="14" fill="#112747" stroke="#65A8FF" stroke-width="1.4" />
-  <text x="630" y="869" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="23" font-weight="700" fill="#D8E9FF" text-anchor="middle">development-lead｜開発統括</text>
-  <text x="609" y="895" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">作業の割り振り・計画・git・PR / Issue</text>
-  <rect x="74" y="948" width="1070" height="36" rx="17" fill="#332A15" stroke="#E8CA58" stroke-width="1.5" />
-  <text x="609" y="973" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="700" fill="#E8CA58" text-anchor="middle">開発担当（実装）</text>
-  <rect x="74" y="1125" width="1070" height="36" rx="17" fill="#2B1729" stroke="#CF80AE" stroke-width="1.5" />
-  <text x="609" y="1150" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="700" fill="#F0A7CB" text-anchor="middle">レビュー担当（読み取り専用・コード変更なし）</text>
-  <rect x="1471" y="820" width="640" height="105" rx="14" fill="#112747" stroke="#65A8FF" stroke-width="1.4" />
-  <text x="1812" y="869" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="23" font-weight="700" fill="#D8E9FF" text-anchor="middle">development-lead｜開発統括</text>
-  <text x="1791" y="895" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">作業の割り振り・計画・git・PR / Issue</text>
-  <rect x="1256" y="948" width="1070" height="36" rx="17" fill="#332A15" stroke="#E8CA58" stroke-width="1.5" />
-  <text x="1791" y="973" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="700" fill="#E8CA58" text-anchor="middle">開発担当（実装）</text>
-  <rect x="1256" y="1125" width="1070" height="36" rx="17" fill="#2B1729" stroke="#CF80AE" stroke-width="1.5" />
-  <text x="1791" y="1150" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="700" fill="#F0A7CB" text-anchor="middle">レビュー担当（読み取り専用・コード変更なし）</text>
-  <rect x="74" y="1000" width="526" height="110" rx="14" fill="#30260F" stroke="#E9C85A" stroke-width="1.4" />
-  <text x="337" y="1039" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="24" font-weight="700" fill="#FFF1B9" text-anchor="middle">terraform-engineer</text>
-  <text x="337" y="1065" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">Terraform開発担当</text>
-  <text x="337" y="1091" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">org/・bootstrap/・environments/</text>
-  <rect x="618" y="1000" width="526" height="110" rx="14" fill="#30260F" stroke="#E9C85A" stroke-width="1.4" />
-  <text x="881" y="1039" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="24" font-weight="700" fill="#FFF1B9" text-anchor="middle">cicd-engineer</text>
-  <text x="881" y="1065" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">CI/CD開発担当</text>
-  <text x="881" y="1091" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">ワークフロー・検査スクリプト</text>
-  <rect x="1256" y="1000" width="346" height="110" rx="14" fill="#30260F" stroke="#E9C85A" stroke-width="1.4" />
-  <text x="1429" y="1040" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#FFF1B9" text-anchor="middle">application-engineer</text>
-  <text x="1429" y="1064" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">アプリケーション開発担当</text>
-  <text x="1429" y="1088" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">src/・AIエージェントを実装</text>
-  <rect x="1618" y="1000" width="346" height="110" rx="14" fill="#30260F" stroke="#E9C85A" stroke-width="1.4" />
-  <text x="1791" y="1040" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#FFF1B9" text-anchor="middle">terraform-engineer</text>
-  <text x="1791" y="1064" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">アプリ側インフラ開発担当</text>
-  <text x="1791" y="1088" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">infra/・infra/shared/を作成</text>
-  <rect x="1980" y="1000" width="346" height="110" rx="14" fill="#30260F" stroke="#E9C85A" stroke-width="1.4" />
-  <text x="2153" y="1040" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#FFF1B9" text-anchor="middle">cicd-engineer</text>
-  <text x="2153" y="1064" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">CI/CD開発担当</text>
-  <text x="2153" y="1088" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">アプリ側のCIを作成</text>
-  <rect x="74" y="1175" width="346" height="100" rx="14" fill="#35182F" stroke="#DC85B7" stroke-width="1.4" />
-  <text x="247" y="1222" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#F8D5E9" text-anchor="middle">iac-reviewer</text>
-  <text x="247" y="1246" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">IaC実装レビュー</text>
-  <rect x="436" y="1175" width="346" height="100" rx="14" fill="#35182F" stroke="#DC85B7" stroke-width="1.4" />
-  <text x="609" y="1222" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#F8D5E9" text-anchor="middle">security-reviewer</text>
-  <text x="609" y="1246" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">セキュリティレビュー</text>
-  <rect x="798" y="1175" width="346" height="100" rx="14" fill="#35182F" stroke="#DC85B7" stroke-width="1.4" />
-  <text x="971" y="1222" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#F8D5E9" text-anchor="middle">cost-reviewer</text>
-  <text x="971" y="1246" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">クラウドコストレビュー</text>
-  <rect x="74" y="1287" width="346" height="100" rx="14" fill="#35182F" stroke="#DC85B7" stroke-width="1.4" />
-  <text x="247" y="1334" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#F8D5E9" text-anchor="middle">cicd-reviewer</text>
-  <text x="247" y="1358" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">CI/CDレビュー</text>
-  <rect x="436" y="1287" width="346" height="100" rx="14" fill="#35182F" stroke="#DC85B7" stroke-width="1.4" />
-  <text x="609" y="1334" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#F8D5E9" text-anchor="middle">documentation-reviewer</text>
-  <text x="609" y="1358" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">技術文書レビュー</text>
-  <rect x="798" y="1287" width="346" height="100" rx="14" fill="#182333" stroke="#8D9FBA" stroke-width="1.4" stroke-dasharray="8 6" />
-  <text x="971" y="1322" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#D9E5F3" text-anchor="middle">access-coordinator</text>
-  <text x="971" y="1346" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">昇格申請支援・4b以降</text>
-  <text x="971" y="1370" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">P3-b確認後（候補）</text>
-  <rect x="1256" y="1175" width="346" height="100" rx="14" fill="#35182F" stroke="#DC85B7" stroke-width="1.4" />
-  <text x="1429" y="1222" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#F8D5E9" text-anchor="middle">application-reviewer</text>
-  <text x="1429" y="1246" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">コード品質・AI出力を確認</text>
-  <rect x="1618" y="1175" width="346" height="100" rx="14" fill="#35182F" stroke="#DC85B7" stroke-width="1.4" />
-  <text x="1791" y="1222" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#F8D5E9" text-anchor="middle">test-reviewer</text>
-  <text x="1791" y="1246" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">テストの不足・合否基準を点検</text>
-  <rect x="1980" y="1175" width="346" height="100" rx="14" fill="#35182F" stroke="#DC85B7" stroke-width="1.4" />
-  <text x="2153" y="1222" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#F8D5E9" text-anchor="middle">iac-reviewer</text>
-  <text x="2153" y="1246" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">アプリ側infra/の変更を確認</text>
-  <rect x="1256" y="1287" width="346" height="100" rx="14" fill="#35182F" stroke="#DC85B7" stroke-width="1.4" />
-  <text x="1429" y="1334" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#F8D5E9" text-anchor="middle">cost-reviewer</text>
-  <text x="1429" y="1358" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">Bedrock等の利用費を点検</text>
-  <rect x="1618" y="1287" width="346" height="100" rx="14" fill="#35182F" stroke="#DC85B7" stroke-width="1.4" />
-  <text x="1791" y="1334" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#F8D5E9" text-anchor="middle">security-reviewer</text>
-  <text x="1791" y="1358" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">認証・マスク・権限を確認</text>
-  <rect x="1980" y="1287" width="346" height="100" rx="14" fill="#35182F" stroke="#DC85B7" stroke-width="1.4" />
-  <text x="2153" y="1334" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#F8D5E9" text-anchor="middle">documentation-reviewer</text>
-  <text x="2153" y="1358" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">設計書・ルールとの整合を確認</text>
-  <rect x="48" y="1450" width="1122" height="115" rx="14" fill="#0E2B24" stroke="#30D6A0" stroke-width="1.4" />
-  <text x="609" y="1491.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="24" font-weight="700" fill="#CFF7E8" text-anchor="middle">チーム間の連携｜GitHub Issue・SSM公開値</text>
-  <text x="609" y="1517.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">needs-infra・docs-sync：運用者が判断して依頼。</text>
-  <text x="609" y="1543.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">development-lead同士の直接対話なし。</text>
-  <rect x="1230" y="1450" width="1122" height="115" rx="14" fill="#2A1D0D" stroke="#FFAC55" stroke-width="1.4" />
-  <text x="1791" y="1491.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="24" font-weight="700" fill="#FFE3BD" text-anchor="middle">人による承認後にデプロイ</text>
-  <text x="1791" y="1517.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">G-1：マージ承認／G-2・G-3：環境の承認。AWS側でもOIDCで権限を制限。</text>
-  <text x="1791" y="1543.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">access-coordinatorには承認・AWS直接変更権限を付けない。</text>
-  <rect x="1669" y="1580" width="244" height="27" rx="4" fill="#0E1421" stroke="none" stroke-width="0" />
-  <text x="1791" y="1601" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="700" fill="#FFAA4C" text-anchor="middle">承認済み変更をAWSへ反映</text>
-  <rect x="48" y="1625" width="2304" height="580" rx="18" fill="#111A2C" stroke="#34D399" stroke-width="1.5" />
-  <text x="76" y="1667" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="30" font-weight="700" fill="#F1F5F9" text-anchor="start">稼働時｜アプリの中で動く6つの担当（AIエージェント）</text>
-  <text x="76" y="1701" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="21" font-weight="400" fill="#A8BDD6" text-anchor="start">ECS Fargate上のFastAPIアプリ（チーム2が作成）。6役割は論理的な役割であり、6個のコンテナではない。</text>
-  <polyline points="630,1808 820,1808" fill="none" stroke="#8D9FBA" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="820,1808 808.0,1814.0 808.0,1802.0" fill="#8D9FBA" />
-  <polyline points="1530,1808 1770,1808" fill="none" stroke="#AC8BFA" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="1770,1808 1758.0,1814.0 1758.0,1802.0" fill="#AC8BFA" />
-  <polyline points="1175,1865 1175,1910" fill="none" stroke="#8D9FBA" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polyline points="275,1910 2115,1910" fill="none" stroke="#8D9FBA" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polyline points="275,1910 275,1950" fill="none" stroke="#8D9FBA" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="275,1950 269.0,1938.0 281.0,1938.0" fill="#8D9FBA" />
-  <polyline points="735,1910 735,1950" fill="none" stroke="#8D9FBA" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="735,1950 729.0,1938.0 741.0,1938.0" fill="#8D9FBA" />
-  <polyline points="1195,1910 1195,1950" fill="none" stroke="#8D9FBA" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="1195,1950 1189.0,1938.0 1201.0,1938.0" fill="#8D9FBA" />
-  <polyline points="1655,1910 1655,1950" fill="none" stroke="#8D9FBA" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="1655,1950 1649.0,1938.0 1661.0,1938.0" fill="#8D9FBA" />
-  <polyline points="2115,1910 2115,1950" fill="none" stroke="#8D9FBA" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="2115,1950 2109.0,1938.0 2121.0,1938.0" fill="#8D9FBA" />
-  <polyline points="1395,2000 1455,2000" fill="none" stroke="#34D399" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="1455,2000 1443.0,2006.0 1443.0,1994.0" fill="#34D399" />
-  <polyline points="1455,2037 1395,2037" fill="none" stroke="#34D399" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="1395,2037 1407.0,2031.0 1407.0,2043.0" fill="#34D399" />
-  <rect x="75" y="1750" width="555" height="115" rx="14" fill="#182333" stroke="#8D9FBA" stroke-width="1.4" />
-  <text x="373.5" y="1791.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="24" font-weight="700" fill="#D9E5F3" text-anchor="middle">UsageGuard｜受付（コード）</text>
-  <text x="352.5" y="1817.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">緊急停止・件数・費用枠を確認／予約</text>
-  <text x="352.5" y="1843.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">6役割には含めない</text>
-  <rect x="820" y="1750" width="710" height="115" rx="14" fill="#112747" stroke="#65A8FF" stroke-width="1.4" />
-  <text x="1196" y="1791.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="24" font-weight="700" fill="#D8E9FF" text-anchor="middle">Orchestrator｜進行担当</text>
-  <text x="1175" y="1817.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">呼び分け・反復はコードで制御（1a〜）</text>
-  <text x="1175" y="1843.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">LLMは総評の作成だけ（2a〜）</text>
-  <rect x="1770" y="1750" width="545" height="115" rx="14" fill="#241B3B" stroke="#AC8BFA" stroke-width="1.4" />
-  <text x="2063.5" y="1791.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="24" font-weight="700" fill="#E9DDFF" text-anchor="middle">Amazon Bedrock｜推論（ECS外）</text>
-  <text x="2042.5" y="1817.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">アプリコードがマスク済み入力を渡す</text>
-  <text x="2042.5" y="1843.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#E5EDF7" text-anchor="middle">5役割のLLM推論・構造化出力</text>
-  <rect x="661" y="1776" width="128" height="27" rx="4" fill="#0E1421" stroke="none" stroke-width="0" />
-  <text x="725" y="1797" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="700" fill="#8D9FBA" text-anchor="middle">受付済み依頼</text>
-  <rect x="1594" y="1776" width="112" height="27" rx="4" fill="#0E1421" stroke="none" stroke-width="0" />
-  <text x="1650" y="1797" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="700" fill="#AC8BFA" text-anchor="middle">LLM呼出し</text>
-  <rect x="75" y="1950" width="400" height="125" rx="14" fill="#0E2B24" stroke="#30D6A0" stroke-width="1.4" />
-  <text x="275" y="1997.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="22" font-weight="700" fill="#CFF7E8" text-anchor="middle">Scanner｜検査</text>
-  <text x="275" y="2021.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">Checkov・Infracost（ToolRunner）</text>
-  <text x="275" y="2045.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">LLMは使わない｜1a〜</text>
-  <rect x="535" y="1950" width="400" height="125" rx="14" fill="#0E2B24" stroke="#30D6A0" stroke-width="1.4" />
-  <text x="735" y="1997.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="22" font-weight="700" fill="#CFF7E8" text-anchor="middle">Analyst｜解説</text>
-  <text x="735" y="2021.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">指摘の意味・影響を説明</text>
-  <text x="735" y="2045.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">1a〜</text>
-  <rect x="995" y="1950" width="400" height="125" rx="14" fill="#0E2B24" stroke="#30D6A0" stroke-width="1.4" />
-  <text x="1195" y="1997.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="22" font-weight="700" fill="#CFF7E8" text-anchor="middle">Fixer｜修正案</text>
-  <text x="1195" y="2021.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">指摘に沿った修正案を提示</text>
-  <text x="1195" y="2045.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">2a〜</text>
-  <rect x="1455" y="1950" width="400" height="125" rx="14" fill="#0E2B24" stroke="#30D6A0" stroke-width="1.4" />
-  <text x="1655" y="1997.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="22" font-weight="700" fill="#CFF7E8" text-anchor="middle">Reviewer｜レビュー</text>
-  <text x="1655" y="2021.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">修正案の再評価・合否と差戻し</text>
-  <text x="1655" y="2045.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">2a〜</text>
-  <rect x="1915" y="1950" width="400" height="125" rx="14" fill="#0E2B24" stroke="#30D6A0" stroke-width="1.4" />
-  <text x="2115" y="1997.5" font-family="Consolas, Meiryo, Yu Gothic, sans-serif" font-size="22" font-weight="700" fill="#CFF7E8" text-anchor="middle">RunbookGenerator</text>
-  <text x="2115" y="2021.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">運用手順書の案を生成</text>
-  <text x="2115" y="2045.5" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#E5EDF7" text-anchor="middle">2b〜</text>
-  <text x="76" y="2119" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="21" font-weight="700" fill="#A8BDD6" text-anchor="start">Fixer / Reviewerの反復は最大3回。レビュー合格・回数・トークン等の停止条件に従う。結果はRDS（PostgreSQL）へ保存。</text>
-  <text x="76" y="2154" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#A8BDD6" text-anchor="start">LLMに直接のツール実行権限を付与しない。詳細：ecs-app-runtime.svg ／ 将来のEKS構成：eks-app-runtime.svg</text>
-  <text x="48" y="2241" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="20" font-weight="400" fill="#A8BDD6" text-anchor="start">実線：確定した設計方針（未実装を含む）　｜　破線：チーム2の案・段階的な導入　｜　開発用AIと稼働時のAIは別の体制</text>
-  <text x="48" y="2270" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" font-size="18" font-weight="400" fill="#A8BDD6" text-anchor="start">project-01 ｜ v1.3 作図案・未承認 ｜ チーム2は着手時に運用者が決定 ｜ 基本設計 2.1・2.2・3.4・7.1・7.5 / development-team ｜ 2026-12-21</text>
-  <circle cx="1103" cy="167.36" r="4.5" fill="none" stroke="#FFAC55" stroke-width="2" />
-  <polyline points="1093,183.36 1094,178.36 1098,174.36 1108,174.36 1112,178.36 1113,183.36" fill="none" stroke="#FFAC55" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <polyline points="172.5,164.36 194.5,164.36 194.5,178.36 180.5,178.36 174.5,184.36 174.5,178.36 172.5,178.36 172.5,164.36" fill="none" stroke="#65A8FF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <polyline points="1924.5,164.36 1946.5,164.36 1946.5,178.36 1932.5,178.36 1926.5,184.36 1926.5,178.36 1924.5,178.36 1924.5,164.36" fill="none" stroke="#FFAC55" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <rect x="982.5" y="338.36" width="18" height="24" rx="3" fill="none" stroke="#AC8BFA" stroke-width="2" />
-  <polyline points="986.5,345.36 996.5,345.36" fill="none" stroke="#AC8BFA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <polyline points="986.5,350.36 996.5,350.36" fill="none" stroke="#AC8BFA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <polyline points="986.5,355.36 993.5,355.36" fill="none" stroke="#AC8BFA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <polyline points="1922,341.36 1944,341.36 1944,355.36 1930,355.36 1924,361.36 1924,355.36 1922,355.36 1922,341.36" fill="none" stroke="#B58555" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <polyline points="941.5,519.36 951.5,523.36 950.5,534.36 941.5,541.36 932.5,534.36 931.5,523.36 941.5,519.36" fill="none" stroke="#30D6A0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <polyline points="936.5,530.36 940.5,534.36 946.5,526.36" fill="none" stroke="#30D6A0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <rect x="418" y="854.72" width="22" height="16" rx="4" fill="none" stroke="#65A8FF" stroke-width="2" />
-  <polyline points="429,854.72 429,849.72" fill="none" stroke="#65A8FF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <circle cx="425" cy="861.72" r="1.1" fill="none" stroke="#65A8FF" stroke-width="2" />
-  <circle cx="433" cy="861.72" r="1.1" fill="none" stroke="#65A8FF" stroke-width="2" />
-  <polyline points="426,866.72 432,866.72" fill="none" stroke="#65A8FF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <rect x="1600" y="854.72" width="22" height="16" rx="4" fill="none" stroke="#65A8FF" stroke-width="2" />
-  <polyline points="1611,854.72 1611,849.72" fill="none" stroke="#65A8FF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <circle cx="1607" cy="861.72" r="1.1" fill="none" stroke="#65A8FF" stroke-width="2" />
-  <circle cx="1615" cy="861.72" r="1.1" fill="none" stroke="#65A8FF" stroke-width="2" />
-  <polyline points="1608,866.72 1614,866.72" fill="none" stroke="#65A8FF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <polyline points="166,1771.86 176,1775.86 175,1786.86 166,1793.86 157,1786.86 156,1775.86 166,1771.86" fill="none" stroke="#8D9FBA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <polyline points="161,1782.86 165,1786.86 171,1778.86" fill="none" stroke="#8D9FBA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <rect x="1011" y="1776.86" width="22" height="16" rx="4" fill="none" stroke="#65A8FF" stroke-width="2" />
-  <polyline points="1022,1776.86 1022,1771.86" fill="none" stroke="#65A8FF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <circle cx="1018" cy="1783.86" r="1.1" fill="none" stroke="#65A8FF" stroke-width="2" />
-  <circle cx="1026" cy="1783.86" r="1.1" fill="none" stroke="#65A8FF" stroke-width="2" />
-  <polyline points="1019,1788.86 1025,1788.86" fill="none" stroke="#65A8FF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-  <polyline points="1813,1787.86 1813,1782.86 1817,1777.86 1821,1777.86 1824,1772.86 1830,1773.86 1834,1778.86 1838,1781.86 1838,1787.86 1813,1787.86" fill="none" stroke="#AC8BFA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="2169" viewBox="0 0 2200 2169" role="img" aria-label="project-01｜開発体制図（v1.4）" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" xmlns:c2pa="http://c2pa.org/manifest"><title>project-01｜開発体制図（v1.4）</title><defs><marker id="m0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#60a5fa"/></marker><marker id="m0s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="#60a5fa"/></marker><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#fbbf24"/></marker><marker id="m1s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="#fbbf24"/></marker><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c084fc"/></marker><marker id="m2s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="#c084fc"/></marker><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2dd4bf"/></marker><marker id="m3s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="#2dd4bf"/></marker><marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#a3b1c6"/></marker><marker id="m4s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="#a3b1c6"/></marker></defs><rect width="2200" height="2169" fill="#0e1520"/><text x="40" y="52" font-size="30" fill="#f1f5fb" font-weight="700" text-anchor="start">project-01｜開発体制図（v1.4）</text>
+<text x="40" y="82" font-size="15" fill="#a3b1c6" font-weight="400" text-anchor="start">FIG-027｜上段は開発時の AI チームと承認の関係、下段はデプロイ後にアプリの中で動く6つの役割。両者は別の体制である。根拠: docs/development-team.md、ADR-0048・0059・0065、基本設計書 2.2、7.1、7.5</text>
+<rect x="40" y="116" width="560" height="104" rx="8" fill="#173552" stroke="#60a5fa" stroke-width="1.6"/>
+<text x="53" y="144" font-size="21" fill="#60a5fa" font-weight="700" text-anchor="start">ChatGPT（OpenAI）</text>
+<text x="53" y="170" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">設計方針の検討、技術選定、第三者の視点でのレビュー、</text>
+<text x="53" y="193" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">日本語の校正、技術教育、作図</text>
+<rect x="820" y="116" width="560" height="104" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="833" y="144" font-size="21" fill="#fbbf24" font-weight="700" text-anchor="start">運用者（人）</text>
+<text x="833" y="170" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">唯一の最終判断者・承認者。要件、予算、設計、マージ、</text>
+<text x="833" y="193" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">デプロイを判断し、AI の間の情報を受け渡す</text>
+<rect x="1600" y="116" width="560" height="104" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="1613" y="144" font-size="21" fill="#fbbf24" font-weight="700" text-anchor="start">Claude（claude.ai、Anthropic）</text>
+<text x="1613" y="170" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">要件定義書、基本設計書、標準版、ADR の作成</text>
+<text x="1613" y="193" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">v1.4 の公開用の構成図の作成</text>
+<rect x="40" y="262" width="560" height="104" rx="8" fill="#273345" stroke="#a3b1c6" stroke-width="1.6"/>
+<text x="53" y="290" font-size="19" fill="#a3b1c6" font-weight="700" text-anchor="start">設計書の受け渡し</text>
+<text x="53" y="316" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">運用者が、承認済みの設計書を両チームに渡す</text>
+<text x="53" y="339" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">AI どうしは、API などで直接連携しない</text>
+<rect x="640" y="262" width="920" height="104" rx="8" fill="#382653" stroke="#c084fc" stroke-width="1.6"/>
+<text x="653" y="290" font-size="21" fill="#c084fc" font-weight="700" text-anchor="start">Codex（OpenAI）｜独立したレビュー</text>
+<text x="653" y="316" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">設計のレビューは、運用者が必要に応じて依頼する。CI のコード一次レビューは1b から、読み取り専用で行う</text>
+<text x="653" y="339" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">所見は、main 側の別のジョブが検査してから PR に投稿する。統括が所見ごとに回答する（往復1回まで）</text>
+<rect x="1600" y="262" width="560" height="104" rx="8" fill="#273345" stroke="#a3b1c6" stroke-width="1.6"/>
+<text x="1613" y="290" font-size="19" fill="#a3b1c6" font-weight="700" text-anchor="start">Claude の独立したセッション</text>
+<text x="1613" y="316" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">ChatGPT が方針の作成に関わった部分を検証する</text>
+<text x="1613" y="339" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">情報の受け渡しは、運用者が行う</text>
+<rect x="500" y="420" width="1200" height="103.8" rx="8" fill="#12443f" stroke="#2dd4bf" stroke-width="1.6"/>
+<text x="513" y="448" font-size="21" fill="#2dd4bf" font-weight="700" text-anchor="start">GitHub Actions（CI）｜自動検査と PR の管理</text>
+<text x="513" y="474" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">PR 側: ci、security-lint、必須の検査｜main 側: 成果物の照合、投稿前の検査（マスク、gitleaks）</text>
+<text x="513" y="497" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">Rulesets と Environment により、人の承認がない変更を反映できないようにする</text>
+<rect x="40" y="613.8" width="1040" height="600.4" rx="10" fill="#151f30" stroke="#151f30" stroke-width="1"/>
+<text x="54" y="639.8" font-size="20" fill="#60a5fa" font-weight="700" text-anchor="start">チーム1｜aws-infra-01（Claude Code）</text>
+<text x="54" y="659.8" font-size="13" fill="#a3b1c6" font-weight="400" text-anchor="start">開発統括1、開発担当2、レビュー担当5の8役。構成は確定（ADR-0048）</text>
+<rect x="280" y="677.8" width="560" height="80.8" rx="8" fill="#173552" stroke="#60a5fa" stroke-width="1.6"/>
+<text x="293" y="705.8" font-size="21" fill="#60a5fa" font-weight="700" text-anchor="start">development-lead｜開発統括</text>
+<text x="293" y="731.8" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">計画、作業の割り振り、git の操作、PR と Issue の作成</text>
+<rect x="62" y="804.6" width="956" height="34.0" rx="17" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="540.0" y="826.6" font-size="15" fill="#fbbf24" font-weight="700" text-anchor="middle">開発担当（実装）</text>
+<rect x="62.0" y="848.6" width="471.0" height="104.0" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="75.0" y="876.6" font-size="19" fill="#fbbf24" font-weight="700" text-anchor="start">terraform-engineer</text>
+<text x="75.0" y="902.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">Terraform の実装と試験</text>
+<text x="75.0" y="925.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">org/、bootstrap/、environments/</text>
+<rect x="547.0" y="848.6" width="471.0" height="104.0" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="560.0" y="876.6" font-size="19" fill="#fbbf24" font-weight="700" text-anchor="start">cicd-engineer</text>
+<text x="560.0" y="902.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">CI/CD の実装</text>
+<text x="560.0" y="925.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">ワークフロー、検査のプログラム</text>
+<rect x="62" y="968.6" width="956" height="34.0" rx="17" fill="#46203a" stroke="#f472b6" stroke-width="1.6"/>
+<text x="540.0" y="990.6" font-size="15" fill="#f472b6" font-weight="700" text-anchor="middle">レビュー担当（読み取り専用。コードを変更しない）</text>
+<path d="M 560.0 758.6 L 560.0 804.6" fill="none" stroke="#60a5fa" stroke-width="2.4" marker-end="url(#m0)"/>
+<path d="M 840.0 721.8 L 1056.0 721.8 L 1056.0 985.6 L 1018.0 985.6" fill="none" stroke="#60a5fa" stroke-width="2.4" marker-end="url(#m0)"/>
+<rect x="62.0" y="1012.6" width="309.3333333333333" height="80.8" rx="8" fill="#46203a" stroke="#f472b6" stroke-width="1.6"/>
+<text x="75.0" y="1040.6" font-size="19" fill="#f472b6" font-weight="700" text-anchor="start">iac-reviewer</text>
+<text x="75.0" y="1066.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">Terraform と設計の照合</text>
+<rect x="385.3333333333333" y="1012.6" width="309.3333333333333" height="80.8" rx="8" fill="#46203a" stroke="#f472b6" stroke-width="1.6"/>
+<text x="398.3333333333333" y="1040.6" font-size="19" fill="#f472b6" font-weight="700" text-anchor="start">security-reviewer</text>
+<text x="398.3333333333333" y="1066.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">権限、公開範囲、機密情報</text>
+<rect x="708.6666666666666" y="1012.6" width="309.3333333333333" height="80.8" rx="8" fill="#46203a" stroke="#f472b6" stroke-width="1.6"/>
+<text x="721.6666666666666" y="1040.6" font-size="19" fill="#f472b6" font-weight="700" text-anchor="start">cost-reviewer</text>
+<text x="721.6666666666666" y="1066.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">費用、設定値の照合</text>
+<rect x="62.0" y="1107.4" width="309.3333333333333" height="80.8" rx="8" fill="#46203a" stroke="#f472b6" stroke-width="1.6"/>
+<text x="75.0" y="1135.4" font-size="19" fill="#f472b6" font-weight="700" text-anchor="start">cicd-reviewer</text>
+<text x="75.0" y="1161.4" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">検査を緩める変更の確認</text>
+<rect x="385.3333333333333" y="1107.4" width="309.3333333333333" height="80.8" rx="8" fill="#46203a" stroke="#f472b6" stroke-width="1.6"/>
+<text x="398.3333333333333" y="1135.4" font-size="19" fill="#f472b6" font-weight="700" text-anchor="start">documentation-reviewer</text>
+<text x="398.3333333333333" y="1161.4" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">設計書、手順書の確認</text>
+<rect x="1120" y="613.8" width="1040" height="600.4" rx="10" fill="#151f30" stroke="#151f30" stroke-width="1"/>
+<text x="1134" y="639.8" font-size="20" fill="#60a5fa" font-weight="700" text-anchor="start">チーム2｜aws-app-01（Claude Code）</text>
+<text x="1134" y="659.8" font-size="13" fill="#a3b1c6" font-weight="400" text-anchor="start">開発統括1、開発担当3、レビュー担当6の10役。構成と名称は候補</text>
+<rect x="1360" y="677.8" width="560" height="80.8" rx="8" fill="#173552" stroke="#60a5fa" stroke-width="1.6"/>
+<text x="1373" y="705.8" font-size="21" fill="#60a5fa" font-weight="700" text-anchor="start">development-lead｜開発統括</text>
+<text x="1373" y="731.8" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">計画、作業の割り振り、git の操作、PR と Issue の作成</text>
+<rect x="1142" y="804.6" width="956" height="34.0" rx="17" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="1620.0" y="826.6" font-size="15" fill="#fbbf24" font-weight="700" text-anchor="middle">開発担当（実装）</text>
+<rect x="1142.0" y="848.6" width="309.3333333333333" height="104.0" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="1155.0" y="876.6" font-size="19" fill="#fbbf24" font-weight="700" text-anchor="start">application-engineer</text>
+<text x="1155.0" y="902.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">アプリの実装</text>
+<text x="1155.0" y="925.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">src/、AI エージェント</text>
+<rect x="1465.3333333333333" y="848.6" width="309.3333333333333" height="104.0" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="1478.3333333333333" y="876.6" font-size="19" fill="#fbbf24" font-weight="700" text-anchor="start">terraform-engineer</text>
+<text x="1478.3333333333333" y="902.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">アプリ側のインフラの実装</text>
+<text x="1478.3333333333333" y="925.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">infra/、infra/shared/</text>
+<rect x="1788.6666666666665" y="848.6" width="309.3333333333333" height="104.0" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="1801.6666666666665" y="876.6" font-size="19" fill="#fbbf24" font-weight="700" text-anchor="start">cicd-engineer</text>
+<text x="1801.6666666666665" y="902.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">CI/CD の実装</text>
+<text x="1801.6666666666665" y="925.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">アプリ側の CI</text>
+<rect x="1142" y="968.6" width="956" height="34.0" rx="17" fill="#46203a" stroke="#f472b6" stroke-width="1.6"/>
+<text x="1620.0" y="990.6" font-size="15" fill="#f472b6" font-weight="700" text-anchor="middle">レビュー担当（読み取り専用。コードを変更しない）</text>
+<path d="M 1640.0 758.6 L 1640.0 804.6" fill="none" stroke="#60a5fa" stroke-width="2.4" marker-end="url(#m0)"/>
+<path d="M 1920.0 721.8 L 2136.0 721.8 L 2136.0 985.6 L 2098.0 985.6" fill="none" stroke="#60a5fa" stroke-width="2.4" marker-end="url(#m0)"/>
+<rect x="1142.0" y="1012.6" width="309.3333333333333" height="80.8" rx="8" fill="#46203a" stroke="#f472b6" stroke-width="1.6"/>
+<text x="1155.0" y="1040.6" font-size="19" fill="#f472b6" font-weight="700" text-anchor="start">application-reviewer</text>
+<text x="1155.0" y="1066.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">コードの品質、AI の出力を確認</text>
+<rect x="1465.3333333333333" y="1012.6" width="309.3333333333333" height="80.8" rx="8" fill="#46203a" stroke="#f472b6" stroke-width="1.6"/>
+<text x="1478.3333333333333" y="1040.6" font-size="19" fill="#f472b6" font-weight="700" text-anchor="start">test-reviewer</text>
+<text x="1478.3333333333333" y="1066.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">試験の不足、合否の基準を確認</text>
+<rect x="1788.6666666666665" y="1012.6" width="309.3333333333333" height="80.8" rx="8" fill="#46203a" stroke="#f472b6" stroke-width="1.6"/>
+<text x="1801.6666666666665" y="1040.6" font-size="19" fill="#f472b6" font-weight="700" text-anchor="start">iac-reviewer</text>
+<text x="1801.6666666666665" y="1066.6" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">アプリ側の infra/ の変更を確認</text>
+<rect x="1142.0" y="1107.4" width="309.3333333333333" height="80.8" rx="8" fill="#46203a" stroke="#f472b6" stroke-width="1.6"/>
+<text x="1155.0" y="1135.4" font-size="19" fill="#f472b6" font-weight="700" text-anchor="start">cost-reviewer</text>
+<text x="1155.0" y="1161.4" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">Bedrock などの利用費を確認</text>
+<rect x="1465.3333333333333" y="1107.4" width="309.3333333333333" height="80.8" rx="8" fill="#46203a" stroke="#f472b6" stroke-width="1.6"/>
+<text x="1478.3333333333333" y="1135.4" font-size="19" fill="#f472b6" font-weight="700" text-anchor="start">security-reviewer</text>
+<text x="1478.3333333333333" y="1161.4" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">認証、マスク、権限を確認</text>
+<rect x="1788.6666666666665" y="1107.4" width="309.3333333333333" height="80.8" rx="8" fill="#46203a" stroke="#f472b6" stroke-width="1.6"/>
+<text x="1801.6666666666665" y="1135.4" font-size="19" fill="#f472b6" font-weight="700" text-anchor="start">documentation-reviewer</text>
+<text x="1801.6666666666665" y="1161.4" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">設計書、ルールとの整合を確認</text>
+<rect x="40" y="1276.2" width="1040" height="103.8" rx="8" fill="#12443f" stroke="#2dd4bf" stroke-width="1.6"/>
+<text x="53" y="1304.2" font-size="20" fill="#2dd4bf" font-weight="700" text-anchor="start">チームの間の連携｜GitHub の Issue と SSM の公開値</text>
+<text x="53" y="1330.2" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">needs-infra、docs-sync の Issue で依頼し、運用者が判断する。development-lead どうしは直接対話しない</text>
+<text x="53" y="1353.2" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">AWS の値は、決められた11の経路だけで受け渡す</text>
+<rect x="1120" y="1276.2" width="1040" height="103.8" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="1133" y="1304.2" font-size="20" fill="#fbbf24" font-weight="700" text-anchor="start">人の承認後にデプロイする</text>
+<text x="1133" y="1330.2" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">承認3（マージ）と承認4（デプロイ）を、別々に行う。AWS 側でも、OIDC で権限を制限する</text>
+<text x="1133" y="1353.2" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">org/・bootstrap/ は、運用者が PC から適用する</text>
+<rect x="40" y="1432.0" width="2120" height="447.3" rx="10" fill="#151f30" stroke="#151f30" stroke-width="1"/>
+<text x="54" y="1458" font-size="20" fill="#2dd4bf" font-weight="700" text-anchor="start">稼働時｜アプリの中で動く6つの役割（AI エージェント）</text>
+<text x="54" y="1478" font-size="13" fill="#a3b1c6" font-weight="400" text-anchor="start">ECS（Fargate）上のアプリ。チーム2が作成する。6つの役割は論理的な担当であり、6個のコンテナではない</text>
+<rect x="62" y="1502.0" width="491" height="104.0" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="75" y="1530" font-size="20" fill="#fbbf24" font-weight="700" text-anchor="start">UsageGuard｜受付の判定（プログラム）</text>
+<text x="75" y="1556" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">受付許可、停止、件数、費用を確認し、予約する</text>
+<text x="75" y="1579" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">6つの役割には含めない</text>
+<rect x="760" y="1502.0" width="680" height="104.0" rx="8" fill="#173552" stroke="#60a5fa" stroke-width="1.6"/>
+<text x="773" y="1530" font-size="20" fill="#60a5fa" font-weight="700" text-anchor="start">Orchestrator｜進行の制御</text>
+<text x="773" y="1556" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">役割の呼び出しと反復は、プログラムが制御する（1a から）</text>
+<text x="773" y="1579" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">AI が行うのは、総評の作成だけ（2a から）</text>
+<rect x="1658" y="1502.0" width="480" height="104.0" rx="8" fill="#382653" stroke="#c084fc" stroke-width="1.6"/>
+<g transform="translate(1668 1513.0) scale(0.5000)"><g fill="none" fill-rule="evenodd"><path fill="#01a88d" d="M0 0h64v64H0z"/><path fill="#fff" d="M51 31a1.001 1.001 0 0 1 0-2 1.001 1.001 0 0 1 0 2M26.977 51.848l-3.203-1.746 3.741-2.245-1.03-1.714-4.747 2.848L17 46.406v-5.84l4.515-2.71-1.03-1.713L16 38.833l-4-2.4v-3.815l5.447-2.723-.894-1.79L12 30.382v-2.764l4.956-2.478L21 27.566v2.816l-3.447 1.723.894 1.79 3.556-1.778 3.554 1.76.886-1.792L23 30.38v-2.814l4.515-2.71A1 1 0 0 0 28 24v-5h-2v4.434l-4 2.4-4-2.4v-6.846l3-1.666V21h2v-7.19l3.024-1.68 4.978 2.486-.001 21.834-10.538 6.706 1.074 1.688 9.464-6.022L31 49.434zM48 39a1.001 1.001 0 0 1 0 2 1.001 1.001 0 0 1 0-2m-8 10a1.001 1.001 0 0 1 0-2 1.001 1.001 0 0 1 0 2m2-33a1.001 1.001 0 0 1 0 2 1.001 1.001 0 0 1 0-2m9 11a3 3 0 0 0-2.816 2H33.001v-4H42a1 1 0 0 0 1-1v-4.184A3 3 0 0 0 45 17c0-1.654-1.346-3-3-3s-3 1.346-3 3c0 1.302.839 2.402 2 2.816V23h-7.999l.001-9.002a1 1 0 0 0-.553-.894l-6.002-3a1 1 0 0 0-.932.022l-9 5A1 1 0 0 0 16 16v7.382l-5.447 2.723c-.339.17-.553.516-.553.895v10a1 1 0 0 0 .485.857L15 40.566V47a1 1 0 0 0 .521.878l11 6a1 1 0 0 0 .994-.021l5-3A1 1 0 0 0 33 50v-7h6v2.184A3 3 0 0 0 37 48c0 1.654 1.346 3 3 3s3-1.346 3-3a3 3 0 0 0-2-2.816V42a1 1 0 0 0-1-1h-7l.001-4h10.585l1.715 1.715A2.95 2.95 0 0 0 45 40c0 1.654 1.346 3 3 3s3-1.346 3-3-1.346-3-3-3a2.95 2.95 0 0 0-1.285.3l-2.008-2.007A1 1 0 0 0 44 35H33.001v-4h15.183A3 3 0 0 0 51 33c1.654 0 3-1.346 3-3s-1.346-3-3-3"/></g></g>
+<text x="1710" y="1530" font-size="20" fill="#c084fc" font-weight="700" text-anchor="start">Amazon Bedrock｜推論（ECS の外部）</text>
+<text x="1710" y="1556" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">アプリが、マスク済みの入力を送信する</text>
+<text x="1710" y="1579" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">AI を使用する5つの役割の推論と、構造化出力</text>
+<rect x="62" y="1692.0" width="380" height="104.0" rx="8" fill="#173552" stroke="#60a5fa" stroke-width="1.6"/>
+<text x="75" y="1720" font-size="20" fill="#60a5fa" font-weight="700" text-anchor="start">Scanner｜検査</text>
+<text x="75" y="1746" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">Checkov、Infracost を実行する</text>
+<text x="75" y="1769" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">AI は使用しない。1a から</text>
+<rect x="486" y="1692.0" width="380" height="104.0" rx="8" fill="#382653" stroke="#c084fc" stroke-width="1.6"/>
+<text x="499" y="1720" font-size="20" fill="#c084fc" font-weight="700" text-anchor="start">Analyst｜分析</text>
+<text x="499" y="1746" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">指摘の意味と影響を説明する</text>
+<text x="499" y="1769" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">1a から</text>
+<rect x="910" y="1692.0" width="380" height="104.0" rx="8" fill="#382653" stroke="#c084fc" stroke-width="1.6"/>
+<text x="923" y="1720" font-size="20" fill="#c084fc" font-weight="700" text-anchor="start">Fixer｜修正案の作成</text>
+<text x="923" y="1746" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">指摘に対する修正案を示す</text>
+<text x="923" y="1769" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">2a から</text>
+<rect x="1334" y="1692.0" width="380" height="104.0" rx="8" fill="#382653" stroke="#c084fc" stroke-width="1.6"/>
+<text x="1347" y="1720" font-size="20" fill="#c084fc" font-weight="700" text-anchor="start">Reviewer｜修正案の確認</text>
+<text x="1347" y="1746" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">修正案を評価し、合否を判定する</text>
+<text x="1347" y="1769" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">2a から</text>
+<rect x="1758" y="1692.0" width="380" height="104.0" rx="8" fill="#382653" stroke="#c084fc" stroke-width="1.6"/>
+<text x="1771" y="1720" font-size="20" fill="#c084fc" font-weight="700" text-anchor="start">RunbookGenerator｜手順の作成</text>
+<text x="1771" y="1746" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">運用手順の原案を作成する</text>
+<text x="1771" y="1769" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">2b から</text>
+<text x="62" y="1823.75" font-size="15" fill="#dbe4f0" font-weight="700" text-anchor="start">Fixer と Reviewer の反復は最大3回。合格、回数、トークン数などの停止条件に従う。結果は RDS（PostgreSQL）に保存する。</text>
+<text x="62" y="1853.75" font-size="14" fill="#a3b1c6" font-weight="400" text-anchor="start">AI には、ツールを直接実行する権限を付与しない。詳細は FIG-002、障害対応での使い分けは FIG-041、将来の EKS 構成は FIG-031 に示す。</text>
+<rect x="40" y="1915.3" width="2120" height="84.0" rx="8" fill="#382653" stroke="#c084fc" stroke-width="1.6"/>
+<text x="53" y="1943.35" font-size="19" fill="#c084fc" font-weight="700" text-anchor="start">障害の修復（5a の後）</text>
+<text x="53" y="1969.35" font-size="17" fill="#dbe4f0" font-weight="400" text-anchor="start">アプリの AI が分析と修正案を作成し、承認1の後に、GitHub のランナーで動く Claude Code が差分を作成する。開発チームの作業とは別の処理である（FIG-026、FIG-030）</text>
+<path d="M 820.0 168.0 L 600.0 168.0" fill="none" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#m1)" marker-start="url(#m1s)"/>
+<path d="M 1380.0 168.0 L 1600.0 168.0" fill="none" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#m1)" marker-start="url(#m1s)"/>
+<path d="M 1100.0 262.0 L 1100.0 220.0" fill="none" stroke="#c084fc" stroke-width="2.4" marker-end="url(#m2)"/>
+<path d="M 1100.0 420.0 L 1100.0 366.0" fill="none" stroke="#2dd4bf" stroke-width="2.4" marker-end="url(#m3)"/>
+<path d="M 560.0 677.8 L 560.0 523.8" fill="none" stroke="#60a5fa" stroke-width="2.4" marker-end="url(#m0)"/>
+<path d="M 1640.0 677.8 L 1640.0 523.8" fill="none" stroke="#60a5fa" stroke-width="2.4" marker-end="url(#m0)"/>
+<path d="M 560.0 1214.2 L 560.0 1276.2" fill="none" stroke="#2dd4bf" stroke-width="2.4" marker-end="url(#m3)"/>
+<path d="M 1240.0 1214.2 L 1240.0 1240.2 L 960.0 1240.2 L 960.0 1276.2" fill="none" stroke="#2dd4bf" stroke-width="2.4" marker-end="url(#m3)"/>
+<path d="M 1640.0 1214.2 L 1640.0 1276.2" fill="none" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#m1)"/>
+<path d="M 1640.0 1380.0 L 1640.0 1432.0" fill="none" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#m1)"/>
+<path d="M 553.0 1554.0 L 760.0 1554.0" fill="none" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#m1)"/>
+<path d="M 1440.0 1554.0 L 1658.0 1554.0" fill="none" stroke="#c084fc" stroke-width="2.4" marker-end="url(#m2)"/>
+<path d="M 1100.0 1606.0 L 1100.0 1650.0 L 252.0 1650.0 L 252.0 1692.0" fill="none" stroke="#a3b1c6" stroke-width="2.4" marker-end="url(#m4)"/>
+<path d="M 1100.0 1606.0 L 1100.0 1650.0 L 676.0 1650.0 L 676.0 1692.0" fill="none" stroke="#a3b1c6" stroke-width="2.4" marker-end="url(#m4)"/>
+<path d="M 1100.0 1606.0 L 1100.0 1692.0" fill="none" stroke="#a3b1c6" stroke-width="2.4" marker-end="url(#m4)"/>
+<path d="M 1100.0 1606.0 L 1100.0 1650.0 L 1524.0 1650.0 L 1524.0 1692.0" fill="none" stroke="#a3b1c6" stroke-width="2.4" marker-end="url(#m4)"/>
+<path d="M 1100.0 1606.0 L 1100.0 1650.0 L 1948.0 1650.0 L 1948.0 1692.0" fill="none" stroke="#a3b1c6" stroke-width="2.4" marker-end="url(#m4)"/>
+<path d="M 1290.0 1728.4 L 1334.0 1728.4" fill="none" stroke="#c084fc" stroke-width="2.4" marker-end="url(#m2)"/>
+<path d="M 1334.0 1764.8 L 1290.0 1764.8" fill="none" stroke="#c084fc" stroke-width="2.4" marker-end="url(#m2)"/>
+<text x="116.0" y="2046.35" font-size="14" fill="#a3b1c6" font-weight="400" text-anchor="start">→</text>
+<text x="256.0" y="2046.35" font-size="14" fill="#a3b1c6" font-weight="400" text-anchor="start">→</text>
+<text x="384.0" y="2046.35" font-size="14" fill="#a3b1c6" font-weight="400" text-anchor="start">→</text>
+<text x="476.0" y="2046.35" font-size="14" fill="#a3b1c6" font-weight="400" text-anchor="start">→</text>
+<text x="614.0" y="2046.35" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">進捗に合わせて更新する。要検証は、番号の検証に合格するまで有効にしない</text>
+<text x="44" y="2085.35" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">AI の意見が一致しただけでは、正しいと判断しない。公式資料、試験、実測で確認する。要件定義書と基本設計書のレビューは、実施の有無、範囲、方法、担当を運用者が判断する（決定D40）。</text>
+<text x="44" y="2115.35" font-size="14" fill="#a3b1c6" font-weight="400" text-anchor="start">権限昇格の申請を支援する AI の役割（access-coordinator）は採用しない（決定D67、ADR-0064）。色: 青=統括・検査、アンバー=人・実装、ピンク=レビュー、紫=AI の推論と修復、青緑=CI・連携。</text>
+<rect x="1411.5" y="248" width="138.5" height="22" rx="6" fill="#173552" stroke="#60a5fa" stroke-width="1.2"/>
+<text x="1480.7265625" y="263.5" font-size="12" fill="#60a5fa" font-weight="700" text-anchor="middle">CI のレビューは未実装</text>
+<rect x="1626.0" y="406" width="64.0" height="22" rx="6" fill="#382653" stroke="#c084fc" stroke-width="1.2"/>
+<text x="1658.0" y="421.5" font-size="12" fill="#c084fc" font-weight="700" text-anchor="middle">一部実装</text>
+<rect x="571.0" y="771.2" width="101.0" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="621.5" y="786.28" font-size="13" fill="#60a5fa" font-weight="700" text-anchor="middle">実装を割り振る</text>
+<rect x="882.5" y="711.4" width="127.0" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="946" y="726.48" font-size="13" fill="#60a5fa" font-weight="700" text-anchor="middle">レビューを割り振る</text>
+<rect x="1651.0" y="771.2" width="101.0" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="1701.5" y="786.28" font-size="13" fill="#60a5fa" font-weight="700" text-anchor="middle">実装を割り振る</text>
+<rect x="1962.5" y="711.4" width="127.0" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="2026" y="726.48" font-size="13" fill="#60a5fa" font-weight="700" text-anchor="middle">レビューを割り振る</text>
+<rect x="954.0" y="626.8" width="112.0" height="22" rx="6" fill="#382653" stroke="#c084fc" stroke-width="1.2"/>
+<text x="1010.0" y="642.3" font-size="12" fill="#c084fc" font-weight="700" text-anchor="middle">定義ファイルあり</text>
+<rect x="1890.0" y="626.8" width="256.0" height="22" rx="6" fill="#273345" stroke="#a3b1c6" stroke-width="1.2"/>
+<text x="2018.0" y="642.3" font-size="12" fill="#a3b1c6" font-weight="700" text-anchor="middle">構成の候補（未確定。作業の開始時に決定）</text>
+<rect x="2034.0" y="1445.0" width="112.0" height="22" rx="6" fill="#173552" stroke="#60a5fa" stroke-width="1.2"/>
+<text x="2090.0" y="1460.5" font-size="12" fill="#60a5fa" font-weight="700" text-anchor="middle">設計確定・未実装</text>
+<rect x="1960.2" y="1901.3" width="189.8" height="22" rx="6" fill="#173552" stroke="#60a5fa" stroke-width="1.2"/>
+<text x="2055.09375" y="1916.85" font-size="12" fill="#60a5fa" font-weight="700" text-anchor="middle">未実装｜要検証 V-7・V-8・V-19</text>
+<rect x="666.0" y="157.6" width="88.0" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="710" y="172.68" font-size="13" fill="#fbbf24" font-weight="700" text-anchor="middle">人が受け渡す</text>
+<rect x="1446.0" y="157.6" width="88.0" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="1490" y="172.68" font-size="13" fill="#fbbf24" font-weight="700" text-anchor="middle">人が受け渡す</text>
+<rect x="1111.0" y="230.6" width="153.0" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="1187.5" y="245.68" font-size="13" fill="#c084fc" font-weight="700" text-anchor="middle">所見を確認し、最終判断</text>
+<rect x="1111.0" y="382.6" width="152.5" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="1187.2421875" y="397.68" font-size="13" fill="#2dd4bf" font-weight="700" text-anchor="middle">差分と、検査済みの要約</text>
+<rect x="525.3" y="558.4" width="69.5" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="560" y="573.48" font-size="13" fill="#60a5fa" font-weight="700" text-anchor="middle">PR を作成</text>
+<rect x="1605.3" y="558.4" width="69.5" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="1640" y="573.48" font-size="13" fill="#60a5fa" font-weight="700" text-anchor="middle">PR を作成</text>
+<rect x="1651.0" y="1393.6" width="187.2" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="1744.6015625" y="1408.68" font-size="13" fill="#fbbf24" font-weight="700" text-anchor="middle">承認済みの変更を AWS に反映</text>
+<rect x="606.0" y="1543.6" width="101.0" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="656.5" y="1558.68" font-size="13" fill="#fbbf24" font-weight="700" text-anchor="middle">受け付けた依頼</text>
+<rect x="1503.7" y="1543.6" width="90.6" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="1549.0" y="1558.68" font-size="13" fill="#c084fc" font-weight="700" text-anchor="middle">AI の呼び出し</text>
+<rect x="44.0" y="2030.3" width="64.0" height="22" rx="6" fill="#273345" stroke="#a3b1c6" stroke-width="1.2"/>
+<text x="76.0" y="2045.85" font-size="12" fill="#a3b1c6" font-weight="700" text-anchor="middle">将来構想</text>
+<rect x="136.0" y="2030.3" width="112.0" height="22" rx="6" fill="#173552" stroke="#60a5fa" stroke-width="1.2"/>
+<text x="192.0" y="2045.85" font-size="12" fill="#60a5fa" font-weight="700" text-anchor="middle">設計確定・未実装</text>
+<rect x="276.0" y="2030.3" width="100.0" height="22" rx="6" fill="#382653" stroke="#c084fc" stroke-width="1.2"/>
+<text x="326.0" y="2045.85" font-size="12" fill="#c084fc" font-weight="700" text-anchor="middle">実装コードあり</text>
+<rect x="404.0" y="2030.3" width="64.0" height="22" rx="6" fill="#493818" stroke="#fbbf24" stroke-width="1.2"/>
+<text x="436.0" y="2045.85" font-size="12" fill="#fbbf24" font-weight="700" text-anchor="middle">検証待ち</text>
+<rect x="496.0" y="2030.3" width="100.0" height="22" rx="6" fill="#17432c" stroke="#4ade80" stroke-width="1.2"/>
+<text x="546.0" y="2045.85" font-size="12" fill="#4ade80" font-weight="700" text-anchor="middle">実環境検証済み</text><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo5Nzk2NzExYS0zZWZiLTRkOTUtYWI5OC1mNmYyMjE2ODdjNzcAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaH010llpwaX7sk/47B8WlW0AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo4NDI3MzFhNi0xMzM2LTQxZWItOTI4Mi1mN2E3OTcwYzY1YTlscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo1y0Gef1kA0NKO33OL6EmnQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg74pV5zsJ0oPNY0//5JTyo21O8CQQ0vlya+Qq1HKzdy6kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaGoHsP70eP4a97mWs3O24akAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIHVeqJCVQNWFpUh+ofIARgP3N2XFC8LSm7KtK/CTVEseZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GYd9Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjk3OTY3MTFhLTNlZmItNGQ5NS1hYjk4LWY2ZjIyMTY4N2M3Ny9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmUzMTE2MzBjLWVlN2MtNGViYS04Y2Q5LWIwYjVjMzUwN2RkNHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDvilXnOwnSg81jT//klPKjbU7wJBDS+XJr5CrUcrN3LqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg2zuYBwgs+GsiER9T5gWcoZ1QYCmxlBBOuSBS78/8HZmiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggiOzKaXlBKT2+1HR7WFuMfMrG99B5twco0TWAeF9KvP50Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQCX1CKc1IuFJIMDaN8FiqE1tRv7ciSSgDV+uKGabBwNFhHB9K32x50VhRg/0kIqj/xoSLBT6TPe4kcZnPoAKv5o=</c2pa:manifest></metadata></svg>

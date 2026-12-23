@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1960" height="1333" viewBox="0 0 1960 1333" role="img" aria-label="project-01｜受付許可・緊急停止・費用管理の構成図（v1.4）" font-family="Meiryo, Yu Gothic, Noto Sans CJK JP, sans-serif" xmlns:c2pa="http://c2pa.org/manifest"><title>project-01｜受付許可・緊急停止・費用管理の構成図（v1.4）</title><defs><marker id="m0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#fb7185"/></marker><marker id="m0s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="#fb7185"/></marker><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2dd4bf"/></marker><marker id="m1s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="#2dd4bf"/></marker><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c084fc"/></marker><marker id="m2s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="#c084fc"/></marker><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#fbbf24"/></marker><marker id="m3s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="#fbbf24"/></marker></defs><rect width="1960" height="1333" fill="#0e1520"/><text x="40" y="52" font-size="30" fill="#f1f5fb" font-weight="700" text-anchor="start">project-01｜受付許可・緊急停止・費用管理の構成図（v1.4）</text>
+<text x="40" y="82" font-size="15" fill="#a3b1c6" font-weight="400" text-anchor="start">FIG-036｜AI の処理は、受付許可がある間だけ動く。有効にする前に、V-1〜V-5、V-18、V-20、V-21 の検証が必要。根拠: 基本設計書 3.4.6、3.7.5、3.10、4.1.6、4.1.7</text>
+<rect x="40" y="110" width="470" height="716" rx="10" fill="#151f30" stroke="#151f30" stroke-width="1"/>
+<text x="54" y="136" font-size="17" fill="#fb7185" font-weight="700" text-anchor="start">受付を停止する要因（自動・手動）</text>
+<rect x="54" y="150" width="442" height="96" rx="8" fill="#48232e" stroke="#fb7185" stroke-width="1.6"/>
+<text x="67" y="176" font-size="17" fill="#fb7185" font-weight="700" text-anchor="start">緊急停止</text>
+<text x="67" y="200" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">運用者がスクリプトで停止する。受付制御処理が</text>
+<text x="67" y="220" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">使えない場合も、緊急停止だけを直接書き込める</text>
+<rect x="54" y="262" width="442" height="96" rx="8" fill="#48232e" stroke="#fb7185" stroke-width="1.6"/>
+<text x="67" y="288" font-size="17" fill="#fb7185" font-weight="700" text-anchor="start">費用停止</text>
+<text x="67" y="312" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">見積もりの超過、使用量が分からない、AWS 側の拒否</text>
+<rect x="54" y="374" width="442" height="96" rx="8" fill="#48232e" stroke="#fb7185" stroke-width="1.6"/>
+<text x="67" y="400" font-size="17" fill="#fb7185" font-weight="700" text-anchor="start">AWS 側の停止（予算）</text>
+<text x="67" y="424" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">Bedrock の呼び出しを拒否する。アプリの管理とは独立</text>
+<text x="67" y="444" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">停止が解除されても、受付は自動では再開しない</text>
+<rect x="54" y="486" width="442" height="96" rx="8" fill="#48232e" stroke="#fb7185" stroke-width="1.6"/>
+<text x="67" y="512" font-size="17" fill="#fb7185" font-weight="700" text-anchor="start">メンテナンス</text>
+<text x="67" y="536" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">デプロイ、撤去、管理アカウントの変更の間</text>
+<rect x="54" y="598" width="442" height="96" rx="8" fill="#48232e" stroke="#fb7185" stroke-width="1.6"/>
+<text x="67" y="624" font-size="17" fill="#fb7185" font-weight="700" text-anchor="start">許可の期限切れ</text>
+<text x="67" y="648" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">日本時間9時を超えない。AWS 側の停止が解除される時刻まで</text>
+<rect x="54" y="710" width="442" height="96" rx="8" fill="#48232e" stroke="#fb7185" stroke-width="1.6"/>
+<text x="67" y="736" font-size="17" fill="#fb7185" font-weight="700" text-anchor="start">昇格・緊急用の経路の利用</text>
+<text x="67" y="760" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">利用中と、監査が完了するまで</text>
+<rect x="600" y="110" width="520" height="300" rx="10" fill="#151f30" stroke="#151f30" stroke-width="1"/>
+<text x="614" y="136" font-size="17" fill="#fbbf24" font-weight="700" text-anchor="start">受付許可（許可 ID・版・期限）</text>
+<rect x="616" y="150" width="234" height="96" rx="8" fill="#48232e" stroke="#fb7185" stroke-width="1.6"/>
+<text x="629" y="176" font-size="16" fill="#fb7185" font-weight="700" text-anchor="start">許可なし（受付停止中）</text>
+<text x="629" y="200" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">受け付けない</text>
+<text x="629" y="220" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">AI に送信しない</text>
+<rect x="870" y="150" width="234" height="96" rx="8" fill="#17432c" stroke="#4ade80" stroke-width="1.6"/>
+<text x="883" y="176" font-size="16" fill="#4ade80" font-weight="700" text-anchor="start">許可あり（受付中）</text>
+<text x="883" y="200" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">版と有効期限が一致する間</text>
+<text x="883" y="220" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">受け付けと送信が可能</text>
+<rect x="616" y="284" width="488" height="108" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="629" y="310" font-size="16" fill="#fbbf24" font-weight="700" text-anchor="start">受付制御処理（受付許可を作成できる唯一の処理）</text>
+<text x="629" y="334" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">運用者の承認を受けて動く。テーブルの権限と SCP で保護する</text>
+<text x="629" y="354" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">アプリとデプロイ処理は削除だけ可能。運用者は直接変更できない</text>
+<rect x="600" y="440" width="520" height="386" rx="10" fill="#151f30" stroke="#151f30" stroke-width="1"/>
+<text x="614" y="466" font-size="17" fill="#2dd4bf" font-weight="700" text-anchor="start">受付を再開する手順（運用者の承認が必須）</text>
+<rect x="616" y="480" width="488" height="60" rx="8" fill="#12443f" stroke="#2dd4bf" stroke-width="1.6"/>
+<text x="629" y="506" font-size="16" fill="#2dd4bf" font-weight="700" text-anchor="start">1 原因を記録し、停止を解除する</text>
+<text x="629" y="530" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">確認した停止だけを削除する。解除しても、受付は開始しない</text>
+<rect x="616" y="570" width="488" height="60" rx="8" fill="#12443f" stroke="#2dd4bf" stroke-width="1.6"/>
+<text x="629" y="596" font-size="16" fill="#2dd4bf" font-weight="700" text-anchor="start">2 環境とスモークテストを確認する</text>
+<text x="629" y="620" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">スモークテストは、専用の許可だけで動く</text>
+<rect x="616" y="660" width="488" height="60" rx="8" fill="#12443f" stroke="#2dd4bf" stroke-width="1.6"/>
+<text x="629" y="686" font-size="16" fill="#2dd4bf" font-weight="700" text-anchor="start">3 再開確認</text>
+<text x="629" y="710" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">版、予算の設定、AWS 側の停止の履歴を照合する</text>
+<rect x="616" y="750" width="488" height="60" rx="8" fill="#12443f" stroke="#2dd4bf" stroke-width="1.6"/>
+<text x="629" y="776" font-size="16" fill="#2dd4bf" font-weight="700" text-anchor="start">4 受付許可の発行</text>
+<text x="629" y="800" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">確認から15分以内。再開確認は1回だけ使用できる</text>
+<rect x="1210" y="110" width="710" height="716" rx="10" fill="#151f30" stroke="#151f30" stroke-width="1"/>
+<text x="1224" y="136" font-size="17" fill="#c084fc" font-weight="700" text-anchor="start">処理のたびに、正本のテーブルで確認する（1トランザクション）</text>
+<rect x="1226" y="150" width="678" height="112" rx="8" fill="#382653" stroke="#c084fc" stroke-width="1.6"/>
+<text x="1239" y="176" font-size="17" fill="#c084fc" font-weight="700" text-anchor="start">受け付け</text>
+<text x="1239" y="200" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">許可がある・版が同じ・期限内｜緊急停止がない｜費用停止がない</text>
+<text x="1239" y="221" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">実行枠が空いている（全体で同時1件）｜件数と費用が上限内</text>
+<text x="1239" y="242" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">最大の費用を予約してから開始する</text>
+<rect x="1226" y="294" width="678" height="92" rx="8" fill="#382653" stroke="#c084fc" stroke-width="1.6"/>
+<text x="1239" y="320" font-size="17" fill="#c084fc" font-weight="700" text-anchor="start">AI への送信直前</text>
+<text x="1239" y="344" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">受け付け時と同じ許可、停止の有無、実行枠の保持を再度確認する</text>
+<text x="1239" y="365" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">1つでも確認できない場合は、送信しない</text>
+<rect x="1226" y="418" width="678" height="92" rx="8" fill="#382653" stroke="#c084fc" stroke-width="1.6"/>
+<g transform="translate(1236 429) scale(0.5000)"><g fill="none" fill-rule="evenodd"><path fill="#01a88d" d="M0 0h64v64H0z"/><path fill="#fff" d="M51 31a1.001 1.001 0 0 1 0-2 1.001 1.001 0 0 1 0 2M26.977 51.848l-3.203-1.746 3.741-2.245-1.03-1.714-4.747 2.848L17 46.406v-5.84l4.515-2.71-1.03-1.713L16 38.833l-4-2.4v-3.815l5.447-2.723-.894-1.79L12 30.382v-2.764l4.956-2.478L21 27.566v2.816l-3.447 1.723.894 1.79 3.556-1.778 3.554 1.76.886-1.792L23 30.38v-2.814l4.515-2.71A1 1 0 0 0 28 24v-5h-2v4.434l-4 2.4-4-2.4v-6.846l3-1.666V21h2v-7.19l3.024-1.68 4.978 2.486-.001 21.834-10.538 6.706 1.074 1.688 9.464-6.022L31 49.434zM48 39a1.001 1.001 0 0 1 0 2 1.001 1.001 0 0 1 0-2m-8 10a1.001 1.001 0 0 1 0-2 1.001 1.001 0 0 1 0 2m2-33a1.001 1.001 0 0 1 0 2 1.001 1.001 0 0 1 0-2m9 11a3 3 0 0 0-2.816 2H33.001v-4H42a1 1 0 0 0 1-1v-4.184A3 3 0 0 0 45 17c0-1.654-1.346-3-3-3s-3 1.346-3 3c0 1.302.839 2.402 2 2.816V23h-7.999l.001-9.002a1 1 0 0 0-.553-.894l-6.002-3a1 1 0 0 0-.932.022l-9 5A1 1 0 0 0 16 16v7.382l-5.447 2.723c-.339.17-.553.516-.553.895v10a1 1 0 0 0 .485.857L15 40.566V47a1 1 0 0 0 .521.878l11 6a1 1 0 0 0 .994-.021l5-3A1 1 0 0 0 33 50v-7h6v2.184A3 3 0 0 0 37 48c0 1.654 1.346 3 3 3s3-1.346 3-3a3 3 0 0 0-2-2.816V42a1 1 0 0 0-1-1h-7l.001-4h10.585l1.715 1.715A2.95 2.95 0 0 0 45 40c0 1.654 1.346 3 3 3s3-1.346 3-3-1.346-3-3-3a2.95 2.95 0 0 0-1.285.3l-2.008-2.007A1 1 0 0 0 44 35H33.001v-4h15.183A3 3 0 0 0 51 33c1.654 0 3-1.346 3-3s-1.346-3-3-3"/></g></g>
+<text x="1278" y="444" font-size="17" fill="#c084fc" font-weight="700" text-anchor="start">Amazon Bedrock</text>
+<text x="1278" y="468" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">入力は1バイト＝1トークンで見積もる</text>
+<text x="1278" y="489" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">1回30,000バイトまで（暫定値。V-2 の後に見直す）</text>
+<rect x="1226" y="542" width="678" height="92" rx="8" fill="#382653" stroke="#c084fc" stroke-width="1.6"/>
+<text x="1239" y="568" font-size="17" fill="#c084fc" font-weight="700" text-anchor="start">精算</text>
+<text x="1239" y="592" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">実績が分かった場合のみ、枠を解放する。使用量が分からない・見積もりを超えた場合は、</text>
+<text x="1239" y="613" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">枠を解放せず、次を受け付けない</text>
+<rect x="1226" y="666" width="678" height="92" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="1239" y="692" font-size="17" fill="#fbbf24" font-weight="700" text-anchor="start">運用者の精算</text>
+<text x="1239" y="716" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">旧い処理が停止したことと、AWS 側の処理の終了を確認してから、枠を解放する</text>
+<text x="1239" y="737" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">経過時間だけを根拠にしない。枠を解放すると、受付許可も削除される</text>
+<text x="1230" y="786" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">修復の開始と反映も、同じ緊急停止記録を直接読んで確認する（図 FIG-026）。</text>
+<text x="1230" y="810" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">画面の表示内容と app-status は表示用データであり、判定には使用しない。</text>
+<path d="M 496.0 198.0 L 616.0 198.0" fill="none" stroke="#fb7185" stroke-width="2.4" marker-end="url(#m0)"/>
+<path d="M 496.0 310.0 L 550.0 310.0 L 550.0 198.0 L 616.0 198.0" fill="none" stroke="#fb7185" stroke-width="2.4" marker-end="url(#m0)"/>
+<path d="M 496.0 422.0 L 550.0 422.0 L 550.0 198.0 L 616.0 198.0" fill="none" stroke="#fb7185" stroke-width="2.4" marker-end="url(#m0)"/>
+<path d="M 496.0 534.0 L 550.0 534.0 L 550.0 198.0 L 616.0 198.0" fill="none" stroke="#fb7185" stroke-width="2.4" marker-end="url(#m0)"/>
+<path d="M 496.0 646.0 L 550.0 646.0 L 550.0 198.0 L 616.0 198.0" fill="none" stroke="#fb7185" stroke-width="2.4" marker-end="url(#m0)"/>
+<path d="M 496.0 758.0 L 550.0 758.0 L 550.0 198.0 L 616.0 198.0" fill="none" stroke="#fb7185" stroke-width="2.4" marker-end="url(#m0)"/>
+<path d="M 860.0 540.0 L 860.0 570.0" fill="none" stroke="#2dd4bf" stroke-width="2.4" marker-end="url(#m1)"/>
+<path d="M 860.0 630.0 L 860.0 660.0" fill="none" stroke="#2dd4bf" stroke-width="2.4" marker-end="url(#m1)"/>
+<path d="M 860.0 720.0 L 860.0 750.0" fill="none" stroke="#2dd4bf" stroke-width="2.4" marker-end="url(#m1)"/>
+<path d="M 1104.0 780.0 L 1160.0 780.0 L 1160.0 338.0 L 1104.0 338.0" fill="none" stroke="#2dd4bf" stroke-width="2.4" marker-end="url(#m1)"/>
+<path d="M 986.9 284.0 L 987.0 246.0" fill="none" stroke="#2dd4bf" stroke-width="2.6" marker-end="url(#m1)"/>
+<path d="M 733.1 284.0 L 733.0 246.0" fill="none" stroke="#fb7185" stroke-width="2.4" marker-end="url(#m0)"/>
+<path d="M 1104.0 198.0 L 1226.0 198.0" fill="none" stroke="#c084fc" stroke-width="2.4" marker-end="url(#m2)"/>
+<path d="M 1565.0 262.0 L 1565.0 294.0" fill="none" stroke="#c084fc" stroke-width="2.4" marker-end="url(#m2)"/>
+<path d="M 1565.0 386.0 L 1565.0 418.0" fill="none" stroke="#c084fc" stroke-width="2.4" marker-end="url(#m2)"/>
+<path d="M 1565.0 510.0 L 1565.0 542.0" fill="none" stroke="#c084fc" stroke-width="2.4" marker-end="url(#m2)"/>
+<path d="M 1565.0 634.0 L 1565.0 666.0" fill="none" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#m3)"/>
+<rect x="40" y="856" width="1880" height="336.6" rx="10" fill="#151f30" stroke="#151f30" stroke-width="1"/>
+<text x="54" y="882" font-size="17" fill="#fbbf24" font-weight="700" text-anchor="start">費用管理｜4つの層。1〜3は停止する、4は通知する</text>
+<rect x="56" y="898" width="438" height="115.6" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="69" y="924" font-size="16" fill="#fbbf24" font-weight="700" text-anchor="start">1 アプリの上限（呼び出しの前）</text>
+<text x="69" y="948" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">1日1.5 USD・月10 USD。1日30件＋自動10件</text>
+<text x="69" y="968" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">対話は1回0.05 USD・1日5回。修復は、件数と月の上限を</text>
+<text x="69" y="988" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">運用者が承認するまで動かない</text>
+<rect x="526" y="898" width="438" height="115.6" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="539" y="924" font-size="16" fill="#fbbf24" font-weight="700" text-anchor="start">2 AI 費用予算（日。数分で停止）</text>
+<text x="539" y="948" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">1日2.5 USD。Bedrock の新しい呼び出しを拒否</text>
+<text x="539" y="968" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">アプリとは区切りの時刻が違う（日本時間9時）</text>
+<text x="539" y="988" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">Guardrails の費用は、この予算に入らない</text>
+<rect x="996" y="898" width="438" height="115.6" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="1009" y="924" font-size="16" fill="#fbbf24" font-weight="700" text-anchor="start">3 Bedrock の予算（月。数時間以上）</text>
+<text x="1009" y="948" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">月15 USD。超過時に、拒否の SCP を自動的に適用する</text>
+<text x="1009" y="968" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">Guardrails も停止する</text>
+<rect x="1466" y="898" width="438" height="115.6" rx="8" fill="#493818" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="1479" y="924" font-size="16" fill="#fbbf24" font-weight="700" text-anchor="start">4 組織全体の予算（月。通知）</text>
+<text x="1479" y="948" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">フェーズごとに 35・45・60・80・100 USD</text>
+<text x="1479" y="968" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">引き上げは、運用者がフェーズの開始を承認した場合に限る</text>
+<text x="1479" y="988" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">自動では引き上げない。現在のコードは35 USD</text>
+<path d="M 494.0 959.0 L 526.0 959.0" fill="none" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#m3)"/>
+<path d="M 964.0 959.0 L 996.0 959.0" fill="none" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#m3)"/>
+<path d="M 1434.0 959.0 L 1466.0 959.0" fill="none" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#m3)"/>
+<rect x="56" y="1033.6" width="908" height="139.0" rx="8" fill="#12443f" stroke="#2dd4bf" stroke-width="1.6"/>
+<text x="69" y="1059.6" font-size="16" fill="#2dd4bf" font-weight="700" text-anchor="start">費用の確認方法</text>
+<text x="69" y="1083.6" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">運用ダッシュボード: 今日と今月の推定費用、残りの件数、AIアシスタントの残り、AWS 側の停止と次の区切り</text>
+<text x="69" y="1104.6" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">開発者ダッシュボード: 請求の実績の推移、環境ごとの比較、リソースの削除漏れ</text>
+<text x="69" y="1125.6" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">管理アカウントの画面: 予算の実績と予測（AWS が作成する通知の本文は、内容を確認するまで外部に送信しない）</text>
+<text x="69" y="1146.6" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">推定・実績・請求を区別し、合算しない</text>
+<rect x="996" y="1033.6" width="908" height="139.0" rx="8" fill="#48232e" stroke="#fb7185" stroke-width="1.6"/>
+<text x="1009" y="1059.6" font-size="16" fill="#fb7185" font-weight="700" text-anchor="start">残存リスク</text>
+<text x="1009" y="1083.6" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">送信フラグの設定直後に受付を閉鎖した場合、1回分は送信される可能性がある。費用に数え、枠は解放しない</text>
+<text x="1009" y="1104.6" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">見積もりが実際を下回らないことは保証されない。最も高い1回の超過までに抑える</text>
+<text x="1009" y="1125.6" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">予算の停止には遅れがある。停止するまでの利用は課金される</text>
+<text x="1009" y="1146.6" font-size="15" fill="#dbe4f0" font-weight="400" text-anchor="start">Claude Code・Codex の利用料は、それぞれの契約の上限で管理する</text>
+<text x="116.0" y="1229.6" font-size="14" fill="#a3b1c6" font-weight="400" text-anchor="start">→</text>
+<text x="256.0" y="1229.6" font-size="14" fill="#a3b1c6" font-weight="400" text-anchor="start">→</text>
+<text x="384.0" y="1229.6" font-size="14" fill="#a3b1c6" font-weight="400" text-anchor="start">→</text>
+<text x="476.0" y="1229.6" font-size="14" fill="#a3b1c6" font-weight="400" text-anchor="start">→</text>
+<text x="614.0" y="1229.6" font-size="14" fill="#dbe4f0" font-weight="400" text-anchor="start">進捗に合わせて更新する。ラベルのない枠は、題の右の状況と同じ。要検証は、番号の検証に合格するまで有効にしない</text>
+<text x="44" y="1268.6" font-size="15" fill="#dbe4f0" font-weight="700" text-anchor="start">停止操作は、自動でも手動でも実行できる。再開する操作（解除・再開・権限の拡大・予算の引き上げ）は、必ず運用者が承認する。</text>
+<text x="44" y="1298.6" font-size="14" fill="#a3b1c6" font-weight="400" text-anchor="start">上段の受付の仕組みは、すべて設計確定・未実装である。図の値は初期値で、変更には運用者の承認が必要である。値の正本は、要件定義書の付録A と、基本設計書の付録B。</text>
+<rect x="1142.0" y="589.6" width="36.0" height="20.2" rx="3" fill="#0e1520" opacity="0.94"/>
+<text x="1160" y="604.68" font-size="13" fill="#2dd4bf" font-weight="700" text-anchor="middle">承認</text>
+<rect x="1324.0" y="884" width="100.0" height="22" rx="6" fill="#382653" stroke="#c084fc" stroke-width="1.2"/>
+<text x="1374.0" y="899.5" font-size="12" fill="#c084fc" font-weight="700" text-anchor="middle">実装コードあり</text>
+<rect x="1794.0" y="884" width="100.0" height="22" rx="6" fill="#382653" stroke="#c084fc" stroke-width="1.2"/>
+<text x="1844.0" y="899.5" font-size="12" fill="#c084fc" font-weight="700" text-anchor="middle">実装コードあり</text>
+<rect x="901.3" y="31" width="112.0" height="22" rx="6" fill="#173552" stroke="#60a5fa" stroke-width="1.2"/>
+<text x="957.3125" y="46.5" font-size="12" fill="#60a5fa" font-weight="700" text-anchor="middle">設計確定・未実装</text>
+<rect x="44.0" y="1213.6" width="64.0" height="22" rx="6" fill="#273345" stroke="#a3b1c6" stroke-width="1.2"/>
+<text x="76.0" y="1229.1" font-size="12" fill="#a3b1c6" font-weight="700" text-anchor="middle">将来構想</text>
+<rect x="136.0" y="1213.6" width="112.0" height="22" rx="6" fill="#173552" stroke="#60a5fa" stroke-width="1.2"/>
+<text x="192.0" y="1229.1" font-size="12" fill="#60a5fa" font-weight="700" text-anchor="middle">設計確定・未実装</text>
+<rect x="276.0" y="1213.6" width="100.0" height="22" rx="6" fill="#382653" stroke="#c084fc" stroke-width="1.2"/>
+<text x="326.0" y="1229.1" font-size="12" fill="#c084fc" font-weight="700" text-anchor="middle">実装コードあり</text>
+<rect x="404.0" y="1213.6" width="64.0" height="22" rx="6" fill="#493818" stroke="#fbbf24" stroke-width="1.2"/>
+<text x="436.0" y="1229.1" font-size="12" fill="#fbbf24" font-weight="700" text-anchor="middle">検証待ち</text>
+<rect x="496.0" y="1213.6" width="100.0" height="22" rx="6" fill="#17432c" stroke="#4ade80" stroke-width="1.2"/>
+<text x="546.0" y="1229.1" font-size="12" fill="#4ade80" font-weight="700" text-anchor="middle">実環境検証済み</text><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTozZDQxYjEwZC00YjAxLTQ2YWMtYTNhOS05NzBhNzk5MjJiZGEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaHJmLFd4j4MaDS5CMtl8iU4AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo3MDY3ZmMyMy1jNmJiLTRiMmEtYWQ0Yy0yZGMzMjk4MWQ1OGVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoa6gBPhB3WKTPLIruiR0XzgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggrYgx/z8cxMouJH5ogBKbhuT5f3TqhYI30f1MmrcqGAKkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaJoRBri8aLdDtLPsOQq43o0AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIPBdlqSuRUvYqrAyoJkOMM6kaElLe+AQ9LEpHT3KIRB+ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GWFXZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjNkNDFiMTBkLTRiMDEtNDZhYy1hM2E5LTk3MGE3OTkyMmJkYS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjM3MGExY2I1LTgzZjYtNDZkNi04NmMzLWVmOGRiMTFlYTdlMnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCtiDH/PxzEyi4kfmiAEpuG5Pl/dOqFgjfR/UyatyoYAqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggshRb5LlbA/MZ6sIMmAZ71Hfq6msr5/JxaYjXTH6qUziiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggV0HgFUa+5jirGRECYapQli5BaZdhY/oE8GXkgqx3Us90Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQM31BfzwfSYNNQb4JPcYu7FlJsZRzJdqmE4aSoxAB5mzOyo47zpBIOKu9zHX42q8eO8UvadMAecxg+O66IoWvcA=</c2pa:manifest></metadata></svg>

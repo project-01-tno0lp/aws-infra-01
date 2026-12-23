@@ -2,7 +2,7 @@
 
 **― 品質管理・安全性検証・変更分析・監査証跡 ―**
 
-> 掲載する設計・機能はv1.4の設計に基づきます。設計は確定していますが、実装・検証は未完了です。構成図の一部はv1.3の目標構成のままで、順次v1.4版に差し替えます。
+> 掲載する設計・機能はv1.4の設計に基づきます。設計は確定していますが、実装・検証は未完了です。構成図はv1.4の目標構成を示します。
 
 [project-01](https://github.com/project-01-tno0lp) のインフラ・組織管理・CI/CD・セキュリティをTerraformとGitHub Actionsで管理するリポジトリです。アプリケーションは [aws-app-01](https://github.com/project-01-tno0lp/aws-app-01) が担当します（予定範囲を含む）。
 
@@ -14,9 +14,29 @@ AIによる開発・運用の自動化を積極的に推進しながら、品質
 
 **現在はフェーズ0（基盤の整備）の途中で、要件定義と設計を進めています。実装と検証は段階的に行う予定です。以下の構成図は目標構成であり、実際に構築した環境の図ではありません。**
 
+## エンタープライズ構成と個人の予算
+
+本プロジェクトは、企業環境を想定したアーキテクチャを設計していますが、開発・検証にかかる費用はすべて個人負担です。
+
+そのため、永続リソース層と一時リソース層の分離、Terraformによる検証環境の構築・撤去、多層的な費用管理、リソースの撤去忘れを検知する仕組みを設計に組み込んでいます。
+
+企業向けシステムとしての設計品質を追求しながら、個人でも無理なく継続できる開発・検証環境を目指しています。
+
+**エンタープライズ級の設計。個人のお財布。その圧倒的なミスマッチをTerraformで解決する。**
+
 ## 全体アーキテクチャ
 
-[![AWS全体アーキテクチャ（v1.3目標構成案）](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/architecture-overview.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/architecture-overview.svg)
+構成図の実装状況は、枠に付けたラベルで示します。開発の進捗に合わせてラベルを更新します。
+
+| ラベル | 状態 |
+|---|---|
+| 将来構想 | 現在の実装範囲に含まない |
+| 設計確定・未実装 | 方式は確定、コードはない。「要検証 V-n」が付く項目は、その検証に合格するまで有効にしない |
+| 実装コードあり | コードがある。AWSへの適用は未確認 |
+| 検証待ち | 実装が終わり、検証が残っている（現時点で該当なし） |
+| 実環境検証済み | 実環境での検証に合格した（現時点で該当なし） |
+
+[![AWS全体アーキテクチャ（v1.4目標構成案）](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/architecture-overview.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/architecture-overview.svg)
 
 ### AWS Organizations とアカウント分離
 
@@ -53,6 +73,12 @@ AIによる開発・運用の自動化を積極的に推進しながら、品質
 
 アプリはECS Fargateで動かし、AIの呼び出しにはAmazon Bedrockを利用する計画です。Web/API、処理の振り分け、6つのAI役割、利用上限や緊急停止、データ保存の責任を分けています。MCPは条件を満たした段階で導入する予定です。
 
+[![AIエージェントの役割と障害対応（設計案）](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/FIG-041_AI%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88%E3%81%AE%E5%BD%B9%E5%89%B2%E3%81%A8%E9%9A%9C%E5%AE%B3%E5%AF%BE%E5%BF%9C%E3%81%AE%E5%85%A8%E4%BD%93%E5%9B%B3.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/FIG-041_AI%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88%E3%81%AE%E5%BD%B9%E5%89%B2%E3%81%A8%E9%9A%9C%E5%AE%B3%E5%AF%BE%E5%BF%9C%E3%81%AE%E5%85%A8%E4%BD%93%E5%9B%B3.svg)
+
+障害時は、半自律型の修復、AIによる手動対応の支援、人間による復旧を使い分けます。AIは分析・修正案・手順の作成までを担当し、変更の承認と手順の実行は運用者が行います。
+
+- [運用ダッシュボード・開発者ダッシュボードと共通部品の構成](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/FIG-034_%E3%83%80%E3%83%83%E3%82%B7%E3%83%A5%E3%83%9C%E3%83%BC%E3%83%89PWA_%E5%85%B1%E9%80%9A%E9%83%A8%E5%93%81%E6%A7%8B%E6%88%90%E5%9B%B3.svg)
+
 ## 開発チームと設計上の判断
 
 [![開発体制・稼働時のアプリAI（構成案）](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/team-overview.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/team-overview.svg)
@@ -72,7 +98,7 @@ AIによる開発・運用の自動化を積極的に推進しながら、品質
 
 ## CI/CD・人間による承認
 
-[![変更をAWSに反映する流れ（設計案）](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/approval-flow.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/approval-flow.svg)
+[![半自律型の修復と4つの承認の流れ（設計案）](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/approval-flow.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/approval-flow.svg)
 
 - PRに対してCIとセキュリティ検査を実施し、独立した点検結果を残す。
 - mainへのマージと各環境へのデプロイは、運用者がそれぞれ承認する。
@@ -84,7 +110,10 @@ AIによる開発・運用の自動化を積極的に推進しながら、品質
 
 既存コードにはci.ymlとsecurity-lint.ymlがあり、required・security-requiredによる集約、指示の同期、秘密情報検査、Terraformの検査、権限・ワークフロー検査等を備えています。実際のGitHub設定・新しいOIDCの実効性・将来のデプロイ等は再確認が必要です。
 
-- [CI/CDの構成・検査フロー](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/cicd.svg)
+[![CI/CD構成図（目標構成案）](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/cicd.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/cicd.svg)
+
+PR側の検査、main側の処理、承認後の処理を分け、PRのコードには書き込みの権限とAWSの認証情報を付与しません。
+
 - PR Artifacts（J-52）：フェーズ0再開後のCI/CD整備・検証時に導入する予定。最新仕様と未確認事項を確認する。
 
 ## セキュリティ・運用・FinOps
@@ -100,11 +129,18 @@ AIによる開発・運用の自動化を積極的に推進しながら、品質
 | 検知・復旧 | CloudTrail、Config、Security Hub等の集約、承認付き対応 |
 | 費用 | 予算アラート、Bedrockの制限、受付時予約・精算、削除忘れ検知 |
 
-GuardDutyはフェーズ4aで基本機能だけを検証し、試用の実績をもとに継続を判断します。RCPやCMK、権限変更、緊急停止、復旧の仕組みには、まだ確認や試験が必要な点があります。セキュリティ参照アーキテクチャ（SRA）の図も、設計との対応や版を確認してから掲載する予定です。
+GuardDutyはフェーズ4aで基本機能だけを検証し、試用の実績をもとに継続を判断します。RCPやCMK、権限変更、緊急停止、復旧の仕組みには、まだ確認や試験が必要な点があります。セキュリティ参照アーキテクチャ（SRA）の図は、v1.4の設計に合わせて更新しました。
 
 基本の月額予算は100 USDとし、フェーズごとに段階的に引き上げます。上限を超える場合は運用者が個別に承認し、自動では引き上げません。AWS上の設定は、運用者が承認するまで変更しません。予算による制限は即時の請求上限ではありません。AWS BudgetsやCost Anomaly Detectionから送られる通知は、本文の内容を確認して承認するまでは外部に送信しない方針です。既存コードにはメール購読の設定が残っているため、開発再開時に確認・対応します。
 
-- [監視・インシデント対応](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/incident-response.svg)
+[![受付許可・緊急停止・費用管理の構成図（設計案）](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/FIG-036_%E5%8F%97%E4%BB%98%E8%A8%B1%E5%8F%AF_%E7%B7%8A%E6%80%A5%E5%81%9C%E6%AD%A2_%E8%B2%BB%E7%94%A8%E7%AE%A1%E7%90%86%E6%A7%8B%E6%88%90%E5%9B%B3.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/FIG-036_%E5%8F%97%E4%BB%98%E8%A8%B1%E5%8F%AF_%E7%B7%8A%E6%80%A5%E5%81%9C%E6%AD%A2_%E8%B2%BB%E7%94%A8%E7%AE%A1%E7%90%86%E6%A7%8B%E6%88%90%E5%9B%B3.svg)
+
+AIの処理は、受付許可がある間だけ動作します。停止は自動でも実行できますが、受付の再開は必ず運用者が承認します。
+
+[![障害対応と半自律型修復のフロー図（設計案）](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/incident-response.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/incident-response.svg)
+
+障害の検知から正常性確認までを、1件の修復対象として追跡する設計です。どちらの仕組みも未実装です。
+
 - [設計・学習・実装・検証・改善サイクル](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/improvement-cycle.svg)
 
 緊急停止からの再開、費用精算の異常終了、評価ジョブとの競合、環境ロック、公開期限、復旧中断後のSCPの復帰などには、まだ確認すべき条件が残っています。設計書に記載できていることと、実際に安全に動くことは分けて判断します。
@@ -113,34 +149,36 @@ GuardDutyはフェーズ4aで基本機能だけを検証し、試用の実績を
 
 [![project-01 セキュリティ参照アーキテクチャ（SRA・目標構成案）](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/project-01-SRA.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/project-01-SRA.svg)
 
-AWSの[Security Reference Architecture](https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/architecture.html)を参考に、project-01の4アカウント構成と、主要な10のセキュリティ対策・要件・検証方法を整理した独自の図です。v1.3の目標構成案であり、AWSの公式構成図や実装済みの環境を示すものではありません。GuardDutyの継続、費用、実環境での有効性は今後確認します。
+AWSの[Security Reference Architecture](https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/architecture.html)を参考に、project-01の4アカウント構成と、19項目のセキュリティ対策・要件・検証方法・実装状況を整理した独自の図です。v1.4の目標構成案であり、AWSの公式構成図や実装済みの環境を示すものではありません。GuardDutyの継続、費用、実環境での有効性は今後確認します。
 
 
 ## 将来拡張（フェーズ7以降）
 
 [![EKS内部・CPU/GPU推論の構成案](https://github.com/project-01-tno0lp/aws-infra-01/raw/main/docs/diagrams/eks-app-runtime.svg)](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/eks-app-runtime.svg)
 
+- [knowledge-platform（別プロジェクト）との将来の連携](https://github.com/project-01-tno0lp/aws-infra-01/blob/main/docs/diagrams/FIG-035_knowledge-platform%E9%80%A3%E6%90%BA%E6%A7%8B%E6%88%90%E5%9B%B3.svg)
+
 FUT-001〜005として、用途別MCP、AIゲートウェイ、外向き通信の制限、EKSとGPU自前推論、AIレッドチーミングを計画しています。CPUノードとGPUノードを分け、S3にモデルを保管し、マウント方式等は詳細設計で検証します。ECS・BedrockとEKS・自前推論の品質・性能・費用・運用負担を比較します。検証専用環境でのレッドチーミングはフェーズ7完了後の着手条件に従います。
 
 ## 図の管理
 
-全体構成図や体制図、承認フローなどの説明図は、設計書や関連ADRを変更したときに運用者が更新します。実際の環境を示す現況図や自動生成する図（FR-OPS-011）とは別に管理します。掲載予定の図は2026-12-19以降の作図案（12/21に開発体制図と承認・デプロイ詳細図を更新）と、12/20に確認・修正した公開用SRAです。フォントは閲覧環境のものを使用し、フォントファイルを埋め込んでいません。AWSサービスアイコン等の扱いは [図の素材・出典](docs/diagrams/ASSET-NOTICE.md) を参照してください。
+全体構成図や体制図、承認フローなどの説明図は、設計書や関連ADRを変更したときに運用者が更新します。実際の環境を示す現況図や自動生成する図（FR-OPS-011）とは別に管理します。掲載する図は、2026-12-23にv1.4の設計に合わせて更新したものです。各図について、同じ名前のdraw.io原本・SVG・PNGを `docs/diagrams/` に置き、原本とSVGは1つの定義から作成しています。フォントは閲覧環境のものを使用し、フォントファイルを埋め込んでいません。AWSサービスアイコン等の扱いは [図の素材・出典](docs/diagrams/ASSET-NOTICE.md) を参照してください。
 
 ## 進捗・ロードマップ
 
 | フェーズ | 内容 | 状況（v1.4） |
 |---|---|---|
 | 0 | AWS組織・ガードレール・CI/CD・予算・開発環境 | 途中、開発停止中・学習と確認 |
-| 1a | 最小インフラ・アプリ・DB接続 | 設計案 |
-| 1b | レビュー・評価・現況図・証跡 | 設計案 |
-| 2a | 6役割・修正と再レビュー | 設計案 |
-| 2b | コア3機能・品質・安全 | 設計案 |
-| 3 | 自律監視・分析・改善提案 | 設計案 |
-| 4a | 組織の保護・検知・対応 | 設計案 |
-| 4b | 堅牢化・本番相当の防御・復旧 | 設計案 |
-| 5a | 運用ダッシュボード・半自律型の修復・外部公開 | 設計案 |
-| 5b | 外部サービス連携 | 設計案 |
-| 6 | 文書・図・prod最終確認 | 設計案 |
+| 1a | 最小インフラ・アプリ・DB接続 | 基本設計まで確定、未実装 |
+| 1b | レビュー・評価・現況図・証跡 | 基本設計まで確定、未実装 |
+| 2a | 6役割・修正と再レビュー | 基本設計まで確定、未実装 |
+| 2b | コア3機能・品質・安全 | 基本設計まで確定、未実装 |
+| 3 | 自律監視・分析・改善提案 | 基本設計まで確定、未実装 |
+| 4a | 組織の保護・検知・対応 | 基本設計まで確定、未実装 |
+| 4b | 堅牢化・本番相当の防御・復旧 | 基本設計まで確定、未実装 |
+| 5a | 運用ダッシュボード・半自律型の修復・外部公開 | 基本設計まで確定、未実装 |
+| 5b | 外部サービス連携 | 基本設計まで確定、未実装 |
+| 6 | 文書・図・prod最終確認 | 基本設計まで確定、未実装 |
 | 7 | EKS・MCP・AIゲートウェイ・GPU推論 | 将来拡張 |
 | 7完了後 | AIレッドチーミングと継続的セキュリティ検証 | 将来拡張 |
 

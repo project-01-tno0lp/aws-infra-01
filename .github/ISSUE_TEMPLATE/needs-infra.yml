@@ -33,7 +33,7 @@ body:
     id: route
     attributes:
       label: 使う経路
-      description: 基本設計書 1.3 の R1〜R9 のどれで受け取るか(例:R1 の SSM /project-01/<env>/network/...)
+      description: 基本設計書 1.3 の R1〜R11 のどれで受け取るか(例:R1 の SSM /project-01/<env>/network/...)
     validations:
       required: true
   - type: textarea
